@@ -144,7 +144,8 @@ class CargoController extends Controller
             // event trigger
             try {
                 event(new CargoAddedEvent($created));
-            } catch (Throwable $th) {}
+            } catch (Throwable $th) {
+            }
 
             return Helper::apiResponse(true, 'Cargo added successfully!', ['created' => $created], 200);
         } catch (Throwable $th) {
@@ -271,8 +272,10 @@ class CargoController extends Controller
 
             // event trigger
             try {
-                event(new CargoUpdatedEvent());
-            } catch (Throwable $th) {}
+                $cargo = Cargo::where('cargo_id', $request->get('cargo_id'))->first();
+                event(new CargoUpdatedEvent($cargo));
+            } catch (Throwable $th) {
+            }
 
             return Helper::apiResponse(true, 'Cargo updated successfully!', [], 200);
         } catch (Throwable $th) {
@@ -306,8 +309,9 @@ class CargoController extends Controller
 
             // event trigger
             try {
-                event(new CargoDeletedEvent());
-            } catch (Throwable $th) {}
+                event(new CargoDeletedEvent($cargo));
+            } catch (Throwable $th) {
+            }
 
             return Helper::apiResponse(true, 'Cargo deleted successfully!', [], 200);
         } catch (Throwable $th) {

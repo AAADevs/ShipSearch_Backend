@@ -225,7 +225,7 @@ class SalesPurchaseController extends Controller
 
             // event trigger
             try {
-                event(new SaleAddedEvent());
+                event(new SaleAddedEvent($created));
             } catch (Throwable $th) {}
 
             return Helper::apiResponse(true, 'Sales & purchase added successfully!', ['created' => $created], 200);
@@ -434,7 +434,8 @@ class SalesPurchaseController extends Controller
 
             // event trigger
             try {
-                event(new SaleUpdatedEvent());
+                $vessel_sale = SalesPurchase::where('vessel_sale_id' , $request->get('vessel_sale_id'))->first();
+                event(new SaleUpdatedEvent($vessel_sale));
             } catch (Throwable $th) {}
             
             return Helper::apiResponse(true, 'Sales & purchase updated successfully!', [], 200);
@@ -470,7 +471,7 @@ class SalesPurchaseController extends Controller
 
             // event trigger
             try {
-                event(new SaleDeletedEvent());
+                event(new SaleDeletedEvent($vessel_sale));
             } catch (Throwable $th) {}
             
             return Helper::apiResponse(true, 'Sales & purchase deleted successfully!', [], 200);
