@@ -231,7 +231,7 @@ class VesselCharterController extends Controller
 
             // event trigger
             try {
-                event(new VesselAddedEvent());
+                event(new VesselAddedEvent($created));
             } catch (Throwable $th) {}
 
             return Helper::apiResponse(true, 'Vessel added successfully!', ['created' => $created], 200);
@@ -447,7 +447,8 @@ class VesselCharterController extends Controller
 
             // event trigger
             try {
-                event(new VesselUpdatedEvent());
+                $vessel_charter = VesselCharter::where('vessel_id', $request->get('vessel_id'))->first();
+                event(new VesselUpdatedEvent($vessel_charter));
             } catch (Throwable $th) {}
 
             return Helper::apiResponse(true, 'Vessel updated successfully!', [], 200);
@@ -482,7 +483,7 @@ class VesselCharterController extends Controller
 
             // event trigger
             try {
-                event(new VesselDeletedEvent());
+                event(new VesselDeletedEvent($vessel_charter));
             } catch (Throwable $th) {}
 
             return Helper::apiResponse(true, 'Vessel deleted successfully!', [], 200);
