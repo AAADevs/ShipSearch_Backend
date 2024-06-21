@@ -55,8 +55,7 @@ class CompanyController extends Controller
                 ];
             }
 
-            if(!count($formatted_data))
-            {
+            if (!count($formatted_data)) {
                 $formatted_data[] = [
                     'value' => -1,
                     'name' => ucwords($term),
@@ -142,6 +141,7 @@ class CompanyController extends Controller
             $request->user()->company->update([
                 'verification_status' => 2
             ]);
+            $request->user()->load('company');
             return Helper::apiResponse(true, 'Verification request submitted!', new UserResource($request->user()), 200);
         } catch (Throwable $th) {
             return Helper::apiResponse(false, $th->getMessage());
