@@ -91,10 +91,10 @@ class UserController extends Controller
             if (isset($request->user()->company->verification) && !empty($request->user()->company->verification)) {
                 if ($request->user()->company->verification->id == 1) {
                     $rules['company_name'] = 'required|max:255';
-                    $rules['company_address'] = 'required|max:255';
+                    $rules['company_address'] = 'max:255';
                     $rules['company_email'] = 'required|max:255';
-                    $rules['city'] = 'required|max:255';
-                    $rules['state_province'] = 'required|max:255';
+                    $rules['city'] = 'max:255';
+                    $rules['state_province'] = 'max:255';
                     $rules['country_id'] = 'required|max:255';
                 }
             }
