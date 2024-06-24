@@ -253,7 +253,7 @@ class SalesPurchaseController extends Controller
     /**
      * Update the specified resource in storage.
      */
-    public function update(Request $request, SalesPurchase $salesPurchase)
+    public function update(Request $request)
     {
         try {
             $rules = [
