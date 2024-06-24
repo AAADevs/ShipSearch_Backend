@@ -1,0 +1,136 @@
+<?php
+
+namespace App\Models;
+
+// use Illuminate\Contracts\Auth\MustVerifyEmail;
+
+use App\Models\v1\Cargo;
+use App\Models\v1\VesselCharter;
+use App\Notifications\CustomResetPasswordNotification;
+use App\Notifications\CustomVerifyEmailNotification;
+use App\Notifications\UserVerifyNotification;
+use GhanuZ\FindInSet\FindInSetRelationTrait;
+use Illuminate\Contracts\Auth\MustVerifyEmail;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Foundation\Auth\User as Authenticatable;
+use Illuminate\Notifications\Notifiable;
+use Laravel\Sanctum\HasApiTokens;
+
+class User extends Authenticatable implements MustVerifyEmail
+{
+    use HasApiTokens, HasFactory, Notifiable, FindInSetRelationTrait;
+
+    /**
+     * The attributes that are mass assignable.
+     *
+     * @var array<int, string>
+     */
+    protected $fillable = [
+        'name',
+        'last_name',
+        'dob',
+        'job_title',
+        'email',
+        'password',
+        'description',
+        'company_id',
+        'membership_type_id',
+        'subscription_type_id',
+        'is_online',
+        'is_active',
+        'instagram_link',
+        'facebook_link',
+        'linkedin_link',
+        'twitter_link',
+        'phone_number',
+        'x_token',
+        'connection_id',
+        'profile_image_url'
+    ];
+
+    /**
+     * The attributes that should be hidden for serialization.
+     *
+     * @var array<int, string>
+     */
+    protected $hidden = [
+        'password',
+        'remember_token',
+    ];
+
+    /**
+     * The attributes that should be cast.
+     *
+     * @var array<string, string>
+     */
+    protected $casts = [
+        'email_verified_at' => 'datetime',
+        'password' => 'hashed',
+    ];
+
+    /**
+     * Send the password reset notification.
+     *
+     * @param  string  $token
+     * @return void
+     */
+    public function sendPasswordResetNotification($token)
+    {
+        $this->notify(new CustomResetPasswordNotification($token , $this->name));
+    }
+
+    /**
+     * Send the password reset notification.
+     *
+     * @return void
+     */
+    public function sendEmailVerificationNotification()
+    {
+        $this->notify(new CustomVerifyEmailNotification($this->name));  //pass the currently logged in user to the notification class
+    }
+
+    public function company()
+    {
+        return $this->belongsTo(Company::class, 'company_id', 'id')->with(['verification'])->with('business');
+    }
+
+    public function membership()
+    {
+        return $this->belongsTo(MemberShip::class, 'membership_type_id', 'id');
+    }
+
+    public function subscription()
+    {
+        return $this->belongsTo(Subscription::class, 'subscription_type_id', 'id');
+    }
+
+    public function connections()
+    {
+        return $this->hasMany(UserConnections::class, 'user_id');
+    }
+
+    public function received_messages()
+    {
+        return $this->hasMany(ChatMessages::class, 'receiver_id', 'id');
+    }
+
+    public function new_messages()
+    {
+        return $this->received_messages()->where('seen_at', null);
+    }
+
+    public function cargos()
+    {
+        return $this->hasMany(Cargo::class , 'posted_by_id' , 'id');
+    }
+
+    public function vesselcharters()
+    {
+        return $this->hasMany(VesselCharter::class , 'posted_by_id' , 'id');
+    }
+
+    public function salespurchases()
+    {
+        return $this->hasMany(SalesPurchase::class , 'posted_by_id' , 'id');
+    }
+}

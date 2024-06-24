@@ -1,0 +1,43 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+
+class Company extends Model
+{
+    use HasFactory;
+    protected $fillable = [
+        'company_name',
+        'company_email',
+        'company_website',
+        'company_contacts',
+        'company_address',
+        'company_additional_contact_number',
+        'fax_number',
+        'city',
+        'state_province',
+        'country_id',
+        'zip_postal_code',
+        'status',
+        'pending_verification',
+        'verification_due_date',
+        'document_links',
+        'is_active',
+        'verified_by',
+        'verified_at',
+        'verification_status',
+        'business_type_ids'
+    ];
+
+    public function verification()
+    {
+        return $this->belongsTo(CompanyVerificationStatus::class , 'verification_status' , 'id');
+    }
+
+    public function business()
+    {
+        return $this->belongsToMany(BusinessType::class, CompanyHasBusiness::class, 'company_id', 'business_type_id');
+    }
+}

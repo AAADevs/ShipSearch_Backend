@@ -1,0 +1,516 @@
+<?php
+
+namespace App\Http\Controllers\v1;
+
+use App\Events\VesselAddedEvent;
+use App\Events\VesselDeletedEvent;
+use App\Events\VesselUpdatedEvent;
+use App\Helpers\Helper;
+use App\Http\Controllers\Controller;
+use App\Models\v1\VesselCharter;
+use Carbon\Carbon;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\Validator;
+use Throwable;
+
+class VesselCharterController extends Controller
+{
+    /**
+     * Display a listing of the resource.
+     */
+    public function index()
+    {
+        try {
+            $list = auth()->user()->vesselcharters;
+            return Helper::apiResponse(true, 'Fetched!', [
+                'list' => $list
+            ], 200);
+        } catch (Throwable $th) {
+            return Helper::apiResponse(false, $th->getMessage());
+        }
+    }
+
+    /**
+     * Show the form for creating a new resource.
+     */
+    public function create()
+    {
+        //
+    }
+
+    /**
+     * Store a newly created resource in storage.
+     */
+    public function store(Request $request)
+    {
+        try {
+            $rules = [
+                // 'vessel_id' => 'required',
+                'vessel_name' => 'nullable|max:255',
+                'laycan_date_from' => 'required|max:255',
+                'laycan_date_to' => 'nullable|max:255',
+                'loading_region_ids' => 'required|max:255|regex:/^[\d\s,]*$/',
+                'loading_country_ids' => 'nullable|max:255|regex:/^[\d\s,]*$/',
+                'loading_ports_ids' => 'nullable|max:255|regex:/^[\d\s,]*$/',
+                'discharge_region_ids' => 'nullable|max:255|regex:/^[\d\s,]*$/',
+                'discharge_country_ids' => 'nullable|max:255|regex:/^[\d\s,]*$/',
+                'discharge_ports_ids' => 'nullable|max:255|regex:/^[\d\s,]*$/',
+                'vessel_type_id' => 'required|max:255',
+                'charter_type_id' => 'required|max:255',
+                'built_year' => 'nullable|digits:4',
+                'imo_number' => 'nullable|digits_between:1,30',
+                'call_sign' => 'nullable|max:15',
+                'cargo_capacity' => 'nullable|digits_between:1,6',
+                'gears' => 'nullable|max:10',
+                'grain_capacity' => 'nullable|digits_between:1,6',
+                'grain_capacity_unit_id' => 'nullable|digits_between:1,3',
+                'bale_capacity' => 'nullable|digits_between:1,6',
+                'bale_capacity_unit_id' => 'nullable|digits_between:1,3',
+                'lane_meters' => 'nullable|digits_between:1,6',
+                'ifo_consumption_empty' => 'nullable|digits_between:1,4',
+                'ifo_consumption_empty_unit_id' => 'nullable|digits_between:1,3',
+                'ifo_consumption_laden' => 'nullable|digits_between:1,4',
+                'ifo_consumption_laden_unit_id' => 'nullable|digits_between:1,3',
+                'ifo_consumption_port' => 'nullable|digits_between:1,4',
+                'ifo_consumption_port_unit_id' => 'nullable|digits_between:1,3',
+                'mgo_consumption_empty' => 'nullable|digits_between:1,4',
+                'mgo_consumption_empty_unit_id' => 'nullable|digits_between:1,3',
+                'mgo_consumption_laden' => 'nullable|digits_between:1,4',
+                'mgo_consumption_laden_unit_id' => 'nullable|digits_between:1,3',
+                'mgo_consumption_port' => 'nullable|digits_between:1,4',
+                'mgo_consumption_port_unit_id' => 'nullable|digits_between:1,3',
+                'classed_by' => 'nullable|max:10',
+                'p_and_i_club' => 'nullable|max:10',
+                'dwt' => 'required|digits_between:1,6',
+                'dwt_unit_id' => 'nullable|digits_between:1,3',
+                'dwcc' => 'nullable|digits_between:1,6',
+                'dwcc_unit_id' => 'nullable|digits_between:1,3',
+                'speed_ballast' => 'nullable|digits_between:1,2',
+                'speed_ballast_unit_id' => 'nullable|digits_between:1,3',
+                'speed_laden' => 'nullable|digits_between:1,2',
+                'speed_laden_unit_id' => 'nullable|digits_between:1,3',
+                'gross_tonnage' => 'nullable|digits_between:1,6',
+                'gross_tonnage_unit_id' => 'nullable|digits_between:1,3',
+                'net_tonnage' => 'nullable|digits_between:1,6',
+                'net_tonnage_unit_id' => 'nullable|digits_between:1,3',
+                'loa_max' => 'nullable|digits_between:1,4',
+                'loa_max_unit_id' => 'nullable|digits_between:1,3',
+                'beam_max' => 'nullable|digits_between:1,4',
+                'beam_max_unit_id' => 'nullable|digits_between:1,3',
+                'summer_draft' => 'nullable|between:0,999.99|decimal:0,2',
+                'summer_draft_unit_id' => 'nullable|digits_between:1,3',
+                'fresh_water_draft' => 'nullable|between:0,999.99|decimal:0,2',
+                'fresh_water_draft_unit_id' => 'nullable|digits_between:1,3',
+                'container_capacity_20_ft' => 'nullable|digits_between:1,5',
+                'container_capacity_20_ft_unit_id' => 'nullable|digits_between:1,3',
+                'container_capacity_40_ft' => 'nullable|digits_between:1,5',
+                'container_capacity_40_ft_unit_id' => 'nullable|digits_between:1,3',
+                'container_capacity_40_hc' => 'nullable|digits_between:1,5',
+                'container_capacity_40_hc_unit_id' => 'nullable|digits_between:1,3',
+                'container_capacity_reefer' => 'nullable|digits_between:1,5',
+                'container_capacity_reefer_unit_id' => 'nullable|digits_between:1,3',
+                'additional_notes' => 'max:2000',
+                'cargo_capacity_unit_id' => 'nullable|max:255',
+                'commission' => 'required|max:15',
+            ];
+
+            $validator = Validator::make($request->all(), $rules);
+            if ($validator->fails()) {
+                return Helper::apiResponse(false, $validator->getMessageBag()->first());
+            }
+
+            $posted_by_id = null;
+
+            if (auth()->check()) {
+                $posted_by_id = auth()->user()->id;
+            } else {
+                return Helper::apiResponse(false, 'Unable to add new vessel charter entry. Authentication error occured.');
+            }
+
+            $total_entries = VesselCharter::count();
+            $uuid = Helper::paddedStrGenerator('vessel', $total_entries);
+            $vessel_data = [
+                'vessel_id' => $uuid,
+                'vessel_name' => $request->get('vessel_name'),
+                'laycan_date_from' => $request->get('laycan_date_from'),
+                'laycan_date_to' => $request->get('laycan_date_to'),
+                'loading_region_ids' => $request->get('loading_region_ids'),
+                'loading_country_ids' => $request->get('loading_country_ids'),
+                'loading_ports_ids' => $request->get('loading_ports_ids'),
+                'discharge_region_ids' => $request->get('discharge_region_ids'),
+                'discharge_country_ids' => $request->get('discharge_country_ids'),
+                'discharge_ports_ids' => $request->get('discharge_ports_ids'),
+                'vessel_type_id' => $request->get('vessel_type_id'),
+                'charter_type_id' => $request->get('charter_type_id'),
+                'built_year' => $request->get('built_year'),
+                'imo_number' => $request->get('imo_number'),
+                'call_sign' => $request->get('call_sign'),
+                'cargo_capacity' => $request->get('cargo_capacity'),
+                'gears' => $request->get('gears'),
+                'grain_capacity' => $request->get('grain_capacity'),
+                'grain_capacity_unit_id' => $request->get('grain_capacity_unit_id'),
+                'bale_capacity' => $request->get('bale_capacity'),
+                'bale_capacity_unit_id' => $request->get('bale_capacity_unit_id'),
+                'lane_meters' => $request->get('lane_meters'),
+                'ifo_consumption_empty' => $request->get('ifo_consumption_empty'),
+                'ifo_consumption_empty_unit_id' => $request->get('ifo_consumption_empty_unit_id'),
+                'ifo_consumption_laden' => $request->get('ifo_consumption_laden'),
+                'ifo_consumption_laden_unit_id' => $request->get('ifo_consumption_laden_unit_id'),
+                'ifo_consumption_port' => $request->get('ifo_consumption_port'),
+                'ifo_consumption_port_unit_id' => $request->get('ifo_consumption_port_unit_id'),
+                'mgo_consumption_empty' => $request->get('mgo_consumption_empty'),
+                'mgo_consumption_empty_unit_id' => $request->get('mgo_consumption_empty_unit_id'),
+                'mgo_consumption_laden' => $request->get('mgo_consumption_laden'),
+                'mgo_consumption_laden_unit_id' => $request->get('mgo_consumption_laden_unit_id'),
+                'mgo_consumption_port' => $request->get('mgo_consumption_port'),
+                'mgo_consumption_port_unit_id' => $request->get('mgo_consumption_port_unit_id'),
+                'classed_by' => $request->get('classed_by'),
+                'p_and_i_club' => $request->get('p_and_i_club'),
+                'dwt' => $request->get('dwt'),
+                'dwt_unit_id' => $request->get('dwt_unit_id'),
+                'dwcc' => $request->get('dwcc'),
+                'dwcc_unit_id' => $request->get('dwcc_unit_id'),
+                'speed_ballast' => $request->get('speed_ballast'),
+                'speed_ballast_unit_id' => $request->get('speed_ballast_unit_id'),
+                'speed_laden' => $request->get('speed_laden'),
+                'speed_laden_unit_id' => $request->get('speed_laden_unit_id'),
+                'gross_tonnage' => $request->get('gross_tonnage'),
+                'gross_tonnage_unit_id' => $request->get('gross_tonnage_unit_id'),
+                'net_tonnage' => $request->get('net_tonnage'),
+                'net_tonnage_unit_id' => $request->get('net_tonnage_unit_id'),
+                'loa_max' => $request->get('loa_max'),
+                'loa_max_unit_id' => $request->get('loa_max_unit_id'),
+                'beam_max' => $request->get('beam_max'),
+                'beam_max_unit_id' => $request->get('beam_max_unit_id'),
+                'summer_draft' => $request->get('summer_draft'),
+                'summer_draft_unit_id' => $request->get('summer_draft_unit_id'),
+                'fresh_water_draft' => $request->get('fresh_water_draft'),
+                'fresh_water_draft_unit_id' => $request->get('fresh_water_draft_unit_id'),
+                'container_capacity_20_ft' => $request->get('container_capacity_20_ft'),
+                'container_capacity_20_ft_unit_id' => $request->get('container_capacity_20_ft_unit_id'),
+                'container_capacity_40_ft' => $request->get('container_capacity_40_ft'),
+                'container_capacity_40_ft_unit_id' => $request->get('container_capacity_40_ft_unit_id'),
+                'container_capacity_40_hc' => $request->get('container_capacity_40_hc'),
+                'container_capacity_40_hc_unit_id' => $request->get('container_capacity_40_hc_unit_id'),
+                'container_capacity_reefer' => $request->get('container_capacity_reefer'),
+                'container_capacity_reefer_unit_id' => $request->get('container_capacity_reefer_unit_id'),
+                'additional_notes' => $request->get('additional_notes'),
+                'posted_by_id' => $posted_by_id,
+                'cargo_capacity_unit_id' => $request->get('cargo_capacity_unit_id'),
+                'commission' => $request->get('commission')
+            ];
+
+            if ($request->has('charter_images') && !empty($request->get('charter_images'))) {
+                $images = $request->input('charter_images'); // image base64 encoded
+                if (count($images)) {
+                    $image_counter = 1;
+                    $images_names = [];
+                    $allowedExtensions = ['png', 'jpg', 'jpeg'];
+                    foreach ($images as $image) {
+                        preg_match("/data:image\/(.*?);/", $image, $image_extension); // extract the image extension
+                        if (array_key_exists(1, $image_extension) && in_array($image_extension[1], $allowedExtensions)) {
+                            $image = preg_replace('/data:image\/(.*?);base64,/', '', $image); // remove the type part
+                            $image = str_replace(' ', '+', $image);
+                            $imageName = $uuid . '_' . $image_counter . '.' . $image_extension[1]; //generating unique file name;
+                            Storage::disk('public')->put("/vesselcharter/" . $imageName, base64_decode($image));
+                            $images_names[] = url('/storage/vesselcharter/' . $imageName);
+                            $image_counter++;
+                        } else {
+                            return Helper::apiResponse(false, 'Invalid image(s). Allowed types only PNG, JPEG or JPG.');
+                        }
+                    }
+
+                    if (!empty($images_names)) {
+                        $vessel_data['image_urls'] = implode(',', $images_names);
+                    }
+                }
+            }
+
+            $created = VesselCharter::create($vessel_data);
+
+            // event trigger
+            try {
+                event(new VesselAddedEvent($created));
+            } catch (Throwable $th) {}
+
+            return Helper::apiResponse(true, 'Vessel added successfully!', ['created' => $created], 200);
+        } catch (Throwable $th) {
+            return Helper::apiResponse(false, $th->getMessage());
+        }
+    }
+
+    /**
+     * Display the specified resource.
+     */
+    public function show(string $id)
+    {
+        //
+    }
+
+    /**
+     * Show the form for editing the specified resource.
+     */
+    public function edit(string $id)
+    {
+        //
+    }
+
+    /**
+     * Update the specified resource in storage.
+     */
+    public function update(Request $request)
+    {
+        try {
+            $rules = [
+                'vessel_id' => 'required|max:255',
+                'vessel_name' => 'nullable|max:255',
+                'laycan_date_from' => 'required|max:255',
+                'laycan_date_to' => 'nullable|max:255',
+                'loading_region_ids' => 'required|max:255|regex:/^[\d\s,]*$/',
+                'loading_country_ids' => 'nullable|max:255|regex:/^[\d\s,]*$/',
+                'loading_ports_ids' => 'nullable|max:255|regex:/^[\d\s,]*$/',
+                'discharge_region_ids' => 'nullable|max:255|regex:/^[\d\s,]*$/',
+                'discharge_country_ids' => 'nullable|max:255|regex:/^[\d\s,]*$/',
+                'discharge_ports_ids' => 'nullable|max:255|regex:/^[\d\s,]*$/',
+                'vessel_type_id' => 'required|max:255',
+                'charter_type_id' => 'required|max:255',
+                'built_year' => 'nullable|digits:4',
+                'imo_number' => 'nullable|digits_between:1,30',
+                'call_sign' => 'nullable|max:15',
+                'cargo_capacity' => 'nullable|digits_between:1,6',
+                'gears' => 'nullable|max:10',
+                'grain_capacity' => 'nullable|digits_between:1,6',
+                'grain_capacity_unit_id' => 'nullable|digits_between:1,3',
+                'bale_capacity' => 'nullable|digits_between:1,6',
+                'bale_capacity_unit_id' => 'nullable|digits_between:1,3',
+                'lane_meters' => 'nullable|digits_between:1,6',
+                'ifo_consumption_empty' => 'nullable|digits_between:1,4',
+                'ifo_consumption_empty_unit_id' => 'nullable|digits_between:1,3',
+                'ifo_consumption_laden' => 'nullable|digits_between:1,4',
+                'ifo_consumption_laden_unit_id' => 'nullable|digits_between:1,3',
+                'ifo_consumption_port' => 'nullable|digits_between:1,4',
+                'ifo_consumption_port_unit_id' => 'nullable|digits_between:1,3',
+                'mgo_consumption_empty' => 'nullable|digits_between:1,4',
+                'mgo_consumption_empty_unit_id' => 'nullable|digits_between:1,3',
+                'mgo_consumption_laden' => 'nullable|digits_between:1,4',
+                'mgo_consumption_laden_unit_id' => 'nullable|digits_between:1,3',
+                'mgo_consumption_port' => 'nullable|digits_between:1,4',
+                'mgo_consumption_port_unit_id' => 'nullable|digits_between:1,3',
+                'classed_by' => 'nullable|max:10',
+                'p_and_i_club' => 'nullable|max:10',
+                'dwt' => 'required|digits_between:1,6',
+                'dwt_unit_id' => 'nullable|digits_between:1,3',
+                'dwcc' => 'nullable|digits_between:1,6',
+                'dwcc_unit_id' => 'nullable|digits_between:1,3',
+                'speed_ballast' => 'nullable|digits_between:1,2',
+                'speed_ballast_unit_id' => 'nullable|digits_between:1,3',
+                'speed_laden' => 'nullable|digits_between:1,2',
+                'speed_laden_unit_id' => 'nullable|digits_between:1,3',
+                'gross_tonnage' => 'nullable|digits_between:1,6',
+                'gross_tonnage_unit_id' => 'nullable|digits_between:1,3',
+                'net_tonnage' => 'nullable|digits_between:1,6',
+                'net_tonnage_unit_id' => 'nullable|digits_between:1,3',
+                'loa_max' => 'nullable|digits_between:1,4',
+                'loa_max_unit_id' => 'nullable|digits_between:1,3',
+                'beam_max' => 'nullable|digits_between:1,4',
+                'beam_max_unit_id' => 'nullable|digits_between:1,3',
+                'summer_draft' => 'nullable|between:0,999.99|decimal:0,2',
+                'summer_draft_unit_id' => 'nullable|digits_between:1,3',
+                'fresh_water_draft' => 'nullable|between:0,999.99|decimal:0,2',
+                'fresh_water_draft_unit_id' => 'nullable|digits_between:1,3',
+                'container_capacity_20_ft' => 'nullable|digits_between:1,5',
+                'container_capacity_20_ft_unit_id' => 'nullable|digits_between:1,3',
+                'container_capacity_40_ft' => 'nullable|digits_between:1,5',
+                'container_capacity_40_ft_unit_id' => 'nullable|digits_between:1,3',
+                'container_capacity_40_hc' => 'nullable|digits_between:1,5',
+                'container_capacity_40_hc_unit_id' => 'nullable|digits_between:1,3',
+                'container_capacity_reefer' => 'nullable|digits_between:1,5',
+                'container_capacity_reefer_unit_id' => 'nullable|digits_between:1,3',
+                'additional_notes' => 'max:2000',
+                'cargo_capacity_unit_id' => 'nullable|max:255',
+                'commission' => 'required|max:15',
+            ];
+
+            $validator = Validator::make($request->all(), $rules);
+            if ($validator->fails()) {
+                return Helper::apiResponse(false, $validator->getMessageBag()->first());
+            }
+
+
+            if (!auth()->check()) {
+                return Helper::apiResponse(false, 'Unable to update vessel charter. Authentication error occured.');
+            }
+
+            $vessel_charter = VesselCharter::where('vessel_id', $request->get('vessel_id'))->first();
+
+            if (empty($vessel_charter)) {
+                return Helper::apiResponse(false, 'Vessel Charter not found!');
+            }
+
+            $vessel_data = [
+                'vessel_name' => $request->get('vessel_name'),
+                'laycan_date_from' => $request->get('laycan_date_from'),
+                'laycan_date_to' => $request->get('laycan_date_to'),
+                'loading_region_ids' => $request->get('loading_region_ids'),
+                'loading_country_ids' => $request->get('loading_country_ids'),
+                'loading_ports_ids' => $request->get('loading_ports_ids'),
+                'discharge_region_ids' => $request->get('discharge_region_ids'),
+                'discharge_country_ids' => $request->get('discharge_country_ids'),
+                'discharge_ports_ids' => $request->get('discharge_ports_ids'),
+                'vessel_type_id' => $request->get('vessel_type_id'),
+                'charter_type_id' => $request->get('charter_type_id'),
+                'built_year' => $request->get('built_year'),
+                'imo_number' => $request->get('imo_number'),
+                'call_sign' => $request->get('call_sign'),
+                'cargo_capacity' => $request->get('cargo_capacity'),
+                'gears' => $request->get('gears'),
+                'grain_capacity' => $request->get('grain_capacity'),
+                'grain_capacity_unit_id' => $request->get('grain_capacity_unit_id'),
+                'bale_capacity' => $request->get('bale_capacity'),
+                'bale_capacity_unit_id' => $request->get('bale_capacity_unit_id'),
+                'lane_meters' => $request->get('lane_meters'),
+                'ifo_consumption_empty' => $request->get('ifo_consumption_empty'),
+                'ifo_consumption_empty_unit_id' => $request->get('ifo_consumption_empty_unit_id'),
+                'ifo_consumption_laden' => $request->get('ifo_consumption_laden'),
+                'ifo_consumption_laden_unit_id' => $request->get('ifo_consumption_laden_unit_id'),
+                'ifo_consumption_port' => $request->get('ifo_consumption_port'),
+                'ifo_consumption_port_unit_id' => $request->get('ifo_consumption_port_unit_id'),
+                'mgo_consumption_empty' => $request->get('mgo_consumption_empty'),
+                'mgo_consumption_empty_unit_id' => $request->get('mgo_consumption_empty_unit_id'),
+                'mgo_consumption_laden' => $request->get('mgo_consumption_laden'),
+                'mgo_consumption_laden_unit_id' => $request->get('mgo_consumption_laden_unit_id'),
+                'mgo_consumption_port' => $request->get('mgo_consumption_port'),
+                'mgo_consumption_port_unit_id' => $request->get('mgo_consumption_port_unit_id'),
+                'classed_by' => $request->get('classed_by'),
+                'p_and_i_club' => $request->get('p_and_i_club'),
+                'dwt' => $request->get('dwt'),
+                'dwt_unit_id' => $request->get('dwt_unit_id'),
+                'dwcc' => $request->get('dwcc'),
+                'dwcc_unit_id' => $request->get('dwcc_unit_id'),
+                'speed_ballast' => $request->get('speed_ballast'),
+                'speed_ballast_unit_id' => $request->get('speed_ballast_unit_id'),
+                'speed_laden' => $request->get('speed_laden'),
+                'speed_laden_unit_id' => $request->get('speed_laden_unit_id'),
+                'gross_tonnage' => $request->get('gross_tonnage'),
+                'gross_tonnage_unit_id' => $request->get('gross_tonnage_unit_id'),
+                'net_tonnage' => $request->get('net_tonnage'),
+                'net_tonnage_unit_id' => $request->get('net_tonnage_unit_id'),
+                'loa_max' => $request->get('loa_max'),
+                'loa_max_unit_id' => $request->get('loa_max_unit_id'),
+                'beam_max' => $request->get('beam_max'),
+                'beam_max_unit_id' => $request->get('beam_max_unit_id'),
+                'summer_draft' => $request->get('summer_draft'),
+                'summer_draft_unit_id' => $request->get('summer_draft_unit_id'),
+                'fresh_water_draft' => $request->get('fresh_water_draft'),
+                'fresh_water_draft_unit_id' => $request->get('fresh_water_draft_unit_id'),
+                'container_capacity_20_ft' => $request->get('container_capacity_20_ft'),
+                'container_capacity_20_ft_unit_id' => $request->get('container_capacity_20_ft_unit_id'),
+                'container_capacity_40_ft' => $request->get('container_capacity_40_ft'),
+                'container_capacity_40_ft_unit_id' => $request->get('container_capacity_40_ft_unit_id'),
+                'container_capacity_40_hc' => $request->get('container_capacity_40_hc'),
+                'container_capacity_40_hc_unit_id' => $request->get('container_capacity_40_hc_unit_id'),
+                'container_capacity_reefer' => $request->get('container_capacity_reefer'),
+                'container_capacity_reefer_unit_id' => $request->get('container_capacity_reefer_unit_id'),
+                'additional_notes' => $request->get('additional_notes'),
+                'cargo_capacity_unit_id' => $request->get('cargo_capacity_unit_id'),
+                'commission' => $request->get('commission')
+            ];
+
+            if ($request->has('charter_images') && !empty($request->get('charter_images'))) {
+                $images = $request->input('charter_images'); // image base64 encoded
+                if (count($images)) {
+                    $image_counter = 1;
+                    $images_names = [];
+                    $allowedExtensions = ['png', 'jpg', 'jpeg'];
+                    foreach ($images as $image) {
+                        preg_match("/data:image\/(.*?);/", $image, $image_extension); // extract the image extension
+                        if (array_key_exists(1, $image_extension) && in_array($image_extension[1], $allowedExtensions)) {
+                            $image = preg_replace('/data:image\/(.*?);base64,/', '', $image); // remove the type part
+                            $image = str_replace(' ', '+', $image);
+                            $imageName = $request->get('vessel_id') . '_' . $image_counter . '.' . $image_extension[1]; //generating unique file name;
+                            Storage::disk('public')->put("/vesselcharter/" . $imageName, base64_decode($image));
+                            $images_names[] = url('/storage/vesselcharter/' . $imageName);
+                            $image_counter++;
+                        } else {
+                            return Helper::apiResponse(false, 'Invalid image(s). Allowed types only PNG, JPEG or JPG.');
+                        }
+                    }
+
+                    if (!empty($images_names)) {
+                        $vessel_data['image_urls'] = implode(',', $images_names);
+                    }
+                }
+            }
+
+            $vessel_charter->update($vessel_data);
+
+            // event trigger
+            try {
+                $vessel_charter = VesselCharter::where('vessel_id', $request->get('vessel_id'))->first();
+                event(new VesselUpdatedEvent($vessel_charter));
+            } catch (Throwable $th) {}
+
+            return Helper::apiResponse(true, 'Vessel updated successfully!', [], 200);
+        } catch (Throwable $th) {
+            return Helper::apiResponse(false, $th->getMessage());
+        }
+    }
+
+    /**
+     * Remove the specified resource from storage.
+     */
+    public function destroy(Request $request)
+    {
+        try {
+            $rules = [
+                'vessel_id' => 'required|max:255',
+            ];
+
+            $validator = Validator::make($request->all(), $rules);
+
+            if ($validator->fails()) {
+                return Helper::apiResponse(false, $validator->getMessageBag()->first());
+            }
+
+            $vessel_charter = VesselCharter::where('vessel_id', $request->get('vessel_id'))->first();
+
+            if (empty($vessel_charter)) {
+                return Helper::apiResponse(false, 'Vessel Charter not found!');
+            }
+
+            $vessel_charter->delete();
+
+            // event trigger
+            try {
+                event(new VesselDeletedEvent($vessel_charter));
+            } catch (Throwable $th) {}
+
+            return Helper::apiResponse(true, 'Vessel deleted successfully!', [], 200);
+        } catch (Throwable $th) {
+            return Helper::apiResponse(false, $th->getMessage());
+        }
+    }
+
+    public function updates(Request $request)
+    {
+        try {
+            $limit = 5;
+            $requestedLimit = $request->get('limit');
+            $updates = VesselCharter::orderBy('created_at', 'desc');
+            if (intval($requestedLimit) != 0) {
+                if ($requestedLimit != -1) {
+                    $updates->limit($requestedLimit);
+                }
+            } else {
+                $updates->limit($limit);
+            }
+            $updates = $updates->get();
+            return Helper::apiResponse(true, 'Vessel charter updates fetched!', [
+                'updates' => $updates
+            ], 200);
+        } catch (Throwable $th) {
+            return Helper::apiResponse(false, $th->getMessage());
+        }
+    }
+}
