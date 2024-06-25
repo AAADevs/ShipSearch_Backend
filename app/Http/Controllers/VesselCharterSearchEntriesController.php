@@ -349,7 +349,7 @@ class VesselCharterSearchEntriesController extends Controller
             if (!empty($explodedIds)) {
                 foreach ($explodedIds as $id) {
                     if (!empty($loading_port_id_query)) $loading_port_id_query .= ' OR ';
-                    $loading_port_id_query .= ' FIND_IN_SET("' . $id . '" , loading_port_ids) ';
+                    $loading_port_id_query .= ' FIND_IN_SET("' . $id . '" , loading_ports_ids) ';
                 }
             }
 

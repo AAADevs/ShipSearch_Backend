@@ -18,7 +18,7 @@ class PortController extends Controller
         try {
             $requestedLimit = request()->get('limit');
             $search = strip_tags(request()->get('search'));
-            $ports = Port::orderBy('created_at', 'ASC');
+            $ports = Port::orderBy('name', 'ASC');
 
             if(!empty($search))
             {

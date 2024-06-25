@@ -2,10 +2,12 @@
 
 namespace App\Helpers;
 
+use App\Models\CargoSearchEntries;
 use App\Models\Chat;
 use App\Models\ChatMessages;
 use App\Models\ChatTab;
 use App\Models\SalesPurchase;
+use App\Models\SalesPurchaseSearchEntries;
 use App\Models\SearchHasCountry;
 use App\Models\SearchHasPort;
 use App\Models\SearchHasRegion;
@@ -14,6 +16,7 @@ use App\Models\UserHasBusiness;
 use App\Models\UserHasChat;
 use App\Models\v1\Cargo;
 use App\Models\v1\VesselCharter;
+use App\Models\VesselCharterSearchEntries;
 use Illuminate\Support\Facades\DB;
 use Throwable;
 use Illuminate\Support\Str;
@@ -84,6 +87,7 @@ class Helper
             dd($th->getMessage());
         }
     }
+
     public static function attachOrSyncSearchCountry($type, $dataType, $ids, $model, $bind)
     {
         try {
@@ -112,6 +116,7 @@ class Helper
             dd($th->getMessage());
         }
     }
+
     public static function attachOrSyncSearchPort($type, $dataType, $ids, $model, $bind)
     {
         try {
@@ -196,7 +201,7 @@ class Helper
             // if user already has chat
             if (!empty($chat)) {
                 $chatUUIDForMessage = $chat->UUID;
-                Chat::where('UUID' , $chatUUIDForMessage)->update([
+                Chat::where('UUID', $chatUUIDForMessage)->update([
                     'deleted_for' => null
                 ]);
                 $chat_tab = Chat::leftjoin('chat_tabs', 'chats.UUID', 'chat_tabs.chat_id')
@@ -216,7 +221,7 @@ class Helper
                 // if user already have tab
                 if (!empty($chat_tab)) {
                     $tabUUIDForMessage = $chat_tab->UUID;
-                    ChatTab::where('UUID' , $tabUUIDForMessage)->update([
+                    ChatTab::where('UUID', $tabUUIDForMessage)->update([
                         'deleted_for' => null
                     ]);
                     ChatMessages::create([
@@ -295,6 +300,355 @@ class Helper
             return $age;
         } catch (Throwable $th) {
             return self::apiResponse(false, $th->getMessage());
+        }
+    }
+
+    public static function getMatchedUsersForCargoSearch($cargo)
+    {
+        try {
+            $matchedUsers = [];
+
+            // cargo type
+            $cargo_type_id_query = '';
+            $explodedIds = explode(',', $cargo->cargo_type_id);
+            if (!empty($explodedIds)) {
+                foreach ($explodedIds as $id) {
+                    if (!empty($cargo_type_id_query)) $cargo_type_id_query .= ' OR ';
+                    $cargo_type_id_query .= ' FIND_IN_SET("' . $id . '" , cargo_type_id) ';
+                }
+            }
+
+            // loading region
+            $loading_region_id_query = '';
+            $explodedIds = explode(',', $cargo->loading_region_ids);
+            if (!empty($explodedIds)) {
+                foreach ($explodedIds as $id) {
+                    if (!empty($loading_region_id_query)) $loading_region_id_query .= ' OR ';
+                    $loading_region_id_query .= ' FIND_IN_SET("' . $id . '" , loading_region_ids) ';
+                }
+            }
+
+            // loading country
+            $loading_country_id_query = '';
+            $explodedIds = $cargo->loading_country_ids ? explode(',', $cargo->loading_country_ids) : [];
+            if (!empty($explodedIds)) {
+                foreach ($explodedIds as $id) {
+                    if (!empty($loading_country_id_query)) $loading_country_id_query .= ' OR ';
+                    $loading_country_id_query .= ' FIND_IN_SET("' . $id . '" , loading_country_ids) ';
+                }
+            }
+
+            // loading port
+            $loading_port_id_query = '';
+            $explodedIds = $cargo->loading_port_ids ? explode(',', $cargo->loading_port_ids) : [];
+            if (!empty($explodedIds)) {
+                foreach ($explodedIds as $id) {
+                    if (!empty($loading_port_id_query)) $loading_port_id_query .= ' OR ';
+                    $loading_port_id_query .= ' FIND_IN_SET("' . $id . '" , loading_ports_ids) ';
+                }
+            }
+
+            // discharge region
+            $discharge_region_id_query = '';
+            $explodedIds = explode(',', $cargo->discharge_region_ids);
+            if (!empty($explodedIds)) {
+                foreach ($explodedIds as $id) {
+                    if (!empty($discharge_region_id_query)) $discharge_region_id_query .= ' OR ';
+                    $discharge_region_id_query .= ' FIND_IN_SET("' . $id . '" , discharge_region_ids) ';
+                }
+            }
+
+            // discharge country
+            $discharge_country_id_query = '';
+            $explodedIds = $cargo->discharge_country_ids ? explode(',', $cargo->discharge_country_ids) : [];
+            if (!empty($explodedIds)) {
+                foreach ($explodedIds as $id) {
+                    if (!empty($discharge_country_id_query)) $discharge_country_id_query .= ' OR ';
+                    $discharge_country_id_query .= ' FIND_IN_SET("' . $id . '" , discharge_country_ids) ';
+                }
+            }
+
+            // discharge port
+            $discharge_port_id_query = '';
+            $explodedIds = $cargo->discharge_port_ids ? explode(',', $cargo->discharge_port_ids) : [];
+            if (!empty($explodedIds)) {
+                foreach ($explodedIds as $id) {
+                    if (!empty($discharge_port_id_query)) $discharge_port_id_query .= ' OR ';
+                    $discharge_port_id_query .= ' FIND_IN_SET("' . $id . '" , discharge_ports_ids) ';
+                }
+            }
+
+            // final query
+            $search_q = '';
+            if (!empty($cargo_type_id_query)) {
+                $search_q = '(' . $cargo_type_id_query . ')';
+            }
+            if (!empty($loading_region_id_query)) {
+                $search_q .= ' AND ' . '(' . $loading_region_id_query . ')';
+            }
+            if (!empty($loading_country_id_query)) {
+                $search_q .= ' OR ' . '(' . $loading_country_id_query . ')';
+            }
+            if (!empty($loading_port_id_query)) {
+                $search_q .= ' OR ' . '(' . $loading_port_id_query . ')';
+            }
+            if (!empty($discharge_region_id_query)) {
+                $search_q .= ' OR ' . '(' . $discharge_region_id_query . ')';
+            }
+            if (!empty($discharge_country_id_query)) {
+                $search_q .= ' OR ' . '(' . $discharge_country_id_query . ')';
+            }
+            if (!empty($discharge_port_id_query)) {
+                $search_q .= ' OR ' . '(' . $discharge_port_id_query . ')';
+            }
+            if (!empty($cargo->laycan_date_from)) {
+                $search_q .= ' OR ' . '( laycan_date_from = "' . $cargo->laycan_date_from . '" )';
+            }
+            if (!empty($cargo->laycan_date_to)) {
+                $search_q .= ' OR ' . '( laycan_date_to = "' . $cargo->laycan_date_to . '" )';
+            }
+
+            $matchedQuery = CargoSearchEntries::whereRaw($search_q)->distinct()->get();
+            foreach ($matchedQuery as $r) {
+                $matchedUsers[] = [
+                    'user_id' => $r->user_identifier,
+                    'search_id' => $r->id,
+                ];
+            }
+            return $matchedUsers;
+        } catch (Throwable $th) {
+            return [];
+        }
+    }
+
+    public static function getMatchedUsersForVesselSearch($vessel)
+    {
+        try {
+            $matchedUsers = [];
+
+            // charter type
+            $charter_type_id_query = '';
+            $explodedIds = explode(',', $vessel->charter_type_id);
+            if (!empty($explodedIds)) {
+                foreach ($explodedIds as $id) {
+                    if (!empty($charter_type_id_query)) $charter_type_id_query .= ' OR ';
+                    $charter_type_id_query .= ' FIND_IN_SET("' . $id . '" , charter_type_id) ';
+                }
+            }
+
+            // vessel type
+            $vessel_type_id_query = '';
+            $explodedIds = explode(',', $vessel->vessel_type_id);
+            if (!empty($explodedIds)) {
+                foreach ($explodedIds as $id) {
+                    if (!empty($vessel_type_id_query)) $vessel_type_id_query .= ' OR ';
+                    $vessel_type_id_query .= ' FIND_IN_SET("' . $id . '" , vessel_type_id) ';
+                }
+            }
+
+            // loading region
+            $loading_region_id_query = '';
+            $explodedIds = explode(',', $vessel->loading_region_ids);
+            if (!empty($explodedIds)) {
+                foreach ($explodedIds as $id) {
+                    if (!empty($loading_region_id_query)) $loading_region_id_query .= ' OR ';
+                    $loading_region_id_query .= ' FIND_IN_SET("' . $id . '" , loading_region_ids) ';
+                }
+            }
+
+            // loading country
+            $loading_country_id_query = '';
+            $explodedIds = $vessel->loading_country_ids ? explode(',', $vessel->loading_country_ids) : [];
+            if (!empty($explodedIds)) {
+                foreach ($explodedIds as $id) {
+                    if (!empty($loading_country_id_query)) $loading_country_id_query .= ' OR ';
+                    $loading_country_id_query .= ' FIND_IN_SET("' . $id . '" , loading_country_ids) ';
+                }
+            }
+
+            // loading port
+            $loading_port_id_query = '';
+            $explodedIds = $vessel->loading_ports_ids ? explode(',', $vessel->loading_ports_ids) : [];
+            if (!empty($explodedIds)) {
+                foreach ($explodedIds as $id) {
+                    if (!empty($loading_port_id_query)) $loading_port_id_query .= ' OR ';
+                    $loading_port_id_query .= ' FIND_IN_SET("' . $id . '" , loading_ports_ids) ';
+                }
+            }
+
+            // discharge region
+            $discharge_region_id_query = '';
+            $explodedIds = $vessel->discharge_region_ids ? explode(',', $vessel->discharge_region_ids) : [];
+            if (!empty($explodedIds)) {
+                foreach ($explodedIds as $id) {
+                    if (!empty($discharge_region_id_query)) $discharge_region_id_query .= ' OR ';
+                    $discharge_region_id_query .= ' FIND_IN_SET("' . $id . '" , discharge_region_ids) ';
+                }
+            }
+
+            // discharge country
+            $discharge_country_id_query = '';
+            $explodedIds = $vessel->discharge_country_ids ? explode(',', $vessel->discharge_country_ids) : [];
+            if (!empty($explodedIds)) {
+                foreach ($explodedIds as $id) {
+                    if (!empty($discharge_country_id_query)) $discharge_country_id_query .= ' OR ';
+                    $discharge_country_id_query .= ' FIND_IN_SET("' . $id . '" , discharge_country_ids) ';
+                }
+            }
+
+            // discharge port
+            $discharge_port_id_query = '';
+            $explodedIds = $vessel->discharge_ports_ids ? explode(',', $vessel->discharge_ports_ids) : [];
+            if (!empty($explodedIds)) {
+                foreach ($explodedIds as $id) {
+                    if (!empty($discharge_port_id_query)) $discharge_port_id_query .= ' OR ';
+                    $discharge_port_id_query .= ' FIND_IN_SET("' . $id . '" , discharge_ports_ids) ';
+                }
+            }
+
+            // DWT range
+            $dwt_range_query = '';
+            if ($vessel->dwt_from && $vessel->dwt_to) {
+                $dwt_range_query = '( dwt BETWEEN "' . $vessel->dwt_from . '" AND "' . $vessel->dwt_to . '" )';
+            }
+
+            // final query
+            $search_q = '';
+            if (!empty($charter_type_id_query)) {
+                $search_q = '(' . $charter_type_id_query . ')';
+            }
+            if (!empty($vessel_type_id_query)) {
+                $search_q .= ' OR ' . '(' . $vessel_type_id_query . ')';
+            }
+            if (!empty($loading_region_id_query)) {
+                $search_q .= ' OR ' . '(' . $loading_region_id_query . ')';
+            }
+            if (!empty($loading_country_id_query)) {
+                $search_q .= ' OR ' . '(' . $loading_country_id_query . ')';
+            }
+            if (!empty($loading_port_id_query)) {
+                $search_q .= ' OR ' . '(' . $loading_port_id_query . ')';
+            }
+            if (!empty($discharge_region_id_query)) {
+                $search_q .= ' OR ' . '(' . $discharge_region_id_query . ')';
+            }
+            if (!empty($discharge_country_id_query)) {
+                $search_q .= ' OR ' . '(' . $discharge_country_id_query . ')';
+            }
+            if (!empty($discharge_port_id_query)) {
+                $search_q .= ' OR ' . '(' . $discharge_port_id_query . ')';
+            }
+            if (!empty($vessel->laycan_date_from)) {
+                $search_q .= ' OR ' . '( laycan_date_from = "' . $vessel->laycan_date_from . '" )';
+            }
+            if (!empty($vessel->laycan_date_to)) {
+                $search_q .= ' OR ' . '( laycan_date_to = "' . $vessel->laycan_date_to . '" )';
+            }
+            if (!empty($dwt_range_query)) {
+                $search_q .= ' OR ' . $dwt_range_query;
+            }
+
+            $matchedQuery = VesselCharterSearchEntries::whereRaw($search_q)->distinct()->get();
+            foreach ($matchedQuery as $r) {
+                $matchedUsers[] = [
+                    'user_id' => $r->user_identifier,
+                    'search_id' => $r->id,
+                ];
+            }
+            return $matchedUsers;
+        } catch (Throwable $th) {
+            return [];
+        }
+    }
+
+    public static function getMatchedUsersForSalesSearch($sales)
+    {
+        try {
+            $matchedUsers = [];
+
+            $vessel_type_id_query = '';
+            $explodedIds = explode(',', $sales->vessel_type_id);
+            if (!empty($explodedIds)) {
+                foreach ($explodedIds as $id) {
+                    if (!empty($vessel_type_id_query)) $vessel_type_id_query .= ' OR ';
+                    $vessel_type_id_query .= ' FIND_IN_SET("' . $id . '" , vessel_type_id) ';
+                }
+            }
+
+            // loading region
+            $region_id_query = '';
+            $explodedIds = explode(',', $sales->region_id);
+            if (!empty($explodedIds)) {
+                foreach ($explodedIds as $id) {
+                    if (!empty($region_id_query)) $region_id_query .= ' OR ';
+                    $region_id_query .= ' FIND_IN_SET("' . $id . '" , region_ids) ';
+                }
+            }
+
+            // loading country
+            $country_id_query = '';
+            $explodedIds = $sales->country_id ? explode(',', $sales->country_id) : [];
+            if (!empty($explodedIds)) {
+                foreach ($explodedIds as $id) {
+                    if (!empty($country_id_query)) $country_id_query .= ' OR ';
+                    $country_id_query .= ' FIND_IN_SET("' . $id . '" , country_ids) ';
+                }
+            }
+
+            // loading port
+            $port_id_query = '';
+            $explodedIds = $sales->port_id ? explode(',', $sales->port_id) : [];
+            if (!empty($explodedIds)) {
+                foreach ($explodedIds as $id) {
+                    if (!empty($port_id_query)) $port_id_query .= ' OR ';
+                    $port_id_query .= ' FIND_IN_SET("' . $id . '" , ports_ids) ';
+                }
+            }
+
+            // DWT range
+            $dwt_range_query = '';
+            if ($sales->dwt) {
+                $dwt_range_query = '( "' . $sales->dwt . '" BETWEEN dwt_from AND dwt_to )';
+            }
+
+
+            // final query
+            $search_q = '';
+            if (!empty($vessel_type_id_query)) {
+                $search_q = '(' . $vessel_type_id_query . ')';
+            }
+            if (!empty($region_id_query)) {
+                $search_q .= ' OR ' . '(' . $region_id_query . ')';
+            }
+            if (!empty($country_id_query)) {
+                $search_q .= ' OR ' . '(' . $country_id_query . ')';
+            }
+            if (!empty($port_id_query)) {
+                $search_q .= ' OR ' . '(' . $port_id_query . ')';
+            }
+            if (!empty($dwt_range_query)) {
+                $search_q .= ' OR ' . $dwt_range_query;
+            }
+            if (!empty($sales->date_available)) {
+                $search_q .= ' OR ' . '( date_available = "' . $sales->date_available . '" )';
+            }
+            if (!empty($sales->last_date_of_operation)) {
+                $search_q .= ' OR ' . '( last_operation_date = "' . $sales->last_date_of_operation . '" )';
+            }
+            if (!empty($sales->light_weight)) {
+                $search_q .= ' OR ' . '( light_weight = "' . $sales->light_weight . '" )';
+            }
+
+            $matchedQuery = SalesPurchaseSearchEntries::whereRaw($search_q)->distinct()->get();
+            foreach ($matchedQuery as $r) {
+                $matchedUsers[] = [
+                    'user_id' => $r->user_identifier,
+                    'search_id' => $r->id,
+                ];
+            }
+            return $matchedUsers;
+        } catch (Throwable $th) {
+            return [];
         }
     }
 }

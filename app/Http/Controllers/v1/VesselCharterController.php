@@ -231,8 +231,10 @@ class VesselCharterController extends Controller
 
             // event trigger
             try {
-                event(new VesselAddedEvent($created));
-            } catch (Throwable $th) {}
+                $usersIDSForEvent = Helper::getMatchedUsersForVesselSearch($created);
+                event(new VesselAddedEvent($created, $usersIDSForEvent));
+            } catch (Throwable $th) {
+            }
 
             return Helper::apiResponse(true, 'Vessel added successfully!', ['created' => $created], 200);
         } catch (Throwable $th) {
@@ -448,8 +450,10 @@ class VesselCharterController extends Controller
             // event trigger
             try {
                 $vessel_charter = VesselCharter::where('vessel_id', $request->get('vessel_id'))->first();
-                event(new VesselUpdatedEvent($vessel_charter));
-            } catch (Throwable $th) {}
+                $usersIDSForEvent = Helper::getMatchedUsersForVesselSearch($vessel_charter);
+                event(new VesselUpdatedEvent($vessel_charter, $usersIDSForEvent));
+            } catch (Throwable $th) {
+            }
 
             return Helper::apiResponse(true, 'Vessel updated successfully!', [], 200);
         } catch (Throwable $th) {
@@ -483,8 +487,10 @@ class VesselCharterController extends Controller
 
             // event trigger
             try {
-                event(new VesselDeletedEvent($vessel_charter));
-            } catch (Throwable $th) {}
+                $usersIDSForEvent = Helper::getMatchedUsersForVesselSearch($vessel_charter);
+                event(new VesselDeletedEvent($vessel_charter, $usersIDSForEvent));
+            } catch (Throwable $th) {
+            }
 
             return Helper::apiResponse(true, 'Vessel deleted successfully!', [], 200);
         } catch (Throwable $th) {

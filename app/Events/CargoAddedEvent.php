@@ -14,13 +14,14 @@ use Illuminate\Queue\SerializesModels;
 class CargoAddedEvent implements ShouldBroadcastNow
 {
     use Dispatchable, InteractsWithSockets, SerializesModels;
-    public $payload;
+    public $payload, $userIDS;
     /**
      * Create a new event instance.
      */
-    public function __construct($payload)
+    public function __construct($payload, $userIDS = [])
     {
         $this->payload = $payload;
+        $this->userIDS = $userIDS;
     }
 
     /**
@@ -40,9 +41,10 @@ class CargoAddedEvent implements ShouldBroadcastNow
     {
         return [
             'type' => 'cargo_added',
-            'message' => 'Cargo Added',
+            'message' => 'Cargo - New Entry',
             'data' => $this->payload,
-            'broadCasterID' => auth()->user()->id
+            'broadCasterID' => auth()->user()->id,
+            'for' => $this->userIDS
         ];
     }
 
