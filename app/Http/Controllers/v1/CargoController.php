@@ -143,7 +143,8 @@ class CargoController extends Controller
 
             // event trigger
             try {
-                event(new CargoAddedEvent($created));
+                $usersIDSForEvent = Helper::getMatchedUsersForCargoSearch($created);
+                event(new CargoAddedEvent($created, $usersIDSForEvent));
             } catch (Throwable $th) {
             }
 
@@ -273,7 +274,8 @@ class CargoController extends Controller
             // event trigger
             try {
                 $cargo = Cargo::where('cargo_id', $request->get('cargo_id'))->first();
-                event(new CargoUpdatedEvent($cargo));
+                $usersIDSForEvent = Helper::getMatchedUsersForCargoSearch($cargo);
+                event(new CargoUpdatedEvent($cargo, $usersIDSForEvent));
             } catch (Throwable $th) {
             }
 
@@ -309,7 +311,8 @@ class CargoController extends Controller
 
             // event trigger
             try {
-                event(new CargoDeletedEvent($cargo));
+                $usersIDSForEvent = Helper::getMatchedUsersForCargoSearch($cargo);
+                event(new CargoDeletedEvent($cargo, $usersIDSForEvent));
             } catch (Throwable $th) {
             }
 
