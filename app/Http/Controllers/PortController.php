@@ -22,7 +22,7 @@ class PortController extends Controller
 
             if(!empty($search))
             {
-                $ports->where('name' , 'LIKE' , $search);
+                $ports->where('name' , 'LIKE' , "".$search."%");
             }
 
             if (intval($requestedLimit) != 0) {
