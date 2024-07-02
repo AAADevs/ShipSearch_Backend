@@ -19,6 +19,7 @@ use App\Http\Controllers\UserController;
 use App\Http\Controllers\v1\CargoController;
 use App\Http\Controllers\v1\VesselCharterController;
 use App\Http\Controllers\VesselCharterSearchEntriesController;
+use App\Http\Controllers\VesselsController;
 use App\Http\Resources\UserResource;
 use App\Models\User;
 use Illuminate\Support\Facades\Route;
@@ -85,6 +86,9 @@ Route::group(['prefix' => 'v1'], function () {
             Route::group(['prefix' => 'chat'], function () {
                 Route::post('/', [ChatController::class, 'search']);
             });
+        });
+        Route::group(['prefix' => 'vessels'] , function () {
+            Route::get('/' , [VesselsController::class , 'index']);
         });
     });
 
