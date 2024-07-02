@@ -197,7 +197,7 @@ class SalesPurchaseSearchEntriesController extends Controller
                 'user_identifier' => $this->user_identifier,
             ]);
 
-            $updated = SalesPurchaseSearchEntries::where('id', $request->get('id'))->select();
+            $updated = SalesPurchaseSearchEntries::where('id', $request->get('id'))->first();
 
             // LD
             $exploded_ld_region_ids = array_filter(array_map('intval', explode(',', $request->get('region_ids'))));

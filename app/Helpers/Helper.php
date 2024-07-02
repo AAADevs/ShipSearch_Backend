@@ -11,11 +11,13 @@ use App\Models\SalesPurchaseSearchEntries;
 use App\Models\SearchHasCountry;
 use App\Models\SearchHasPort;
 use App\Models\SearchHasRegion;
+use App\Models\SpireVesselDetails;
 use App\Models\User;
 use App\Models\UserHasBusiness;
 use App\Models\UserHasChat;
 use App\Models\v1\Cargo;
 use App\Models\v1\VesselCharter;
+use App\Models\VesselAISData;
 use App\Models\VesselCharterSearchEntries;
 use Illuminate\Support\Facades\DB;
 use Throwable;
@@ -649,6 +651,156 @@ class Helper
             return $matchedUsers;
         } catch (Throwable $th) {
             return [];
+        }
+    }
+
+    public static function callSpireVesselApi($first, $after)
+    {
+        try {
+            $curl = curl_init();
+            curl_setopt_array($curl, array(
+                CURLOPT_URL => 'https://api.spire.com/graphql',
+                CURLOPT_RETURNTRANSFER => true,
+                CURLOPT_ENCODING => '',
+                CURLOPT_MAXREDIRS => 10,
+                CURLOPT_TIMEOUT => 0,
+                CURLOPT_FOLLOWLOCATION => true,
+                CURLOPT_HTTP_VERSION => CURL_HTTP_VERSION_1_1,
+                CURLOPT_CUSTOMREQUEST => 'POST',
+                CURLOPT_POSTFIELDS => '{"query":"{\\r\\n  vessels(\\r\\n    shipType: [FISHING, TUG, DRY_BULK, CONTAINER, TANKER_CHEMICALS, LNG_CARRIER, GAS_CARRIER, GENERAL_CARGO, GENERAL_TANKER, ROLL_ON_ROLL_OFF, CAR_CARRIER, LIVESTOCK, TANKER_CRUDE, DREDGER, REEFER], first: ' . $first . ' , after: ' . ($after ? '\\"' . $after . '\\"' : 'null') . '  ) {\\r\\n    pageInfo {\\r\\n      hasNextPage\\r\\n      endCursor\\r\\n    }\\r\\n    totalCount {\\r\\n      relation\\r\\n      value\\r\\n    }\\r\\n    nodes {\\r\\n      id\\r\\n      updateTimestamp\\r\\n      staticData {\\r\\n        aisClass\\r\\n        callsign\\r\\n        dimensions {\\r\\n          a\\r\\n          b\\r\\n          c\\r\\n          d\\r\\n          length\\r\\n          width\\r\\n        }\\r\\n        flag\\r\\n        imo\\r\\n        mmsi\\r\\n        name\\r\\n        shipSubType\\r\\n        shipType\\r\\n        timestamp\\r\\n        updateTimestamp\\r\\n      }\\r\\n      characteristics {\\r\\n        basic {\\r\\n          capacity {\\r\\n            deadweight\\r\\n            grossTonnage\\r\\n          }\\r\\n          history {\\r\\n            builtYear\\r\\n          }\\r\\n          vesselTypeAndTrading {\\r\\n            vesselSubtype\\r\\n          }\\r\\n        }\\r\\n      }\\r\\n      lastPositionUpdate {\\r\\n        accuracy\\r\\n        collectionType\\r\\n        course\\r\\n        heading\\r\\n        latitude\\r\\n        longitude\\r\\n        maneuver\\r\\n        navigationalStatus\\r\\n        rot\\r\\n        speed\\r\\n        timestamp\\r\\n        updateTimestamp\\r\\n      }\\r\\n    #   currentVoyage {\\r\\n    #     destination\\r\\n    #     draught\\r\\n    #     eta\\r\\n    #     matchedPort {\\r\\n    #       matchScore\\r\\n    #       port {\\r\\n    #         unlocode\\r\\n    #         name\\r\\n    #         centerPoint {\\r\\n    #           latitude\\r\\n    #           longitude\\r\\n    #         }\\r\\n    #       }\\r\\n    #     }\\r\\n    #     timestamp\\r\\n    #     updateTimestamp\\r\\n    #   }\\r\\n    }\\r\\n  }\\r\\n}","variables":{}}',
+                CURLOPT_HTTPHEADER => array(
+                    'Content-Type: application/json',
+                    'Authorization: Bearer ecCQvfEYFUS2Qgdcf5ZMVTgGNAxnAksB'
+                ),
+            ));
+            $response = curl_exec($curl);
+            curl_close($curl);
+            return json_decode($response, true);
+        } catch (Throwable $th) {
+            return [];
+        }
+    }
+
+    public static function dumpSpireRawVesselData()
+    {
+        try {
+            ini_set('max_execution_time', '0');
+            $remainingRequest = 60;
+            $first = 1000;
+            $after = null;
+            while ($remainingRequest >= 59) {
+                $jsonToArray = self::callSpireVesselApi($first, $after);
+                $hasNextPage = isset($jsonToArray['data']['vessels']['pageInfo']['hasNextPage']) ? $jsonToArray['data']['vessels']['pageInfo']['hasNextPage'] : false;
+                $endCursor = isset($jsonToArray['data']['vessels']['pageInfo']['endCursor']) ? $jsonToArray['data']['vessels']['pageInfo']['endCursor'] : null;
+                $remainingRequest = isset($jsonToArray['extensions']['requestQuota']['remaining']) ? $jsonToArray['extensions']['requestQuota']['remaining'] : 0;
+                $nodes = isset($jsonToArray['data']['vessels']['nodes']) ? $jsonToArray['data']['vessels']['nodes'] : [];
+
+                if ($hasNextPage == false | $remainingRequest == 0 || empty($jsonToArray) || empty($nodes)) {
+                    break;
+                }
+
+
+                if (isset($nodes) && is_array($nodes)) {
+                    foreach ($nodes as $n) {
+                        $vesselDetailsArray = [
+                            'node_id' => $n['id'],
+                            'updateTimestamp' => $n['updateTimestamp'],
+                            'staticData' => json_encode($n['staticData']),
+                            'characteristics' => json_encode($n['characteristics']),
+                            'lastPositionUpdate' => json_encode($n['lastPositionUpdate']),
+                        ];
+
+                        SpireVesselDetails::create($vesselDetailsArray);
+                    }
+                }
+
+                if ($hasNextPage && $endCursor) {
+                    $first += 1000;
+                    $after = $endCursor;
+                }
+
+                echo 'remaining => ' . $remainingRequest . '<br>';
+                echo 'first => ' . $first . ' <br>';
+                echo 'after => ' . $after . ' <br>';
+                echo '====================================================== <br>';
+            }
+            dd('Done', $first, $after, $remainingRequest);
+            return Helper::apiResponse(true, 'OK', [], 200);
+        } catch (Throwable $th) {
+            return Helper::apiResponse(false, $th->getMessage());
+        }
+    }
+
+    public static function convertRawSpireVesselDataToUseable()
+    {
+        try {
+            ini_set('memory_limit', '-1');
+            ini_set('max_execution_time', '0');
+            $raw_data = SpireVesselDetails::all();
+
+            foreach ($raw_data as $r) {
+                $decoded_staticData = json_decode($r->staticData, true);
+                $decoded_characteristics = json_decode($r->characteristics, true);
+                $decoded_lastPositionUpdate = json_decode($r->lastPositionUpdate, true);
+
+                $formatted_data = [
+                    'node_id' => $r->node_id,
+                    'node_updateTimestamp' => $r->updateTimestamp,
+
+                    'staticData_aisClass' => isset($decoded_staticData['aisClass']) ? $decoded_staticData['aisClass'] : null,
+                    'staticData_callsign' => isset($decoded_staticData['callsign']) ? $decoded_staticData['callsign'] : null,
+
+                    'staticData_dimensions_a' => isset($decoded_staticData['dimensions']['a']) ? $decoded_staticData['dimensions']['a'] : 0,
+                    'staticData_dimensions_b' => isset($decoded_staticData['dimensions']['b']) ? $decoded_staticData['dimensions']['b'] : 0,
+                    'staticData_dimensions_c' => isset($decoded_staticData['dimensions']['c']) ? $decoded_staticData['dimensions']['c'] : 0,
+                    'staticData_dimensions_d' => isset($decoded_staticData['dimensions']['d']) ? $decoded_staticData['dimensions']['d'] : 0,
+                    'staticData_dimensions_length' => isset($decoded_staticData['dimensions']['length']) ? $decoded_staticData['dimensions']['length'] : 0,
+                    'staticData_dimensions_width' => isset($decoded_staticData['dimensions']['width']) ? $decoded_staticData['dimensions']['width'] : 0,
+
+                    'staticData_flag' => isset($decoded_staticData['flag']) ? $decoded_staticData['flag'] : null,
+                    'staticData_imo' => isset($decoded_staticData['imo']) ? $decoded_staticData['imo'] : 0,
+                    'staticData_mmsi' => isset($decoded_staticData['mmsi']) ? $decoded_staticData['mmsi'] : 0,
+                    'staticData_name' => isset($decoded_staticData['name']) ? $decoded_staticData['name'] : null,
+                    'staticData_shipSubType' => isset($decoded_staticData['shipSubType']) ? $decoded_staticData['shipSubType'] : null,
+                    'staticData_shipType' => isset($decoded_staticData['shipType']) ? $decoded_staticData['shipType'] : null,
+                    'staticData_timestamp' => isset($decoded_staticData['timestamp']) ? $decoded_staticData['timestamp'] : null,
+                    'staticData_updateTimestamp' => isset($decoded_staticData['updateTimestamp']) ? $decoded_staticData['updateTimestamp'] : null,
+
+                    'characteristics_basic_capacity_deadweight' => isset($decoded_characteristics['basic']['capacity']['deadweight']) ? $decoded_characteristics['basic']['capacity']['deadweight'] : 0,
+                    'characteristics_basic_capacity_grossTonnage' => isset($decoded_characteristics['basic']['capacity']['grossTonnage']) ? $decoded_characteristics['basic']['capacity']['grossTonnage'] : 0,
+                    'characteristics_basic_history_builtYear' => isset($decoded_characteristics['basic']['history']['builtYear']) ? $decoded_characteristics['basic']['history']['builtYear'] : 0,
+                    'characteristics_basic_vesselTypeAndTrading_vesselSubtype' => isset($decoded_characteristics['basic']['vesselTypeAndTrading']['vesselSubtype']) ? $decoded_characteristics['basic']['vesselTypeAndTrading']['vesselSubtype'] : null,
+
+                    'lastPositionUpdate_accuracy' => isset($decoded_lastPositionUpdate['accuracy']) ? $decoded_lastPositionUpdate['accuracy'] : null,
+                    'lastPositionUpdate_collectionType' => isset($decoded_lastPositionUpdate['collectionType']) ? $decoded_lastPositionUpdate['collectionType'] : null,
+                    'lastPositionUpdate_course' => isset($decoded_lastPositionUpdate['course']) ? $decoded_lastPositionUpdate['course'] : 0,
+                    'lastPositionUpdate_heading' => isset($decoded_lastPositionUpdate['heading']) ? $decoded_lastPositionUpdate['heading'] : 0,
+                    'lastPositionUpdate_latitude' => isset($decoded_lastPositionUpdate['latitude']) ? $decoded_lastPositionUpdate['latitude'] : 0,
+                    'lastPositionUpdate_longitude' => isset($decoded_lastPositionUpdate['longitude']) ? $decoded_lastPositionUpdate['longitude'] : 0,
+                    'lastPositionUpdate_maneuver' => isset($decoded_lastPositionUpdate['maneuver']) ? $decoded_lastPositionUpdate['maneuver'] : null,
+                    'lastPositionUpdate_navigationalStatus' => isset($decoded_lastPositionUpdate['navigationalStatus']) ? $decoded_lastPositionUpdate['navigationalStatus'] : null,
+                    'lastPositionUpdate_rot' => isset($decoded_lastPositionUpdate['rot']) ? $decoded_lastPositionUpdate['rot'] : 0,
+                    'lastPositionUpdate_speed' => isset($decoded_lastPositionUpdate['speed']) ? $decoded_lastPositionUpdate['speed'] : 0,
+                    'lastPositionUpdate_timestamp' => isset($decoded_lastPositionUpdate['timestamp']) ? $decoded_lastPositionUpdate['timestamp'] : null,
+                    'lastPositionUpdate_updateTimestamp' => isset($decoded_lastPositionUpdate['updateTimestamp']) ? $decoded_lastPositionUpdate['updateTimestamp'] : null,
+
+                    // 'currentVoyage_destination' => '',
+                    // 'currentVoyage_draught' => '',
+                    // 'currentVoyage_eta' => '',
+                    // 'currentVoyage_matchedPort_matchScore' => '',
+                    // 'currentVoyage_matchedPort_port_unlocode' => '',
+                    // 'currentVoyage_matchedPort_port_name' => '',
+                    // 'currentVoyage_matchedPort_port_centerPoint_latitude' => '',
+                    // 'currentVoyage_matchedPort_port_centerPoint_longitude' => '',
+                    // 'currentVoyage_timestamp' => '',
+                    // 'currentVoyage_updateTimestamp' => '',
+                ];
+                
+                VesselAISData::create($formatted_data);
+            }
+            return self::apiResponse(true, 'Converted and dumpped', [], 200);
+        } catch (Throwable $th) {
+            return self::apiResponse(false, $th->getMessage());
         }
     }
 }
