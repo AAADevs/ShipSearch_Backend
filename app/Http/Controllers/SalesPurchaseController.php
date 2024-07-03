@@ -13,7 +13,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Validator;
 use Throwable;
-
+use Illuminate\Support\Str;
 class SalesPurchaseController extends Controller
 {
     /**
@@ -198,18 +198,17 @@ class SalesPurchaseController extends Controller
             if ($request->has('vessel_image') && !empty($request->get('vessel_image'))) {
                 $images = $request->input('vessel_image'); // image base64 encoded
                 if (count($images)) {
-                    $image_counter = 1;
                     $images_names = [];
                     $allowedExtensions = ['png' , 'jpg', 'jpeg'];
                     foreach ($images as $image) {
+                        $uuidImage = Str::uuid();
                         preg_match("/data:image\/(.*?);/", $image, $image_extension); // extract the image extension
                         if (array_key_exists(1, $image_extension) && in_array($image_extension[1], $allowedExtensions)) {
                             $image = preg_replace('/data:image\/(.*?);base64,/', '', $image); // remove the type part
                             $image = str_replace(' ', '+', $image);
-                            $imageName = $uuid . '_' . $image_counter . '.' . $image_extension[1]; //generating unique file name;
+                            $imageName = $uuid . '_' . $uuidImage . '.' . $image_extension[1]; //generating unique file name;
                             Storage::disk('public')->put("/salespurchase/" . $imageName, base64_decode($image));
                             $images_names[] = url('/storage/salespurchase/' . $imageName);
-                            $image_counter++;
                         } else {
                             return Helper::apiResponse(false, 'Invalid image(s). Allowed types only PNG, JPEG or JPG.');
                         }
@@ -408,18 +407,17 @@ class SalesPurchaseController extends Controller
             if ($request->has('vessel_image') && !empty($request->get('vessel_image'))) {
                 $images = $request->input('vessel_image'); // image base64 encoded
                 if (count($images)) {
-                    $image_counter = 1;
                     $images_names = [];
                     $allowedExtensions = ['png' , 'jpg', 'jpeg'];
                     foreach ($images as $image) {
+                        $uuid = Str::uuid();
                         preg_match("/data:image\/(.*?);/", $image, $image_extension); // extract the image extension
                         if (array_key_exists(1, $image_extension) && in_array($image_extension[1], $allowedExtensions)) {
                             $image = preg_replace('/data:image\/(.*?);base64,/', '', $image); // remove the type part
                             $image = str_replace(' ', '+', $image);
-                            $imageName = $request->get('vessel_sale_id') . '_' . $image_counter . '.' . $image_extension[1]; //generating unique file name;
+                            $imageName = $request->get('vessel_sale_id') . '_' . $uuid . '.' . $image_extension[1]; //generating unique file name;
                             Storage::disk('public')->put("/salespurchase/" . $imageName, base64_decode($image));
                             $images_names[] = url('/storage/salespurchase/' . $imageName);
-                            $image_counter++;
                         } else {
                             return Helper::apiResponse(false, 'Invalid image(s). Allowed types only PNG, JPEG or JPG.');
                         }
@@ -500,6 +498,53 @@ class SalesPurchaseController extends Controller
             $updates = $updates->get();
             return Helper::apiResponse(true, 'Sale purchase updates fetched!', [
                 'updates' => $updates
+            ], 200);
+        } catch (Throwable $th) {
+            return Helper::apiResponse(false, $th->getMessage());
+        }
+    }
+
+    public function delete_image(Request $request)
+    {
+        try {
+            $image_name = $request->get('image_name');
+
+            if (empty($image_name)) {
+                return Helper::apiResponse(false, 'Please provide image name to delete!');
+            }
+
+            $sales = SalesPurchase::whereRaw('(FIND_IN_SET("' . $image_name . '" , image_urls))')->first();
+
+            if (empty($sales)) {
+                return Helper::apiResponse(false, 'Sales or image not found!');
+            }
+
+            $storedImageArray = $sales->image_urls ? explode(',', $sales->image_urls) : [];
+            $newImageArray = [];
+            $newImageURLS = null;
+
+            if ($storedImageArray) {
+                foreach ($storedImageArray as $imageName) {
+                    if ($imageName != $image_name) {
+                        $newImageArray[] = $imageName;
+                    }
+                }
+
+                $newImageURLS = $newImageArray ? implode(',', $newImageArray) : "";
+            }
+
+            $findImageName = public_path() . '/storage/salespurchase/' . substr($image_name, strrpos($image_name, '/') + 1);
+
+            if (file_exists($findImageName)) {
+                unlink($findImageName);
+            }
+
+            $sales->update([
+                'image_urls' => $newImageURLS
+            ]);
+
+            return Helper::apiResponse(true, 'Image deleted successfully!', [
+                'image' => $image_name
             ], 200);
         } catch (Throwable $th) {
             return Helper::apiResponse(false, $th->getMessage());

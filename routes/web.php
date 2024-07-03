@@ -68,6 +68,7 @@ Route::group(['prefix' => 'v1'], function () {
             Route::post('store', [VesselCharterController::class, 'store']);
             Route::post('update', [VesselCharterController::class, 'update']);
             Route::post('delete', [VesselCharterController::class, 'destroy']);
+            Route::post('delete/image', [VesselCharterController::class, 'delete_image']);
         });
         // Sales & Purchase
         Route::group(['prefix' => 'salespurchase'], function () {
@@ -75,6 +76,7 @@ Route::group(['prefix' => 'v1'], function () {
             Route::post('store', [SalesPurchaseController::class, 'store']);
             Route::post('update', [SalesPurchaseController::class, 'update']);
             Route::post('delete', [SalesPurchaseController::class, 'destroy']);
+            Route::post('delete/image', [SalesPurchaseController::class, 'delete_image']);
         });
         // Search
         Route::group(['prefix' => 'search'], function () {
