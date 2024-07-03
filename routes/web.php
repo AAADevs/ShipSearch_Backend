@@ -76,6 +76,7 @@ Route::group(['prefix' => 'v1'], function () {
             Route::post('store', [SalesPurchaseController::class, 'store']);
             Route::post('update', [SalesPurchaseController::class, 'update']);
             Route::post('delete', [SalesPurchaseController::class, 'destroy']);
+            Route::post('delete/image', [SalesPurchaseController::class, 'delete_image']);
         });
         // Search
         Route::group(['prefix' => 'search'], function () {

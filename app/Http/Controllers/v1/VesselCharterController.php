@@ -13,6 +13,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Validator;
 use Throwable;
+use Illuminate\Support\Str;
 
 class VesselCharterController extends Controller
 {
@@ -204,18 +205,17 @@ class VesselCharterController extends Controller
             if ($request->has('charter_images') && !empty($request->get('charter_images'))) {
                 $images = $request->input('charter_images'); // image base64 encoded
                 if (count($images)) {
-                    $image_counter = 1;
                     $images_names = [];
                     $allowedExtensions = ['png', 'jpg', 'jpeg'];
                     foreach ($images as $image) {
+                        $uuidImage = Str::uuid();
                         preg_match("/data:image\/(.*?);/", $image, $image_extension); // extract the image extension
                         if (array_key_exists(1, $image_extension) && in_array($image_extension[1], $allowedExtensions)) {
                             $image = preg_replace('/data:image\/(.*?);base64,/', '', $image); // remove the type part
                             $image = str_replace(' ', '+', $image);
-                            $imageName = $uuid . '_' . $image_counter . '.' . $image_extension[1]; //generating unique file name;
+                            $imageName = $uuid . '_' . $uuidImage . '.' . $image_extension[1]; //generating unique file name;
                             Storage::disk('public')->put("/vesselcharter/" . $imageName, base64_decode($image));
                             $images_names[] = url('/storage/vesselcharter/' . $imageName);
-                            $image_counter++;
                         } else {
                             return Helper::apiResponse(false, 'Invalid image(s). Allowed types only PNG, JPEG or JPG.');
                         }
@@ -422,18 +422,17 @@ class VesselCharterController extends Controller
             if ($request->has('charter_images') && !empty($request->get('charter_images'))) {
                 $images = $request->input('charter_images'); // image base64 encoded
                 if (count($images)) {
-                    $image_counter = 1;
                     $images_names = [];
                     $allowedExtensions = ['png', 'jpg', 'jpeg'];
                     foreach ($images as $image) {
+                        $uuidImage = Str::uuid();
                         preg_match("/data:image\/(.*?);/", $image, $image_extension); // extract the image extension
                         if (array_key_exists(1, $image_extension) && in_array($image_extension[1], $allowedExtensions)) {
                             $image = preg_replace('/data:image\/(.*?);base64,/', '', $image); // remove the type part
                             $image = str_replace(' ', '+', $image);
-                            $imageName = $request->get('vessel_id') . '_' . $image_counter . '.' . $image_extension[1]; //generating unique file name;
+                            $imageName = $request->get('vessel_id') . '_' . $uuidImage . '.' . $image_extension[1]; //generating unique file name;
                             Storage::disk('public')->put("/vesselcharter/" . $imageName, base64_decode($image));
                             $images_names[] = url('/storage/vesselcharter/' . $imageName);
-                            $image_counter++;
                         } else {
                             return Helper::apiResponse(false, 'Invalid image(s). Allowed types only PNG, JPEG or JPG.');
                         }
@@ -537,7 +536,7 @@ class VesselCharterController extends Controller
 
             $storedImageArray = $vessel->image_urls ? explode(',', $vessel->image_urls) : [];
             $newImageArray = [];
-            $newImageURLS = "";
+            $newImageURLS = null;
 
             if ($storedImageArray) {
                 foreach ($storedImageArray as $imageName) {
