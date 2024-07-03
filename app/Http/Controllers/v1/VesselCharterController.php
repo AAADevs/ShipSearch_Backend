@@ -519,4 +519,51 @@ class VesselCharterController extends Controller
             return Helper::apiResponse(false, $th->getMessage());
         }
     }
+
+    public function delete_image(Request $request)
+    {
+        try {
+            $image_name = $request->get('image_name');
+
+            if (empty($image_name)) {
+                return Helper::apiResponse(false, 'Please provide image name to delete!');
+            }
+
+            $vessel = VesselCharter::whereRaw('(FIND_IN_SET("' . $image_name . '" , image_urls))')->first();
+
+            if (empty($vessel)) {
+                return Helper::apiResponse(false, 'Vessel or image not found!');
+            }
+
+            $storedImageArray = $vessel->image_urls ? explode(',', $vessel->image_urls) : [];
+            $newImageArray = [];
+            $newImageURLS = "";
+
+            if ($storedImageArray) {
+                foreach ($storedImageArray as $imageName) {
+                    if ($imageName != $image_name) {
+                        $newImageArray[] = $imageName;
+                    }
+                }
+
+                $newImageURLS = $newImageArray ? implode(',', $newImageArray) : "";
+            }
+
+            $findImageName = public_path() . '/storage/vesselcharter/' . substr($image_name, strrpos($image_name, '/') + 1);
+
+            if (file_exists($findImageName)) {
+                unlink($findImageName);
+            }
+
+            $vessel->update([
+                'image_urls' => $newImageURLS
+            ]);
+
+            return Helper::apiResponse(true, 'Image deleted successfully!', [
+                'image' => $image_name
+            ], 200);
+        } catch (Throwable $th) {
+            return Helper::apiResponse(false, $th->getMessage());
+        }
+    }
 }
