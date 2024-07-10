@@ -4,6 +4,8 @@ namespace App\Http\Controllers\Auth;
 
 use App\Helpers\Helper;
 use App\Http\Controllers\Controller;
+use App\Models\User;
+use Ichtrojan\Otp\Otp;
 use Illuminate\Auth\Events\PasswordReset;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -22,33 +24,58 @@ class NewPasswordController extends Controller
      */
     public function store(Request $request)
     {
-        $request->validate([
-            'token' => ['required'],
-            'email' => ['required', 'email'],
-            'password' => ['required', 'confirmed', Rules\Password::defaults()],
-        ]);
-
-        // Here we will attempt to reset the user's password. If it is successful we
-        // will update the password on an actual user model and persist it to the
-        // database. Otherwise we will parse the error and return the response.
-        $status = Password::reset(
-            $request->only('email', 'password', 'password_confirmation', 'token'),
-            function ($user) use ($request) {
-                $user->forceFill([
-                    'password' => Hash::make($request->password),
-                    'remember_token' => Str::random(60),
-                ])->save();
-
-                event(new PasswordReset($user));
-            }
-        );
-
-        if ($status != Password::PASSWORD_RESET) {
-            throw ValidationException::withMessages([
-                'email' => [__($status)],
+        if ($request->get('type') == 'OTP') {
+            $request->validate([
+                'email' => ['required', 'email'],
+                'otp' => ['required', 'max:6' , 'min:6'],
+                'password' => ['required', 'confirmed', Rules\Password::defaults()],
             ]);
+
+            $user = User::where('email' , $request->get('email'))->first();
+
+            if(empty($user)) {
+                return Helper::apiResponse(false, 'User not found', ['status' => ''], 422);
+            }
+
+            $validate_otp = (new Otp)->validate($request->get('email'), $request->get('otp'));
+            if (!$validate_otp->status) {
+                return Helper::apiResponse(false, 'Invalid OTP', ['status' => $validate_otp->message], 422);
+            }
+            $user->forceFill([
+                'password' => Hash::make($request->password),
+                'remember_token' => Str::random(60),
+            ])->save();
+
+            event(new PasswordReset($user));
+            return Helper::apiResponse(true, 'Password reset successfull!', ['status' => ''], 200);
+        } else {
+            $request->validate([
+                'token' => ['required'],
+                'email' => ['required', 'email'],
+                'password' => ['required', 'confirmed', Rules\Password::defaults()],
+            ]);
+
+            // Here we will attempt to reset the user's password. If it is successful we
+            // will update the password on an actual user model and persist it to the
+            // database. Otherwise we will parse the error and return the response.
+            $status = Password::reset(
+                $request->only('email', 'password', 'password_confirmation', 'token'),
+                function ($user) use ($request) {
+                    $user->forceFill([
+                        'password' => Hash::make($request->password),
+                        'remember_token' => Str::random(60),
+                    ])->save();
+
+                    event(new PasswordReset($user));
+                }
+            );
+
+            if ($status != Password::PASSWORD_RESET) {
+                throw ValidationException::withMessages([
+                    'email' => [__($status)],
+                ]);
+            }
+            return Helper::apiResponse(true, 'OK', ['status' => __($status)], 200);
         }
-        return Helper::apiResponse(true , 'OK' , ['status' => __($status)] , 200);
-        // return response()->json(['status' => __($status)]);
     }
 }

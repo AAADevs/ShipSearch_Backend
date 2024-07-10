@@ -9,12 +9,13 @@ use App\Models\Country;
 use App\Models\Port;
 use App\Models\Region;
 use App\Models\User;
+use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
 class Cargo extends Model
 {
-    use HasFactory;
+    use HasFactory, HasUuids;
     protected $appends = [
         'cargo_types',
         'loading_regions' , 
