@@ -20,6 +20,7 @@ use App\Models\v1\VesselCharter;
 use App\Models\VesselAISData;
 use App\Models\VesselCharterSearchEntries;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Mail;
 use Throwable;
 use Illuminate\Support\Str;
 
@@ -795,12 +796,111 @@ class Helper
                     // 'currentVoyage_timestamp' => '',
                     // 'currentVoyage_updateTimestamp' => '',
                 ];
-                
+
                 VesselAISData::create($formatted_data);
             }
             return self::apiResponse(true, 'Converted and dumpped', [], 200);
         } catch (Throwable $th) {
             return self::apiResponse(false, $th->getMessage());
+        }
+    }
+
+    public static function mailer($template = '', $details = [], $to = '')
+    {
+        try {
+            $templates = [
+                'account-verification-email' => [
+                    'subject' => 'Test Email Subject',
+                ],
+                'cancellation-of-membership' => [
+                    'subject' => 'Test Email Subject',
+                ],
+                'company-verification-failed' => [
+                    'subject' => 'Test Email Subject',
+                ],
+                'company-verification-reminder' => [
+                    'subject' => 'Test Email Subject',
+                ],
+                'company-verification-successful' => [
+                    'subject' => 'Test Email Subject',
+                ],
+                'exported-search-results-csv-received' => [
+                    'subject' => 'Test Email Subject',
+                ],
+                'forgot-password' => [
+                    'subject' => 'Test Email Subject',
+                ],
+                'forgot-password-otp' => [
+                    'subject' => 'ShipSearch Password Reset Request',
+                ],
+                'initial-registration-invitation' => [
+                    'subject' => 'Test Email Subject',
+                ],
+                'kindly-complete-your-profile-and-verify-your-company' => [
+                    'subject' => 'Test Email Subject',
+                ],
+                'membership-initial-email-with-contract' => [
+                    'subject' => 'Test Email Subject',
+                ],
+                'membership-renewal-reminder' => [
+                    'subject' => 'Test Email Subject',
+                ],
+                'monthly-membership-payment-due-notification' => [
+                    'subject' => 'Test Email Subject',
+                ],
+                'monthly-membership-payment-received-notification' => [
+                    'subject' => 'Test Email Subject',
+                ],
+                'post-registration-greetings' => [
+                    'subject' => 'Test Email Subject',
+                ],
+                'record-has-been-added-successfully' => [
+                    'subject' => 'Test Email Subject',
+                ],
+                'record-has-been-deleted-successfully' => [
+                    'subject' => 'Test Email Subject',
+                ],
+                'record-has-been-updated-successfully' => [
+                    'subject' => 'Test Email Subject',
+                ],
+                'request-to-downgrade-your-current-plan-has-been-received' => [
+                    'subject' => 'Test Email Subject',
+                ],
+                'request-to-upgrade-your-current-plan-has-been-received' => [
+                    'subject' => 'Test Email Subject',
+                ],
+                'software-updates' => [
+                    'subject' => 'Test Email Subject',
+                ],
+                'user-registration-verification-through-company-email' => [
+                    'subject' => 'Test Email Subject',
+                ],
+                'your-password-has-been-successfully-changed' => [
+                    'subject' => 'Test Email Subject',
+                ],
+                'your-plan-has-been-downgraded-successfully' => [
+                    'subject' => 'Test Email Subject',
+                ],
+                'your-plan-has-been-upgraded-successfully' => [
+                    'subject' => 'Test Email Subject',
+                ],
+            ];
+
+            if (empty($template) || empty($details) || empty($to)) {
+                return false;
+            } else if (!array_key_exists($template, $templates)) {
+                return false;
+            } else {
+                $sended = Mail::send(('mails.workflow.' . $template), ['details' => $details], function ($message) use ($to, $templates, $template) {
+                    $message->subject($templates[$template]['subject']);
+                    $message->to($to);
+                });
+            }
+
+
+            return true;
+        } catch (Throwable $th) {
+            return false;
         }
     }
 }

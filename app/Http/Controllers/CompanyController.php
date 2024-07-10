@@ -7,7 +7,9 @@ use App\Models\Company;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\UserResource;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 use Throwable;
+use Illuminate\Support\Str;
 
 class CompanyController extends Controller
 {
@@ -138,10 +140,52 @@ class CompanyController extends Controller
     public function request_verification(Request $request)
     {
         try {
-            $request->user()->company->update([
-                'verification_status' => 2
-            ]);
-            $request->user()->load('company');
+            if(!$request->has('documents_id')){
+                return Helper::apiResponse(false, 'Company document format is invalid. Allowed types are DOCX , XLSX or PDF.');
+            }
+
+            if (isset($request->user()->company->verification) && !empty($request->user()->company->verification)) {
+                if ($request->user()->company->verification->id == 1) {
+                    $company_details = [
+                        'verification_status' => 2
+                    ];
+                    // document validations
+                    if ($request->has('documents_id') && !empty($request->get('documents_id'))) {
+                        $files = $request->input('documents_id'); // image base64 encoded
+                        if (count($files)) {
+                            // extension validation
+                            $allowedExtensions = [
+                                'vnd.openxmlformats-officedocument.wordprocessingml.document' => 'docx',
+                                'vnd.openxmlformats-officedocument.spreadsheetml.sheet' => 'xlsx',
+                                'pdf' => 'pdf',
+                            ];
+                            foreach ($files as $file) {
+                                preg_match("/data:application\/(.*?);/", $file, $file_extension);
+                                if (!array_key_exists(1, $file_extension) || !array_key_exists($file_extension[1], $allowedExtensions)) {
+                                    return Helper::apiResponse(false, 'Company document format is invalid. Allowed types are DOCX , XLSX or PDF.');
+                                }
+                            }
+                            // file upload
+                            $files_names = [];
+                            foreach ($files as $file) {
+                                preg_match("/data:application\/(.*?);/", $file, $file_extension);
+                                $uuidFile = Str::uuid();
+                                $file = preg_replace('/data:application\/(.*?);base64,/', '', $file);
+                                $file = str_replace(' ', '+', $file);
+                                $fileName = $uuidFile . '.' . $allowedExtensions[$file_extension[1]];
+                                Storage::disk('public')->put("/company_docs/" . $fileName, base64_decode($file));
+                                $files_names[] = url('/storage/company_docs/' . $fileName);
+                            }
+                            // doc name save
+                            if (!empty($files_names)) {
+                                $company_details['doc_urls'] = implode(',', $files_names);
+                            }
+                        }
+                    }
+                    $request->user()->company->update($company_details);
+                    $request->user()->load('company');
+                }
+            }
             return Helper::apiResponse(true, 'Verification request submitted!', new UserResource($request->user()), 200);
         } catch (Throwable $th) {
             return Helper::apiResponse(false, $th->getMessage());

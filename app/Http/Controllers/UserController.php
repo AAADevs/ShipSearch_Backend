@@ -144,7 +144,7 @@ class UserController extends Controller
             // profile picture
             if ($request->has('profile_picture') && !empty($request->get('profile_picture'))) {
                 $image = $request->input('profile_picture'); // image base64 encoded
-                $allowedExtensions = ['png' , 'jpg', 'jpeg'];
+                $allowedExtensions = ['png', 'jpg', 'jpeg'];
                 preg_match("/data:image\/(.*?);/", $image, $image_extension); // extract the image extension
                 if (array_key_exists(1, $image_extension) && in_array($image_extension[1], $allowedExtensions)) {
                     $image = preg_replace('/data:image\/(.*?);base64,/', '', $image); // remove the type part
@@ -182,6 +182,13 @@ class UserController extends Controller
 
                     if (!empty($company_exist)) {
                         $user_details['company_id'] = $company_exist->id;
+                        $request->user()->company()->update($company_details);
+                        $explodedBusinessTypeIds = array_filter(array_map('intval', explode(',', $request->get('business_type_ids'))));
+                        $request->user()->company->business()->detach();
+                        $request->user()->company->business()->attach(array_unique($explodedBusinessTypeIds), [
+                            'created_at' => now(),
+                            'updated_at' => now(),
+                        ]);
                     } else {
                         $created_company = Company::create($company_details);
 
@@ -190,21 +197,8 @@ class UserController extends Controller
                 }
             }
 
-            // updating user and company
-            $request->user()->company()->update($company_details);
+            // updating user
             $request->user()->update($user_details);
-
-            // if comapny status is pending then updating extra fields
-            if (isset($request->user()->company->verification) && !empty($request->user()->company->verification)) {
-                if ($request->user()->company->verification->id == 1) {
-                    $explodedBusinessTypeIds = array_filter(array_map('intval', explode(',', $request->get('business_type_ids'))));
-                    $request->user()->company->business()->detach();
-                    $request->user()->company->business()->attach(array_unique($explodedBusinessTypeIds), [
-                        'created_at' => now(),
-                        'updated_at' => now(),
-                    ]);
-                }
-            }
 
             return Helper::apiResponse(true, 'Profile updated successfully!', new UserResource(request()->user()), 200);
         } catch (Throwable $th) {

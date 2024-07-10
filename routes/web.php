@@ -22,12 +22,13 @@ use App\Http\Controllers\VesselCharterSearchEntriesController;
 use App\Http\Controllers\VesselsController;
 use App\Http\Resources\UserResource;
 use App\Models\User;
+use Ichtrojan\Otp\Otp;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Http\Request;
 
 Route::get('/', function () {
     // return ['Laravel' => app()->version()];
-    return Helper::apiResponse(true, 'Root detected!', null, 200);
+    return Helper::apiResponse(true, 'Up & running... :)', null, 200);
 });
 
 Route::group(['prefix' => 'v1'], function () {
@@ -89,8 +90,8 @@ Route::group(['prefix' => 'v1'], function () {
                 Route::post('/', [ChatController::class, 'search']);
             });
         });
-        Route::group(['prefix' => 'vessels'] , function () {
-            Route::get('/' , [VesselsController::class , 'index']);
+        Route::group(['prefix' => 'vessels'], function () {
+            Route::get('/', [VesselsController::class, 'index']);
         });
     });
 

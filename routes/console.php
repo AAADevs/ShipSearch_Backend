@@ -10,3 +10,4 @@ use Illuminate\Support\Facades\Schedule;
 
 Schedule::command('cron:verify-companies')->everyMinute();
 Schedule::command('auth:clear-resets')->everyFifteenMinutes();
+Schedule::command('otp:clean')->daily();

@@ -10,12 +10,13 @@ use App\Models\Port;
 use App\Models\Region;
 use App\Models\User;
 use App\Models\VesselType;
+use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
 class VesselCharter extends Model
 {
-    use HasFactory;
+    use HasFactory, HasUuids;
     protected $appends = [
         'vessel_type',
         'charter_type',

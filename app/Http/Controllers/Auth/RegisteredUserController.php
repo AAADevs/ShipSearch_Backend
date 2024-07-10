@@ -14,8 +14,10 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rules;
+use Illuminate\Support\Str;
 
 class RegisteredUserController extends Controller
 {
@@ -67,7 +69,6 @@ class RegisteredUserController extends Controller
             return Helper::apiResponse(false, $validator->getMessageBag()->first());
         }
 
-
         $user_details = [
             'name' => $request->get('first_name'),
             'last_name' => $request->get('last_name'),
@@ -102,6 +103,40 @@ class RegisteredUserController extends Controller
         ];
 
         $company_exist = Company::where('company_email', $company_details['company_email'])->first();
+
+        // document validations
+        if ($request->has('documents_id') && !empty($request->get('documents_id'))) {
+            $files = $request->input('documents_id'); // image base64 encoded
+            if (count($files)) {
+                // extension validation
+                $allowedExtensions = [
+                    'vnd.openxmlformats-officedocument.wordprocessingml.document' => 'docx',
+                    'vnd.openxmlformats-officedocument.spreadsheetml.sheet' => 'xlsx',
+                    'pdf' => 'pdf',
+                ];
+                foreach ($files as $file) {
+                    preg_match("/data:application\/(.*?);/", $file, $file_extension);
+                    if (!array_key_exists(1, $file_extension) || !array_key_exists($file_extension[1], $allowedExtensions)) {
+                        return Helper::apiResponse(false, 'Company document format is invalid. Allowed types are DOCX , XLSX or PDF.');
+                    }
+                }
+                // file upload
+                $files_names = [];
+                foreach ($files as $file) {
+                    preg_match("/data:application\/(.*?);/", $file, $file_extension);
+                    $uuidFile = Str::uuid();
+                    $file = preg_replace('/data:application\/(.*?);base64,/', '', $file);
+                    $file = str_replace(' ', '+', $file);
+                    $fileName = $uuidFile . '.' . $allowedExtensions[$file_extension[1]];
+                    Storage::disk('public')->put("/company_docs/" . $fileName, base64_decode($file));
+                    $files_names[] = url('/storage/company_docs/' . $fileName);
+                }
+                // doc name save
+                if (!empty($files_names)) {
+                    $company_details['doc_urls'] = implode(',', $files_names);
+                }
+            }
+        }
 
         if (!empty($company_exist)) {
             $user_details['company_id'] = $company_exist->id;
