@@ -29,8 +29,11 @@ class PasswordResetLinkController extends Controller
 
             if ($request->get('type') == 'OTP') {
                 $otp = (new Otp)->generate($request->get('email'), 'numeric', 6, 5);
-                Helper::mailer('forgot-password-otp', ['otp' => $otp], $request->get('email'));
-                return Helper::apiResponse(true, 'OK', ['status' => 'Sent!'], 200);
+                if ($otp->status) {
+                    Helper::mailer('forgot-password-otp', ['otp' => $otp->token], $request->get('email'));
+                    return Helper::apiResponse(true, 'OK', ['status' => 'Sent!'], 200);
+                }
+                return Helper::apiResponse(false, 'Unable to generate OTP', ['status' => ''], 422);
             } else {
                 $status = Password::sendResetLink(
                     $request->only('email')
