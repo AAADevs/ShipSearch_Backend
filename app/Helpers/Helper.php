@@ -19,8 +19,11 @@ use App\Models\v1\Cargo;
 use App\Models\v1\VesselCharter;
 use App\Models\VesselAISData;
 use App\Models\VesselCharterSearchEntries;
+use Carbon\Carbon;
+use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\URL;
 use Throwable;
 use Illuminate\Support\Str;
 
@@ -810,7 +813,7 @@ class Helper
         try {
             $templates = [
                 'account-verification-email' => [
-                    'subject' => 'Test Email Subject',
+                    'subject' => 'Verify Your ShipSearch Account',
                 ],
                 'cancellation-of-membership' => [
                     'subject' => 'Test Email Subject',
@@ -902,5 +905,17 @@ class Helper
         } catch (Throwable $th) {
             return false;
         }
+    }
+
+    public static function verificationUrl($user)
+    {
+        return URL::temporarySignedRoute(
+            'verification.verify',
+            Carbon::now()->addMinutes(Config::get('auth.verification.expire', 60)),
+            [
+                'id' => $user->getKey(),
+                'hash' => sha1($user->email),
+            ]
+        );
     }
 }

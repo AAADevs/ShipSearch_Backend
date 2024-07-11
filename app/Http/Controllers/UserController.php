@@ -7,6 +7,7 @@ use App\Models\User;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\UserResource;
 use App\Models\Company;
+use Ichtrojan\Otp\Otp;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Validator;
@@ -246,6 +247,41 @@ class UserController extends Controller
             ], 200);
         } catch (Throwable $th) {
             return Helper::apiResponse(false, $th->getMessage());
+        }
+    }
+
+    public function verifyEmailOtp(Request $request){
+        try {
+            $rules = [
+                'email' => 'required|max:255',
+                'otp' => 'required|max:6|min:6',
+            ];
+            $validator = Validator::make($request->all() , $rules);
+
+            if($validator->fails()) {
+                return Helper::apiResponse(false , $validator->getMessageBag()->first());
+            }
+
+            $user = User::where('email' , $request->email)->first();
+
+            if(empty($user)) {
+                return Helper::apiResponse(false , 'Unable to verify email. User not found!');
+            }
+
+            $validate_otp = (new Otp)->validate($request->email, $request->otp);
+            if (!$validate_otp->status) {
+                return Helper::apiResponse(false, 'Invalid OTP', ['status' => $validate_otp->message], 422);
+            }
+
+            $user->update([
+                'email_verified_at' => now()
+            ]);
+
+
+            return Helper::apiResponse(true , 'OTP email varification successfull!' , [] , 200);
+        } catch (Throwable $th)
+        {
+            return Helper::apiResponse(false , $th->getMessage());
         }
     }
 }

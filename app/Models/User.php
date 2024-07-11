@@ -4,12 +4,14 @@ namespace App\Models;
 
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
 
+use App\Helpers\Helper;
 use App\Models\v1\Cargo;
 use App\Models\v1\VesselCharter;
 use App\Notifications\CustomResetPasswordNotification;
 use App\Notifications\CustomVerifyEmailNotification;
 use App\Notifications\UserVerifyNotification;
 use GhanuZ\FindInSet\FindInSetRelationTrait;
+use Ichtrojan\Otp\Otp;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -47,7 +49,8 @@ class User extends Authenticatable implements MustVerifyEmail
         'phone_number',
         'x_token',
         'connection_id',
-        'profile_image_url'
+        'profile_image_url',
+        'email_verified_at'
     ];
 
     /**
@@ -78,7 +81,7 @@ class User extends Authenticatable implements MustVerifyEmail
      */
     public function sendPasswordResetNotification($token)
     {
-        $this->notify(new CustomResetPasswordNotification($token , $this->name));
+        $this->notify(new CustomResetPasswordNotification($token, $this->name));
     }
 
     /**
@@ -88,7 +91,42 @@ class User extends Authenticatable implements MustVerifyEmail
      */
     public function sendEmailVerificationNotification()
     {
-        $this->notify(new CustomVerifyEmailNotification($this->name));  //pass the currently logged in user to the notification class
+        // $this->notify(new CustomVerifyEmailNotification($this->name));  //pass the currently logged in user to the notification class
+        $frontendURL = 'https://staging.shipsearch.com';
+        $domains = [
+            'http://localhost:3000',
+            'http://localhost:8000',
+            'http://www.next.shipsearch.com',
+            'https://www.next.shipsearch.com',
+            'http://next.shipsearch.com',
+            'https://next.shipsearch.com',
+            'http://shipsearch.com',
+            'https://shipsearch.com',
+            'http://www.shipsearch.com',
+            'https://www.shipsearch.com',
+            'http://www.staging.shipsearch.com',
+            'https://www.staging.shipsearch.com',
+            'http://staging.shipsearch.com',
+            'https://staging.shipsearch.com',
+        ];
+
+        $url = request()->headers->get('origin');
+        foreach ($domains as $d) {
+            if (strpos($url, $d) !== false) {
+                $frontendURL = $d;
+            }
+        }
+        $url = $frontendURL . "/verify-email?endpoint=" . urlencode(Helper::verificationUrl($this));
+        $otp = (new Otp)->generate($this->email, 'numeric', 6, 5);
+        if (!$otp->status) {
+            return false;
+        }
+        $mailData = [
+            'link' => $url,
+            'otp' => $otp->token,
+            'first_name' => $this->name
+        ];
+        return Helper::mailer('account-verification-email', $mailData, $this->email);
     }
 
     public function company()
@@ -123,16 +161,16 @@ class User extends Authenticatable implements MustVerifyEmail
 
     public function cargos()
     {
-        return $this->hasMany(Cargo::class , 'posted_by_id' , 'id');
+        return $this->hasMany(Cargo::class, 'posted_by_id', 'id');
     }
 
     public function vesselcharters()
     {
-        return $this->hasMany(VesselCharter::class , 'posted_by_id' , 'id');
+        return $this->hasMany(VesselCharter::class, 'posted_by_id', 'id');
     }
 
     public function salespurchases()
     {
-        return $this->hasMany(SalesPurchase::class , 'posted_by_id' , 'id');
+        return $this->hasMany(SalesPurchase::class, 'posted_by_id', 'id');
     }
 }
