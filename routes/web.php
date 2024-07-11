@@ -32,6 +32,8 @@ Route::get('/', function () {
 });
 
 Route::group(['prefix' => 'v1'], function () {
+    // verify email mobile OTP
+    Route::post('/verify-email' , [UserController::class , 'verifyEmailOtp']);
 
     /**
      * 

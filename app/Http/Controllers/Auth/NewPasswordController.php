@@ -9,6 +9,7 @@ use Ichtrojan\Otp\Otp;
 use Illuminate\Auth\Events\PasswordReset;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Str;
@@ -45,6 +46,7 @@ class NewPasswordController extends Controller
                 'password' => Hash::make($request->password),
                 'remember_token' => Str::random(60),
             ])->save();
+            DB::table('sessions')->where('user_id' , $user->id)->delete();
 
             event(new PasswordReset($user));
             return Helper::apiResponse(true, 'Password reset successfull!', ['status' => ''], 200);
@@ -65,7 +67,7 @@ class NewPasswordController extends Controller
                         'password' => Hash::make($request->password),
                         'remember_token' => Str::random(60),
                     ])->save();
-
+                    DB::table('sessions')->where('user_id' , $user->id)->delete();
                     event(new PasswordReset($user));
                 }
             );
