@@ -57,7 +57,7 @@ class CompanyController extends Controller
                 ];
             }
 
-            if (!count($formatted_data)) {
+            if (!count($formatted_data) && !empty($term)) {
                 $formatted_data[] = [
                     'value' => -1,
                     'name' => ucwords($term),
