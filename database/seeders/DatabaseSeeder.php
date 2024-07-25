@@ -26,8 +26,8 @@ class DatabaseSeeder extends Seeder
             VesselTypeSeeder::class,
             CharterTypeSeeder::class,
             BusinessTypesSeeder::class,
-            MemberShipSeeder::class,
-            SubscriptionSeeder::class,
+            // MemberShipSeeder::class,
+            // SubscriptionSeeder::class,
             CompanyVerificationStatusSeeder::class,
             ChatTypesSeeder::class,
         ]);
