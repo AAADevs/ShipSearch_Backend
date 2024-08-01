@@ -17,11 +17,12 @@ use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Laravel\Cashier\Billable;
 use Laravel\Sanctum\HasApiTokens;
 
 class User extends Authenticatable implements MustVerifyEmail
 {
-    use HasApiTokens, HasFactory, Notifiable, FindInSetRelationTrait, HasUuids;
+    use HasApiTokens, HasFactory, Notifiable, FindInSetRelationTrait, HasUuids, Billable;
 
     protected $keyType = 'string';
     /**
@@ -134,15 +135,15 @@ class User extends Authenticatable implements MustVerifyEmail
         return $this->belongsTo(Company::class, 'company_id', 'id')->with(['verification'])->with('business');
     }
 
-    public function membership()
-    {
-        return $this->belongsTo(MemberShip::class, 'membership_type_id', 'id');
-    }
+    // public function membership()
+    // {
+    //     return $this->belongsTo(MemberShip::class, 'membership_type_id', 'id');
+    // }
 
-    public function subscription()
-    {
-        return $this->belongsTo(Subscription::class, 'subscription_type_id', 'id');
-    }
+    // public function subscription()
+    // {
+    //     return $this->belongsTo(Subscription::class, 'subscription_type_id', 'id');
+    // }
 
     public function connections()
     {
