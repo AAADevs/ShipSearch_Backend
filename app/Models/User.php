@@ -51,7 +51,8 @@ class User extends Authenticatable implements MustVerifyEmail
         'x_token',
         'connection_id',
         'profile_image_url',
-        'email_verified_at'
+        'email_verified_at',
+        'last_seen_at'
     ];
 
     /**

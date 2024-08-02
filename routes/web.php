@@ -20,6 +20,7 @@ use App\Http\Controllers\v1\CargoController;
 use App\Http\Controllers\v1\VesselCharterController;
 use App\Http\Controllers\VesselCharterSearchEntriesController;
 use App\Http\Controllers\VesselsController;
+use App\Http\Middleware\UserActivityMiddleware;
 use App\Http\Resources\UserResource;
 use App\Models\User;
 use Ichtrojan\Otp\Otp;
@@ -33,7 +34,7 @@ Route::get('/', function () {
 
 Route::group(['prefix' => 'v1'], function () {
     // verify email mobile OTP
-    Route::post('/verify-email' , [UserController::class , 'verifyEmailOtp']);
+    Route::post('/verify-email', [UserController::class, 'verifyEmailOtp']);
 
     /**
      * 
@@ -45,7 +46,7 @@ Route::group(['prefix' => 'v1'], function () {
      * 
      */
 
-    Route::group(['middleware' => 'auth:sanctum'], function () {
+    Route::group(['middleware' => ['auth:sanctum', UserActivityMiddleware::class]], function () {
         // business syncer
         Route::get('/__sync_user_businesses', function () {
             Helper::syncUserBusinessTypes();
@@ -170,8 +171,11 @@ Route::group(['prefix' => 'v1'], function () {
         Route::get('/salesPurchase', [SalesPurchaseController::class, 'updates']);
     });
     // validation
-    Route::group(['prefix' => 'validate', 'middleware' => ['throttle:3,1']], function () {
-        Route::post('/password-reset-token', [CustomValidationController::class, 'passwordResetTokenValidation']);
+    Route::group(['prefix' => 'validate'], function () {
+        Route::post('/password-reset-token', [CustomValidationController::class, 'passwordResetTokenValidation'])->middleware('throttle:3,1');
+        Route::group(['prefix' => 'registration'], function () {
+            Route::post('/personal_information', [CustomValidationController::class, 'validateRegistrationPersonalInformation']);
+        });
     });
     Route::group(['prefix' => 'contactus', 'middleware' => ['throttle:3,1']], function () {
         Route::post('/message', [ContactUsController::class, 'store']);

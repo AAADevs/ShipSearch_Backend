@@ -6,11 +6,14 @@ use App\Helpers\Helper;
 use Carbon\Carbon;
 use Illuminate\Auth\Events\Lockout;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
+use Laravel\Cashier\Cashier;
 use Throwable;
+use Laravel\Cashier\Payment;
 
 class LoginRequest extends FormRequest
 {
@@ -53,6 +56,9 @@ class LoginRequest extends FormRequest
                 ]);
             }
 
+            if (request()->get('sub_method') == '3ds') {
+                request()->user()->subscription('default')->syncStripeStatus();
+            }
 
             $error_login = null;
 
@@ -85,7 +91,7 @@ class LoginRequest extends FormRequest
                 request()->session()->invalidate();
                 request()->session()->regenerateToken();
             }
-            
+
             throw ValidationException::withMessages([
                 'email' => $th->getMessage(),
             ]);

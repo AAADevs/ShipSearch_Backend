@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources;
 
+use App\Helpers\Helper;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -14,6 +15,11 @@ class UserResource extends JsonResource
      */
     public function toArray(Request $request): array
     {
+        $sub = null;
+        if(!empty($this->subscribed()) && !empty($this->subscription('default'))) {
+            $sub = $this->subscription('default');
+        }
+        $subscription = Helper::getActiveSubscriptionDetails($sub);
         return [
             'id' => $this->id,
             'name' => $this->name,
@@ -22,8 +28,9 @@ class UserResource extends JsonResource
             'job_title' => $this->job_title,
             'email' => $this->email,
             'description' => $this->description,
-            'membership' => $this->membership,
-            'subscription' => $this->subscription,
+            'membership' =>  $subscription['membership'],
+            'subscription' => $subscription['subscription'],
+            'subscription_upgrade_available' => $this->subscription_upgrade_available,
             'instagram_link' => $this->instagram_link,
             'facebook_link' => $this->facebook_link,
             'linkedin_link' => $this->linkedin_link,

@@ -10,6 +10,7 @@ use App\Models\UserConnections;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Auth;
+use Throwable;
 
 class AuthenticatedSessionController extends Controller
 {
@@ -18,21 +19,29 @@ class AuthenticatedSessionController extends Controller
      */
     public function store(LoginRequest $request)
     {
-        $request->authenticate();
+        try {
+            $request->authenticate();
+            $request->session()->regenerate();
+            $request->user()->update([
+                'is_online' => 1,
+                // 'x_token' => session()->getId(),
+            ]);
 
-        $request->session()->regenerate();
+            // UserConnections::create([
+            //     'user_id' => $request->user()->id,
+            //     'x_token' => session()->getId(),
+            // ]);
 
-        $request->user()->update([
-            'is_online' => 1,
-            // 'x_token' => session()->getId(),
-        ]);
-
-        // UserConnections::create([
-        //     'user_id' => $request->user()->id,
-        //     'x_token' => session()->getId(),
-        // ]);
-
-        return Helper::apiResponse(true, 'Logged in', new UserResource(auth()->user()), 200);
+            $userResource = new UserResource(auth()->user());
+            return Helper::apiResponse(true, 'Logged in', $userResource, 200);
+        } catch (Throwable $th) {
+            if (auth()->check()) {
+                Auth::guard('web')->logout();
+                request()->session()->invalidate();
+                request()->session()->regenerateToken();
+            }
+            return Helper::apiResponse(false, $th->getMessage());
+        }
     }
 
     /**

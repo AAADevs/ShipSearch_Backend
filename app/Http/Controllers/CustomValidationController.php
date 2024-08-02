@@ -20,10 +20,19 @@ class CustomValidationController extends Controller
             }
 
             $found_token = DB::table('password_reset_tokens')->where('email', $email)->first();
-            if(empty($found_token) || !Hash::check($token , $found_token->token))
-            {
+            if (empty($found_token) || !Hash::check($token, $found_token->token)) {
                 return Helper::apiResponse(false, 'Invalid token');
             }
+            return Helper::apiResponse(true, 'OK', [], 200);
+        } catch (Throwable $th) {
+            return Helper::apiResponse(false, $th->getMessage());
+        }
+    }
+
+    public function validateRegistrationPersonalInformation(Request $request)
+    {
+        try {
+
             return Helper::apiResponse(true, 'OK', [], 200);
         } catch (Throwable $th) {
             return Helper::apiResponse(false, $th->getMessage());
