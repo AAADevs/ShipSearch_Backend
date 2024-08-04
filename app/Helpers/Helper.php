@@ -968,4 +968,54 @@ class Helper
             return $subscriptionDetails;
         }
     }
+
+    public static function getUserSubscriptionStatus(){
+        $sub_object = [
+            'name' => '',
+            'amount' => 0,
+            'currency' => 'USD',
+            'interval' => 0,
+            'status' => '',
+            'invoice_status' => '',
+            'paymentIntent' => '',
+        ];
+        try {
+            if(auth()->check()){
+                $user = auth()->user();
+                $isSubscribed = $user->subscribed() ? true : false;
+                $subscription = [];
+                $latestInvoice = [];
+
+                if(!empty($user->subscription('default'))){
+                    $subscription = $user->subscription('default');
+                    $sub_object['status'] = $subscription->status;
+                }
+
+                if(!empty($user->subscription('default')->latestPayment())){
+                    $latestInvoice = $user->subscription('default')->latestPayment();
+                    $sub_object['invoice_status'] = $latestInvoice->status;
+                    $sub_object['paymentIntent'] = [
+                        'client_secret' => $latestInvoice->client_secret,
+                        'payment_method' => $latestInvoice->payment_method
+                    ];
+                }
+
+                if (isset($subscription->stripe_price)) {
+                    $price = MemberShip::where('stripe_id', $subscription->stripe_price)->first();
+                    if (!empty($price)) {
+                        $product = Subscription::where('stripe_id', $price->stripe_product_id)->first();
+                        if (!empty($product)) {
+                            $sub_object['name'] = $product->name;
+                            $sub_object['amount'] = $price->amount ? ($price->amount / 100) : 0;
+                            $sub_object['currency'] = $price->currency;
+                            $sub_object['interval'] = $price->interval_count;
+                        }
+                    }
+                }
+            }
+            return $sub_object;
+        } catch (Throwable $th) {
+            return $sub_object;
+        }
+    }
 }
