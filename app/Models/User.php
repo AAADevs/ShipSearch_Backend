@@ -52,7 +52,9 @@ class User extends Authenticatable implements MustVerifyEmail
         'connection_id',
         'profile_image_url',
         'email_verified_at',
-        'last_seen_at'
+        'last_seen_at',
+        'name_on_card',
+        'billing_email_address',
     ];
 
     /**
