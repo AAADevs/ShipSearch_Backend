@@ -134,6 +134,7 @@ class RegisteredUserController extends Controller
                 // doc name save
                 if (!empty($files_names)) {
                     $company_details['doc_urls'] = implode(',', $files_names);
+                    $company_details['verification_status'] = 2;
                 }
             }
         }

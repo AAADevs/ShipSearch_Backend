@@ -3,9 +3,12 @@
 namespace App\Http\Controllers;
 
 use App\Helpers\Helper;
+use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\Rules\Password;
 use Throwable;
 
 class CustomValidationController extends Controller
@@ -20,8 +23,7 @@ class CustomValidationController extends Controller
             }
 
             $found_token = DB::table('password_reset_tokens')->where('email', $email)->first();
-            if(empty($found_token) || !Hash::check($token , $found_token->token))
-            {
+            if (empty($found_token) || !Hash::check($token, $found_token->token)) {
                 return Helper::apiResponse(false, 'Invalid token');
             }
             return Helper::apiResponse(true, 'OK', [], 200);

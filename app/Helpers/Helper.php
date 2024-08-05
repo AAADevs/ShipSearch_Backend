@@ -6,12 +6,14 @@ use App\Models\CargoSearchEntries;
 use App\Models\Chat;
 use App\Models\ChatMessages;
 use App\Models\ChatTab;
+use App\Models\MemberShip;
 use App\Models\SalesPurchase;
 use App\Models\SalesPurchaseSearchEntries;
 use App\Models\SearchHasCountry;
 use App\Models\SearchHasPort;
 use App\Models\SearchHasRegion;
 use App\Models\SpireVesselDetails;
+use App\Models\Subscription;
 use App\Models\User;
 use App\Models\UserHasBusiness;
 use App\Models\UserHasChat;
@@ -917,5 +919,103 @@ class Helper
                 'hash' => sha1($user->email),
             ]
         );
+    }
+
+    public static function getActiveSubscriptionDetails($sub = null)
+    {
+        $subscriptionDetails = [
+            'subscription' => [
+                'name' => '',
+                'created_at' => '',
+                'updated_at' => '',
+                'trial_ends_at' => '',
+                'ends_at' => '',
+                'next_renew' => '',
+            ],
+            'membership' => [
+                'name' => '',
+                'interval' => '',
+            ],
+        ];
+
+        try {
+            if (isset($sub->stripe_price)) {
+                $price = MemberShip::where('stripe_id', $sub->stripe_price)->first();
+                if (!empty($price)) {
+                    $product = Subscription::where('stripe_id', $price->stripe_product_id)->first();
+                    if (!empty($product)) {
+                        $renew_date = Carbon::parse($sub->created_at);
+                        $next_renew = $price->interval_count == 1 ? $renew_date->addMonth() : $renew_date->addYear();
+                        $subscriptionDetails = [
+                            'subscription' => [
+                                'name' => $product->name,
+                                'created_at' => $sub->created_at,
+                                'updated_at' => $sub->updated_at,
+                                'trial_ends_at' => $sub->trial_ends_at,
+                                'ends_at' => $sub->ends_at,
+                                'next_renew' => $next_renew,
+                            ],
+                            'membership' => [
+                                'name' => $price->name,
+                                'interval' => $price->interval_count,
+                            ],
+                        ];
+                    }
+                }
+            }
+            return $subscriptionDetails;
+        } catch (Throwable $th) {
+            return $subscriptionDetails;
+        }
+    }
+
+    public static function getUserSubscriptionStatus(){
+        $sub_object = [
+            'name' => '',
+            'amount' => 0,
+            'currency' => 'USD',
+            'interval' => 0,
+            'status' => '',
+            'invoice_status' => '',
+            'paymentIntent' => '',
+        ];
+        try {
+            if(auth()->check()){
+                $user = auth()->user();
+                $isSubscribed = $user->subscribed() ? true : false;
+                $subscription = [];
+                $latestInvoice = [];
+
+                if(!empty($user->subscription('default'))){
+                    $subscription = $user->subscription('default');
+                    $sub_object['status'] = $subscription->status;
+                }
+
+                if(!empty($user->subscription('default')->latestPayment())){
+                    $latestInvoice = $user->subscription('default')->latestPayment();
+                    $sub_object['invoice_status'] = $latestInvoice->status;
+                    $sub_object['paymentIntent'] = [
+                        'client_secret' => $latestInvoice->client_secret,
+                        'payment_method' => $latestInvoice->payment_method
+                    ];
+                }
+
+                if (isset($subscription->stripe_price)) {
+                    $price = MemberShip::where('stripe_id', $subscription->stripe_price)->first();
+                    if (!empty($price)) {
+                        $product = Subscription::where('stripe_id', $price->stripe_product_id)->first();
+                        if (!empty($product)) {
+                            $sub_object['name'] = $product->name;
+                            $sub_object['amount'] = $price->amount ? ($price->amount / 100) : 0;
+                            $sub_object['currency'] = $price->currency;
+                            $sub_object['interval'] = $price->interval_count;
+                        }
+                    }
+                }
+            }
+            return $sub_object;
+        } catch (Throwable $th) {
+            return $sub_object;
+        }
     }
 }
