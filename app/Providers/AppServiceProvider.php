@@ -3,7 +3,9 @@
 namespace App\Providers;
 
 use App\Models\CashierSubscription;
+use App\Models\Permission;
 use Illuminate\Auth\Notifications\ResetPassword;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
 use Laravel\Cashier\Cashier;
 
@@ -27,5 +29,13 @@ class AppServiceProvider extends ServiceProvider
         });
 
         Cashier::useSubscriptionModel(CashierSubscription::class);
+
+        try {
+            foreach (Permission::all() as $permission) {
+                Gate::define($permission->name, function ($user) use ($permission) {
+                    return $user->hasPermission($permission->name);
+                });
+            }
+        } catch (\Exception $e) {}
     }
 }
