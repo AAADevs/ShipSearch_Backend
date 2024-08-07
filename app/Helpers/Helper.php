@@ -931,6 +931,7 @@ class Helper
                 'trial_ends_at' => '',
                 'ends_at' => '',
                 'next_renew' => '',
+                'status' => ''
             ],
             'membership' => [
                 'name' => '',
@@ -954,6 +955,7 @@ class Helper
                                 'trial_ends_at' => $sub->trial_ends_at,
                                 'ends_at' => $sub->ends_at,
                                 'next_renew' => $next_renew,
+                                'status' => $sub->stripe_status
                             ],
                             'membership' => [
                                 'name' => $price->name,
