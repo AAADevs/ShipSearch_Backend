@@ -42,7 +42,8 @@ class UserResource extends JsonResource
             'phone_number' => $this->phone_number,
             'ctx' => session()->getId(),
             'last_seen_at' => $this->last_seen_at,
-            'profile_image_url' => $this->profile_image_url
+            'profile_image_url' => $this->profile_image_url,
+            'permissions' => auth()->user()->permissions()->pluck('name')->toArray()
         ];
     }
 }

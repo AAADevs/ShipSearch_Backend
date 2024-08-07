@@ -1,0 +1,106 @@
+<?php
+
+namespace Database\Seeders;
+
+use Illuminate\Database\Console\Seeds\WithoutModelEvents;
+use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+
+class PermissionSeeder extends Seeder
+{
+    /**
+     * Run the database seeds.
+     */
+    public function run(): void
+    {
+        DB::statement('SET FOREIGN_KEY_CHECKS=0;');
+        DB::table('permission_role')->truncate();
+        DB::table('permissions')->truncate();
+        $permission_names = [
+            'view_home',
+            'view_cargo',
+            'view_cargo_map',
+            'view_cargo_search_history',
+            'view_cargo_search_selected_search',
+            'view_cargo_search_results',
+            'view_cargo_search_results_details',
+            'view_cargo_latest_cargos',
+            'view_self_cargo',
+            'create_cargo',
+            'update_cargo',
+            'delete_cargo',
+            'create_cargo_search',
+            'update_cargo_search',
+            'delete_cargo_search',
+            'view_vessel_for_charter',
+            'view_vessel_for_charter_map',
+            'view_vessel_for_charter_search_history',
+            'view_vessel_for_charter_search_selected_search',
+            'view_vessel_for_charter_search_results',
+            'view_vessel_for_charter_search_results_details',
+            'view_vessel_for_charter_latest_cargos',
+            'view_self_vessel_for_charter',
+            'create_vessel_for_charter',
+            'update_vessel_for_charter',
+            'delete_vessel_for_charter',
+            'create_vessel_for_charter_search',
+            'update_vessel_for_charter_search',
+            'delete_vessel_for_charter_search',
+            'view_vessel_for_sale',
+            'view_vessel_for_sale_map',
+            'view_vessel_for_sale_search_history',
+            'view_vessel_for_sale_search_selected_search',
+            'view_vessel_for_sale_search_results',
+            'view_vessel_for_sale_search_results_details',
+            'view_vessel_for_sale_latest_cargos',
+            'view_self_vessel_for_sale',
+            'create_vessel_for_sale',
+            'update_vessel_for_sale',
+            'delete_vessel_for_sale',
+            'create_vessel_for_sale_search',
+            'update_vessel_for_sale_search',
+            'delete_vessel_for_sale_search',
+            'view_messanger',
+            'search_chat',
+            'send_message',
+            'receive_message',
+            'delete_message',
+            'view_directory',
+            'view_directory_details',
+            'search_directory',
+            'view_tools',
+            'view_tools_weather',
+            'view_events',
+            'view_events_details',
+            'view_profile',
+            'update_profile',
+            'view_company',
+            'update_company',
+            'view_subscription',
+            'update_subscription',
+            'cancel_subscription',
+            'view_billing',
+            'view_payment_methods',
+            'update_payment_methods',
+            'view_advertise_with_us',
+            'view_job_portal',
+            'view_contact_us',
+            'view_privacy_policy',
+            'view_terms_and_conditions',
+        ];
+        $permissions = [];
+        $created_at = now();
+        $updated_at = $created_at;
+        foreach($permission_names as $name) {
+            $permissions[] = [
+                'id' => Str::uuid(),
+                'name' => $name,
+                'created_at' => $created_at,
+                'updated_at' => $updated_at,
+            ];
+        }
+        DB::table('permissions')->insert($permissions);
+        DB::statement('SET FOREIGN_KEY_CHECKS=1;');
+    }
+}
