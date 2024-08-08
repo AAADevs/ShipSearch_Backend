@@ -23,6 +23,7 @@ use App\Http\Controllers\VesselsController;
 use App\Http\Middleware\StripeMiddleware;
 use App\Http\Middleware\UserActivityMiddleware;
 use App\Http\Resources\UserResource;
+use App\Models\Role;
 use App\Models\User;
 use Ichtrojan\Otp\Otp;
 use Illuminate\Support\Facades\Route;
@@ -51,6 +52,20 @@ Route::group(['prefix' => 'v1'], function () {
         // business syncer
         Route::get('/__sync_user_businesses', function () {
             Helper::syncUserBusinessTypes();
+        });
+        // business syncer
+        Route::get('/__sync_user_role', function () {
+            try {
+                if(auth()->user()->roles()->count() == 0) {
+                    $role = Role::where('name' , 'user_basic')->first();
+                    if(empty($role))  return 'Role not found. Please run these seeders: RoleSeeder , PermissionSeeder , PermissionRoleSeeder';
+                    auth()->user()->roles()->attach($role);
+                    return 'Test role assigned without subscription dependency. Check user API for permission property';
+                }
+                return 'You already have a role. Create a new user for reassigning';
+            } catch (Throwable $th) {
+                return $th->getMessage();
+            }
         });
         // user
         Route::group(['prefix' => 'user'], function () {
