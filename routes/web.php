@@ -107,6 +107,7 @@ Route::group(['prefix' => 'v1'], function () {
             // User
             Route::group(['prefix' => 'chat'], function () {
                 Route::post('/', [ChatController::class, 'search']);
+                Route::post('item', [ChatController::class, 'getItemDetails']);
             });
         });
         Route::group(['prefix' => 'vessels'], function () {

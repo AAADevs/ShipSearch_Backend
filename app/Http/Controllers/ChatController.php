@@ -4,6 +4,9 @@ namespace App\Http\Controllers;
 
 use App\Helpers\Helper;
 use App\Models\Chat;
+use App\Models\SalesPurchase;
+use App\Models\v1\Cargo;
+use App\Models\v1\VesselCharter;
 use Illuminate\Http\Request;
 use Throwable;
 
@@ -71,12 +74,12 @@ class ChatController extends Controller
             $search = strip_tags($request->term);
             $tagId = $request->get('tagId');
             $q = Chat::whereRaw('(NOT FIND_IN_SET(' . $request->user_id . ',deleted_for) OR deleted_for IS NULL)')
-            ->withUser($request->user_id)
-            ->with(['sender', 'receiver'])
-            ->select();
+                ->withUser($request->user_id)
+                ->with(['sender', 'receiver'])
+                ->select();
 
             if (!empty($search)) {
-                $q->where(function ($q) use ($search){
+                $q->where(function ($q) use ($search) {
                     $q->whereHas('sender', function ($q) use ($search) {
                         $q->whereRaw('(
                             name LIKE "%' . $search . '%"
@@ -110,6 +113,41 @@ class ChatController extends Controller
 
             return Helper::apiResponse(true, 'Fetched!', [
                 'search' => $formatted_data
+            ], 200);
+        } catch (Throwable $th) {
+            return Helper::apiResponse(false, $th->getMessage());
+        }
+    }
+
+    public function getItemDetails(Request $request)
+    {
+        try {
+            $item_id = $request->get('item_id');
+            if (empty($item_id)) return Helper::apiResponse(false, 'Item ID is required');
+
+            $detect_type = null;
+
+            if (strpos($item_id, 'CID') === 0) {
+                $detect_type = 'cargo';
+            } else if (strpos($item_id, 'VID') === 0) {
+                $detect_type = 'vessel';
+            } else if (strpos($item_id, 'SID') === 0) {
+                $detect_type = 'sale';
+            }
+            if (empty($detect_type)) return Helper::apiResponse(false, 'Unable to detect item type');
+
+            $item = null;
+            if ($detect_type == 'cargo') {
+                $item = Cargo::where('cargo_id', $item_id)->first();
+            } else if ($detect_type == 'vessel') {
+                $item = VesselCharter::where('vessel_id', $item_id)->first();
+            } else if ($detect_type == 'sale') {
+                $item = SalesPurchase::where('vessel_sale_id', $item_id)->first();
+            }
+            if (empty($item)) return Helper::apiResponse(false, 'Item not found');
+
+            return Helper::apiResponse(true, 'Item details fetched', [
+                'item' => $item
             ], 200);
         } catch (Throwable $th) {
             return Helper::apiResponse(false, $th->getMessage());
