@@ -190,6 +190,7 @@ Route::group(['prefix' => 'v1'], function () {
     // validation
     Route::group(['prefix' => 'validate'], function () {
         Route::post('/password-reset-token', [CustomValidationController::class, 'passwordResetTokenValidation'])->middleware('throttle:3,1');
+        Route::post('/new-email', [CustomValidationController::class, 'check_email_for_registeration']);
     });
     Route::group(['prefix' => 'contactus', 'middleware' => ['throttle:3,1']], function () {
         Route::post('/message', [ContactUsController::class, 'store']);

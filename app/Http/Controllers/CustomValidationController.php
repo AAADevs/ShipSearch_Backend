@@ -31,4 +31,21 @@ class CustomValidationController extends Controller
             return Helper::apiResponse(false, $th->getMessage());
         }
     }
+
+    public function check_email_for_registeration(Request $request)
+    {
+        try {
+            $rules = [
+                'email' => ['required', 'string', 'lowercase', 'email', 'max:255', 'unique:' . User::class],
+            ];
+
+            $validator = Validator::make($request->all(), $rules);
+            if ($validator->fails()) {
+                return Helper::apiResponse(false, $validator->getMessageBag()->first());
+            }
+            return Helper::apiResponse(true, 'Allowed', [], 200);
+        } catch (Throwable $th) {
+            return Helper::apiResponse(false, $th->getMessage());
+        }
+    }
 }
