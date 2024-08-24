@@ -39,10 +39,15 @@ class CustomValidationController extends Controller
                 'email' => ['required', 'string', 'lowercase', 'email', 'max:255', 'unique:' . User::class],
             ];
 
-            $validator = Validator::make($request->all(), $rules);
-            if ($validator->fails()) {
-                return Helper::apiResponse(false, $validator->getMessageBag()->first());
+            $customerId = $request->get('customerId');
+
+            if(empty($customerId)) {
+                $validator = Validator::make($request->all(), $rules);
+                if ($validator->fails()) {
+                    return Helper::apiResponse(false, $validator->getMessageBag()->first());
+                }
             }
+            
             return Helper::apiResponse(true, 'Allowed', [], 200);
         } catch (Throwable $th) {
             return Helper::apiResponse(false, $th->getMessage());
