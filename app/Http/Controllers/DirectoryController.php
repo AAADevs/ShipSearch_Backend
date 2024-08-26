@@ -17,7 +17,7 @@ class DirectoryController extends Controller
     public function index()
     {
         try {
-            DB::enableQueryLog();
+            // DB::enableQueryLog();
             $q = Directory::has('user')->with(['user'])->select();
 
             $search = strip_tags(request()->get('q'));
