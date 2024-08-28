@@ -18,6 +18,11 @@ class PermissionMiddleware
     public function handle(Request $request, Closure $next): Response
     {
         try {
+            $bypassRoutes = [
+                'name.PERMISSION.test_sync_current_role',
+                'name.PERMISSION.view_profile'
+            ];
+
             $user = auth()->check() ? auth()->user() : null;
 
             $routeName = $request->route()->getName();
@@ -36,6 +41,9 @@ class PermissionMiddleware
                     'block_reason' => $routeNoNameMessage
                 ]);
             }
+
+            if(in_array($routeName , $bypassRoutes)) return $next($request);
+
 
             $permissionIndex = strpos($routeName , $permissionIdentifier);
 

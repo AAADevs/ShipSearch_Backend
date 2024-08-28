@@ -88,6 +88,22 @@ class PermissionSeeder extends Seeder
             'view_contact_us',
             'view_privacy_policy',
             'view_terms_and_conditions',
+            // after applying middleware
+            'test_sync_current_role',
+            'request_company_verification',
+            'search_user',
+            'view_vessel_types',
+            'view_regions',
+            'view_countries',
+            'view_ports',
+            'search_companies',
+            'request_early_access',
+            'validate_password_reset_token',
+            'validate_new_email',
+            'send_contactus_message',
+            'create_events',
+            'update_events',
+            'delete_events',
         ];
         $permissions = [];
         $created_at = now();
