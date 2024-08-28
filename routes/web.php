@@ -20,6 +20,7 @@ use App\Http\Controllers\v1\CargoController;
 use App\Http\Controllers\v1\VesselCharterController;
 use App\Http\Controllers\VesselCharterSearchEntriesController;
 use App\Http\Controllers\VesselsController;
+use App\Http\Middleware\PermissionMiddleware;
 use App\Http\Middleware\StripeMiddleware;
 use App\Http\Middleware\UserActivityMiddleware;
 use App\Http\Resources\UserResource;
@@ -34,7 +35,7 @@ Route::get('/', function () {
     return Helper::apiResponse(true, 'Up & running... :)', null, 200);
 });
 
-Route::group(['prefix' => 'v1'], function () {
+Route::group(['prefix' => 'v1' , 'middleware' => [PermissionMiddleware::class]], function () {
     // verify email mobile OTP
     Route::post('/verify-email', [UserController::class, 'verifyEmailOtp']);
 
@@ -66,10 +67,10 @@ Route::group(['prefix' => 'v1'], function () {
             } catch (Throwable $th) {
                 return $th->getMessage();
             }
-        });
+        })->name('name.PERMISSION.test_sync_current_role');
         // user
         Route::group(['prefix' => 'user'], function () {
-            Route::get('/', [UserController::class, 'index']);
+            Route::get('/', [UserController::class, 'index'])->name('name.PERMISSION.view_profile');
             Route::post('/', [UserController::class, 'update'])->name('name.PERMISSION.update_profile');
         });
         // Cargo
@@ -80,7 +81,7 @@ Route::group(['prefix' => 'v1'], function () {
             Route::post('delete', [CargoController::class, 'destroy'])->name('name.PERMISSION.delete_cargo');
         });
         Route::group(['prefix' => 'company'], function () {
-            Route::post('verify', [CompanyController::class, 'request_verification']);
+            Route::post('verify', [CompanyController::class, 'request_verification'])->name('name.PERMISSION.request_company_verification');
         });
         // Vessel & Charter
         Route::group(['prefix' => 'vesselcharter'], function () {
@@ -102,7 +103,7 @@ Route::group(['prefix' => 'v1'], function () {
         Route::group(['prefix' => 'search'], function () {
             // User
             Route::group(['prefix' => 'user'], function () {
-                Route::post('/', [UserController::class, 'search']);
+                Route::post('/', [UserController::class, 'search'])->name('name.PERMISSION.search_user');
             });
             // User
             Route::group(['prefix' => 'chat'], function () {
@@ -111,7 +112,7 @@ Route::group(['prefix' => 'v1'], function () {
             });
         });
         Route::group(['prefix' => 'vessels'], function () {
-            Route::get('/', [VesselsController::class, 'index']);
+            Route::get('/', [VesselsController::class, 'index'])->name('name.PERMISSION.view_vessel_types');
         });
     });
 
@@ -127,15 +128,15 @@ Route::group(['prefix' => 'v1'], function () {
 
     // Region
     Route::group(['prefix' => 'regions'], function () {
-        Route::get('/', [RegionController::class, 'index']);
+        Route::get('/', [RegionController::class, 'index'])->name('name.PERMISSION.view_regions');
     });
     // Country
     Route::group(['prefix' => 'countries'], function () {
-        Route::get('/', [CountryController::class, 'index']);
+        Route::get('/', [CountryController::class, 'index'])->name('name.PERMISSION.view_countries');
     });
     // Port
     Route::group(['prefix' => 'ports'], function () {
-        Route::get('/', [PortController::class, 'index']);
+        Route::get('/', [PortController::class, 'index'])->name('name.PERMISSION.view_ports');
     });
     // Search
     Route::group(['prefix' => 'search'], function () {
@@ -171,11 +172,11 @@ Route::group(['prefix' => 'v1'], function () {
         });
         // Companies
         Route::group(['prefix' => 'companies'], function () {
-            Route::post('/', [CompanyController::class, 'index']);
+            Route::post('/', [CompanyController::class, 'index'])->name('name.PERMISSION.search_companies');
         });
     });
     Route::group(['prefix' => 'early', 'middleware' => 'throttle:5,1'], function () {
-        Route::post('/access', [EarlyAccessController::class, 'store']);
+        Route::post('/access', [EarlyAccessController::class, 'store'])->name('name.PERMISSION.request_early_access');
     });
     // Directory
     Route::group(['prefix' => 'directory'], function () {
@@ -189,17 +190,17 @@ Route::group(['prefix' => 'v1'], function () {
     });
     // validation
     Route::group(['prefix' => 'validate'], function () {
-        Route::post('/password-reset-token', [CustomValidationController::class, 'passwordResetTokenValidation'])->middleware('throttle:3,1');
-        Route::post('/new-email', [CustomValidationController::class, 'check_email_for_registeration']);
+        Route::post('/password-reset-token', [CustomValidationController::class, 'passwordResetTokenValidation'])->middleware('throttle:3,1')->name('name.PERMISSION.validate_password_reset_token');
+        Route::post('/new-email', [CustomValidationController::class, 'check_email_for_registeration'])->name('name.PERMISSION.validate_new_email');
     });
     Route::group(['prefix' => 'contactus', 'middleware' => ['throttle:3,1']], function () {
-        Route::post('/message', [ContactUsController::class, 'store']);
+        Route::post('/message', [ContactUsController::class, 'store'])->name('name.PERMISSION.send_contactus_message');
     });
     Route::group(['prefix' => 'events'], function () {
         Route::post('/', [EventController::class, 'index'])->name('name.PERMISSION.view_events_details');
-        Route::post('/store', [EventController::class, 'store']);
-        Route::post('/update', [EventController::class, 'update']);
-        Route::post('/delete', [EventController::class, 'destroy']);
+        Route::post('/store', [EventController::class, 'store'])->name('name.PERMISSION.create_events');
+        Route::post('/update', [EventController::class, 'update'])->name('name.PERMISSION.update_events');
+        Route::post('/delete', [EventController::class, 'destroy'])->name('name.PERMISSION.delete_events');
         Route::get('/upcoming', [EventController::class, 'upcoming'])->name('name.PERMISSION.view_events_details');
         Route::get('/past', [EventController::class, 'past'])->name('name.PERMISSION.view_events_details');
     });
