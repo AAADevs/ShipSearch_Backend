@@ -38,7 +38,7 @@ class Helper
             'message' => $message,
             'data' => $data,
             'status_code' => $status_code
-        ], $status_code);
+        ], $success == true ? 200 : $status_code);
     }
 
     public static function paddedStrGenerator($type = 'cargo', $count = 0)

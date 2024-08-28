@@ -16,12 +16,14 @@ class Company extends Model
         'company_contacts',
         'company_address',
         'company_additional_contact_number',
+        'status',
+        'created_at',
+        'updated_at',
         'fax_number',
         'city',
         'state_province',
         'country_id',
         'zip_postal_code',
-        'status',
         'pending_verification',
         'verification_due_date',
         'document_links',
@@ -29,7 +31,8 @@ class Company extends Model
         'verified_by',
         'verified_at',
         'verification_status',
-        'business_type_ids'
+        'business_type_ids',
+        'admin_id',
     ];
 
     public function verification()

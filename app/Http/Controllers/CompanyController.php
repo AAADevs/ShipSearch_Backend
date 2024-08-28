@@ -6,8 +6,14 @@ use App\Helpers\Helper;
 use App\Models\Company;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\UserResource;
+use App\Models\CompanyHasBusiness;
+use App\Models\CompanyRequest;
+use Carbon\Carbon;
+use Exception;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\Validator;
 use Throwable;
 use Illuminate\Support\Str;
 
@@ -19,8 +25,60 @@ class CompanyController extends Controller
     public function index()
     {
         try {
+            $companyObject = [
+                'company' => [],
+                'request' => []
+            ];
+            $user = auth()->user();
+            if($user->company_id) {
+                $company = Company::select(
+                    'id',
+                    'company_name',
+                    'company_email',
+                    'company_website',
+                    'company_contacts',
+                    'company_address',
+                    'company_additional_contact_number',
+                    'created_at',
+                    'fax_number',
+                    'city',
+                    'state_province',
+                    'country_id',
+                    'zip_postal_code',
+                    'pending_verification',
+                    'verification_due_date',
+                    'verification_status',
+                    'business_type_ids',
+                    'admin_id',
+                    'status'
+                )->with(['verification:id,name' , 'business:id,name'])->whereId($user->company_id)->first();
+                if ($company) {
+                    $company->status = $company->status ? 'active' : 'inactive';
+                }
+                if(!empty($company)){
+                    $request = CompanyRequest::select(
+                        'request_type',
+                        'cancellation_reason',
+                        'status',
+                    )->where([['company_id' , $user->company_id] , ['company_admin_id' , $user->id] , ['requestee_id' , $user->id]])->first();
+                    if ($request) {
+                        $request->status = $request->status ? 'active' : 'inactive';
+                    }
+                    $companyObject['company'] = $company;
+                    $companyObject['request'] = $request;
+                }  
+            }
+            return $companyObject;
+        } catch (Throwable $th) {
+            return Helper::apiResponse(false, $th->getMessage());
+        }
+    }
+
+    public function search()
+    {
+        try {
             $term = strip_tags(request()->get('term'));
-            $q = Company::select();
+            $q = Company::where('status' , 0)->with(['business:id,name'])->select();
 
             if (!empty($term)) {
                 $q->whereRaw('(
@@ -40,40 +98,31 @@ class CompanyController extends Controller
             $formatted_data = [];
             foreach ($data as $k => $v) {
                 $formatted_data[] = [
-                    'value' => $v->id,
+                    'id' => $v->id,
                     'name' => $v->company_name,
-                    'label' => $v->company_name . '<br><small>' . $v->company_email . '</small>',
-                    'address' => $v->company_address,
                     'email' => $v->company_email,
-                    'contact' => $v->company_contacts,
                     'website' => $v->company_website,
-                    'fax_number' => $v->fax_number,
-                    'city' => $v->city,
-                    'state_province' => $v->state_province,
-                    'zip_postal_code' => $v->zip_postal_code,
-                    'country_id' => $v->country_id,
-                    'v_status' => $v->verification_status,
-                    'business_type_ids' => $v->business_type_ids,
+                    'business' => $v->business,
                 ];
             }
 
-            if (!count($formatted_data) && !empty($term)) {
-                $formatted_data[] = [
-                    'value' => -1,
-                    'name' => ucwords($term),
-                    'label' => ucwords($term . '<br><small>Create new</small>'),
-                    'address' => null,
-                    'email' => null,
-                    'contact' => null,
-                    'website' => null,
-                    'fax_number' => null,
-                    'city' => null,
-                    'state_province' => null,
-                    'zip_postal_code' => null,
-                    'country_id' => null,
-                    'v_status' => null,
-                ];
-            }
+            // if (!count($formatted_data) && !empty($term) && strlen($term)) {
+            //     $formatted_data[] = [
+            //         'value' => -1,
+            //         'name' => ucwords($term),
+            //         'label' => ucwords($term . '<br><small>Create new</small>'),
+            //         'address' => null,
+            //         'email' => null,
+            //         'contact' => null,
+            //         'website' => null,
+            //         'fax_number' => null,
+            //         'city' => null,
+            //         'state_province' => null,
+            //         'zip_postal_code' => null,
+            //         'country_id' => null,
+            //         'v_status' => null,
+            //     ];
+            // }
 
 
             return Helper::apiResponse(true, 'Fetched!', [
@@ -83,7 +132,6 @@ class CompanyController extends Controller
             return Helper::apiResponse(false, $th->getMessage());
         }
     }
-
     /**
      * Show the form for creating a new resource.
      */
@@ -97,7 +145,304 @@ class CompanyController extends Controller
      */
     public function store(Request $request)
     {
-        //
+
+        try {
+            $user = auth()->user();
+
+            DB::beginTransaction();
+
+            $rules = [
+                'company_name' => 'required|max:255',
+                'company_email' => 'required|max:255|email|unique:companies,company_email',
+                'company_website' => 'required|max:255|unique:companies,company_website',
+                'company_contacts' => 'required|max:255',
+                'company_address' => 'required|max:255',
+                'company_additional_contact_number' => 'required|max:255',
+                'fax_number' => 'required|max:255',
+                'city' => 'required|max:255',
+                'state_province' => 'required|max:255',
+                'country_id' => 'required|max:255',
+                'zip_postal_code' => 'required|max:255',
+                'business_type_ids' => 'required|max:255',
+                'documents_id' => 'required',
+            ];
+
+            $validator = Validator::make($request->all(), $rules);
+            if ($validator->fails()) return Helper::apiResponse(false, $validator->getMessageBag()->first());
+
+            $user_company = Company::where([['admin_id', $user->id]])->first();
+            if (!empty($user_company)) {
+                return Helper::apiResponse(false, 'Sorry, we currently allow only one company per user. For further details, please contact Ship Search.');
+            }
+
+            $company_details = [
+                'company_name' => $request->get('company_name'),
+                'company_contacts' => $request->get('company_contacts'),
+                'company_address' => $request->get('company_address'),
+                'company_email' => $request->get('company_email'),
+                'company_website' => $request->get('company_website'),
+                'company_additional_contact_number' => $request->get('company_additional_contact_number'),
+                'fax_number' => $request->get('fax_number'),
+                'city' => $request->get('city'),
+                'state_province' => $request->get('state_province'),
+                'country_id' => $request->get('country_id'),
+                'zip_postal_code' => $request->get('zip_postal_code'),
+                'verification_due_date' => Carbon::now()->addDays(3)->format('Y-m-d H:i:s'),
+                'business_type_ids' => $request->get('business_type_ids'),
+                'admin_id' => $user->id,
+                'status' => 0,
+                'is_active' => 0
+            ];
+
+            $files_names = [];
+            try {
+                if ($request->has('documents_id') && !empty($request->get('documents_id'))) {
+                    $files = $request->input('documents_id');
+                    if (is_array($files) && count($files)) {
+                        $allowedExtensions = [
+                            'vnd.openxmlformats-officedocument.wordprocessingml.document' => 'docx',
+                            'vnd.openxmlformats-officedocument.spreadsheetml.sheet' => 'xlsx',
+                            'pdf' => 'pdf',
+                        ];
+
+                        $maxFileSize = 5 * 1024 * 1024; // 5 MB
+
+                        foreach ($files as $file) {
+                            if (preg_match("/data:application\/(.*?);base64,/", $file, $file_extension)) {
+                                $extension = $file_extension[1];
+                                if (array_key_exists($extension, $allowedExtensions)) {
+                                    $fileContent = base64_decode(preg_replace('/data:application\/(.*?);base64,/', '', $file));
+                                    if ($fileContent === false) {
+                                        throw new Exception('Failed to decode the file.');
+                                    }
+
+                                    if (strlen($fileContent) > $maxFileSize) {
+                                        throw new Exception('File size exceeds the maximum limit of 5 MB.');
+                                    }
+
+                                    $uuidFile = Str::uuid();
+                                    $fileName = $uuidFile . '.' . $allowedExtensions[$extension];
+
+                                    $filePath = "/company_docs/" . $fileName;
+                                    $stored = Storage::disk('private')->put($filePath, $fileContent);
+                                    if ($stored) {
+                                        $files_names[] = $filePath;
+                                    } else {
+                                        throw new Exception('Failed to store the file.');
+                                    }
+                                } else {
+                                    throw new Exception('Invalid file format. Allowed types are DOCX, XLSX, or PDF.');
+                                }
+                            } else {
+                                throw new Exception('Invalid file format.');
+                            }
+                        }
+                        if (!empty($files_names)) {
+                            $company_details['document_links'] = implode(',', $files_names);
+                            $company_details['verification_status'] = 2;
+                        }
+                    }
+                }
+
+                if (empty($company_details['document_links'])) {
+                    return Helper::apiResponse(false, 'Verification documents are required');
+                }
+
+                $created = Company::create($company_details);
+                CompanyRequest::create([
+                    'company_id' => $created->id,
+                    'company_admin_id' => $user->id,
+                    'requestee_id' => $user->id,
+                    'request_type' => 'new',
+                    'status' => 1,
+                ]);
+                foreach (explode(',', $request->get('business_type_ids')) as $bId) {
+                    CompanyHasBusiness::firstOrCreate([
+                        'company_id' => $created->id,
+                        'business_type_id' => $bId,
+                    ]);
+                }
+                $user->update([
+                    'company_id' => $created->id
+                ]);
+
+                DB::commit();
+
+                return Helper::apiResponse(true, 'Your company creation request has been submitted. Our team will review it within 24 hours and get back to you soon.' , [] , 200);
+            } catch (Exception $e) {
+                DB::rollBack();
+
+                if (!empty($files_names)) {
+                    foreach ($files_names as $file) {
+                        Storage::disk('private')->delete($file);
+                    }
+                }
+
+                return Helper::apiResponse(false, $e->getMessage());
+            }
+        } catch (Throwable $th) {
+            return Helper::apiResponse(false, $th->getMessage());
+        }
+    }
+
+    public function updateDocs(Request $request)
+    {
+
+        try {
+            $user = auth()->user();
+
+            $user_company_request = CompanyRequest::where([['company_admin_id', $user->id], ['status', 1], ['request_type', 'documents_required']])->first();
+            if (empty($user_company_request)) {
+                return Helper::apiResponse(false, 'Sorry, your request is known. For further details, please contact Ship Search.');
+            }
+
+            DB::beginTransaction();
+
+            $rules = [
+                'documents_id' => 'required',
+            ];
+
+            $validator = Validator::make($request->all(), $rules);
+            if ($validator->fails()) return Helper::apiResponse(false, $validator->getMessageBag()->first());
+
+            $company_details = [
+                'document_links' => null
+            ];
+
+            $company = Company::whereId($user_company_request->company_id)->first();
+            if (empty($company)) return Helper::apiResponse(false, 'Your request could not be completed. Company not found.');
+
+            $files_names = [];
+            try {
+                if ($request->has('documents_id') && !empty($request->get('documents_id'))) {
+                    $files = $request->input('documents_id');
+                    if (is_array($files) && count($files)) {
+                        $allowedExtensions = [
+                            'vnd.openxmlformats-officedocument.wordprocessingml.document' => 'docx',
+                            'vnd.openxmlformats-officedocument.spreadsheetml.sheet' => 'xlsx',
+                            'pdf' => 'pdf',
+                        ];
+
+                        $maxFileSize = 5 * 1024 * 1024; // 5 MB
+
+                        foreach ($files as $file) {
+                            if (preg_match("/data:application\/(.*?);base64,/", $file, $file_extension)) {
+                                $extension = $file_extension[1];
+                                if (array_key_exists($extension, $allowedExtensions)) {
+                                    $fileContent = base64_decode(preg_replace('/data:application\/(.*?);base64,/', '', $file));
+                                    if ($fileContent === false) {
+                                        throw new Exception('Failed to decode the file.');
+                                    }
+
+                                    if (strlen($fileContent) > $maxFileSize) {
+                                        throw new Exception('File size exceeds the maximum limit of 5 MB.');
+                                    }
+
+                                    $uuidFile = Str::uuid();
+                                    $fileName = $uuidFile . '.' . $allowedExtensions[$extension];
+
+                                    $filePath = "/company_docs/" . $fileName;
+                                    $stored = Storage::disk('private')->put($filePath, $fileContent);
+                                    if ($stored) {
+                                        $files_names[] = $filePath;
+                                    } else {
+                                        throw new Exception('Failed to store the file.');
+                                    }
+                                } else {
+                                    throw new Exception('Invalid file format. Allowed types are DOCX, XLSX, or PDF.');
+                                }
+                            } else {
+                                throw new Exception('Invalid file format.');
+                            }
+                        }
+                        if (!empty($files_names)) {
+                            $document_links_exploded = explode(',', $company->document_links);
+                            if (!empty($document_links_exploded) && is_array($document_links_exploded)) {
+                                foreach ($document_links_exploded as $dlink) {
+                                    $hasOldDocuments = Storage::disk('private')->exists($dlink);
+
+                                    if ($hasOldDocuments) {
+                                        Storage::disk('private')->delete($dlink);
+                                    }
+                                }
+                            }
+                            $company_details['document_links'] = implode(',', $files_names);
+                        }
+                    }
+                }
+
+                if (empty($company_details['document_links'])) {
+                    return Helper::apiResponse(false, 'Verification documents are required');
+                }
+
+                $company->update($company_details);
+                $user_company_request->update([
+                    'request_type' => 'resubmission'
+                ]);
+
+                DB::commit();
+
+                return Helper::apiResponse(true, 'Your documents request has been submitted. Our team will review it within 24 hours and get back to you soon.' , [] , 200);
+            } catch (Exception $e) {
+                DB::rollBack();
+
+                if (!empty($files_names)) {
+                    foreach ($files_names as $file) {
+                        Storage::disk('private')->delete($file);
+                    }
+                }
+
+                return Helper::apiResponse(false, $e->getMessage());
+            }
+        } catch (Throwable $th) {
+            return Helper::apiResponse(false, $th->getMessage());
+        }
+    }
+
+    public function attach(Request $request) {
+        try {
+            $user = auth()->user();
+
+            $user_company = Company::whereId($user->company_id)->first();
+            if (!empty($user_company)) {
+                return Helper::apiResponse(false, 'Sorry, your account is already attached to a company. Please remove before trying. For further details, please contact Ship Search.');
+            }
+
+            $user_company_request = CompanyRequest::where([['requestee_id', $user->id], ['status', 1]])->first();
+            if (!empty($user_company_request)) {
+                return Helper::apiResponse(false, 'Sorry, your previous request is in progress. For further details, please contact Ship Search.');
+            }
+
+            DB::beginTransaction();
+
+            $rules = [
+                'company_id' => 'required|max:255',
+            ];
+
+            $validator = Validator::make($request->all(), $rules);
+            if ($validator->fails()) return Helper::apiResponse(false, $validator->getMessageBag()->first());
+
+            $company_id = $request->get('company_id');
+            $company = Company::whereId($company_id)->first();
+
+            if(empty($company)) return Helper::apiResponse(false , 'Sorry, the requested company doesn\'t exist.');
+            else if ($company->is_active == 0 || $company->status == 0)  return Helper::apiResponse(false , 'Sorry, the requested company status is inactive.');
+
+            CompanyRequest::create([
+                'company_id' => $company->id,
+                'company_admin_id' => $company->admin_id,
+                'requestee_id' => $user->id,
+                'request_type' => 'attach',
+                'status' => 1,
+            ]);
+
+            DB::commit();
+
+            return Helper::apiResponse(true, 'Your company request has been submitted. Our team will review it within 24 hours and get back to you soon.' , [] , 200);
+
+        } catch (Throwable $th) {
+            return Helper::apiResponse(false, $th->getMessage());
+        }
     }
 
     /**
@@ -119,15 +464,7 @@ class CompanyController extends Controller
     /**
      * Update the specified resource in storage.
      */
-    public function update(Request $request, Company $company)
-    {
-        try {
-
-            return Helper::apiResponse(true, 'OK', [], 200);
-        } catch (Throwable $th) {
-            return Helper::apiResponse(false, $th->getMessage());
-        }
-    }
+    public function update(Request $request, Company $company) {}
 
     /**
      * Remove the specified resource from storage.
@@ -140,7 +477,7 @@ class CompanyController extends Controller
     public function request_verification(Request $request)
     {
         try {
-            if(!$request->has('documents_id')){
+            if (!$request->has('documents_id')) {
                 return Helper::apiResponse(false, 'Company document format is invalid. Allowed types are DOCX , XLSX or PDF.');
             }
 

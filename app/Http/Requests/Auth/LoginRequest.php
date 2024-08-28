@@ -61,17 +61,9 @@ class LoginRequest extends FormRequest
             }
 
             $error_login = null;
-
-            // if (!request()->user()?->subscribed()) {
-            //     $error_login = 'Your subscription is expired. Please contact ship search administrator.';
-            // } else 
             
             if (request()->user()->is_active == 0) {
                 $error_login = 'Your account is disabled. Please contact ship search administrator.';
-            } else if (!empty(request()->user()->company)) {
-                if (isset(request()->user()->company->verification_due_date) && Carbon::parse(request()->user()->company->verification_due_date)->isPast() && request()->user()->company->verification_status == 1) {
-                    $error_login = 'Your account is disabled due to company verification failed. Please contact ship search administrator.';
-                }
             }
 
             if ($error_login) {
