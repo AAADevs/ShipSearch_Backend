@@ -28,6 +28,7 @@ class RegisteredUserController extends Controller
      */
     public function store(Request $request)
     {
+        return Helper::apiResponse(false , 'Feature not available');
         // $request->validate([
         //     'firstName' => ['required', 'string', 'max:255'],
         //     'lastName' => ['required', 'string', 'max:255'],

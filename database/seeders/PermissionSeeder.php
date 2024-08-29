@@ -96,7 +96,6 @@ class PermissionSeeder extends Seeder
             'view_regions',
             'view_countries',
             'view_ports',
-            'search_companies',
             'request_early_access',
             'validate_password_reset_token',
             'validate_new_email',
@@ -104,6 +103,10 @@ class PermissionSeeder extends Seeder
             'create_events',
             'update_events',
             'delete_events',
+            'create_company',
+            'update_documents',
+            'search_company',
+            'attach_company',
         ];
         $permissions = [];
         $created_at = now();

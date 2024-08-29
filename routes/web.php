@@ -81,7 +81,12 @@ Route::group(['prefix' => 'v1' , 'middleware' => [PermissionMiddleware::class]],
             Route::post('delete', [CargoController::class, 'destroy'])->name('name.PERMISSION.delete_cargo');
         });
         Route::group(['prefix' => 'company'], function () {
-            Route::post('verify', [CompanyController::class, 'request_verification'])->name('name.PERMISSION.request_company_verification');
+            Route::get('/', [CompanyController::class, 'index'])->name('name.PERMISSION.view_company');
+            Route::post('search', [CompanyController::class, 'search'])->name('name.PERMISSION.search_company');
+            // Route::post('verify', [CompanyController::class, 'request_verification'])->name('name.PERMISSION.request_company_verification');
+            Route::post('store', [CompanyController::class, 'store'])->name('name.PERMISSION.create_company');
+            Route::post('attach', [CompanyController::class, 'attach'])->name('name.PERMISSION.attach_company');
+            Route::post('update-documents', [CompanyController::class, 'updateDocs'])->name('name.PERMISSION.update_documents');
         });
         // Vessel & Charter
         Route::group(['prefix' => 'vesselcharter'], function () {
@@ -169,10 +174,6 @@ Route::group(['prefix' => 'v1' , 'middleware' => [PermissionMiddleware::class]],
             Route::post('/searches/update', [SalesPurchaseSearchEntriesController::class, 'update'])->name('name.PERMISSION.update_vessel_for_sale_search');
             Route::post('/searches/message', [SalesPurchaseSearchEntriesController::class, 'sendMessage'])->middleware('auth:sanctum')->name('name.PERMISSION.send_message');
             Route::post('/searches/export', [SalesPurchaseSearchEntriesController::class, 'export'])->middleware('auth:sanctum')->name('name.PERMISSION.view_vessel_for_sale_search_results');
-        });
-        // Companies
-        Route::group(['prefix' => 'companies'], function () {
-            Route::post('/', [CompanyController::class, 'index'])->name('name.PERMISSION.search_companies');
         });
     });
     Route::group(['prefix' => 'early', 'middleware' => 'throttle:5,1'], function () {
