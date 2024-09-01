@@ -6,8 +6,10 @@ use App\Helpers\Helper;
 use App\Models\Company;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\UserResource;
+use App\Models\AdminCompanyRequest;
 use App\Models\CompanyHasBusiness;
-use App\Models\CompanyRequest;
+use App\Models\User;
+use App\Models\UserCompanyRequest;
 use Carbon\Carbon;
 use Exception;
 use Illuminate\Http\Request;
@@ -27,10 +29,9 @@ class CompanyController extends Controller
         try {
             $companyObject = [
                 'company' => [],
-                'request' => []
             ];
             $user = auth()->user();
-            if($user->company_id) {
+            if ($user->company_id) {
                 $company = Company::select(
                     'id',
                     'company_name',
@@ -51,22 +52,11 @@ class CompanyController extends Controller
                     'business_type_ids',
                     'admin_id',
                     'status'
-                )->with(['verification:id,name' , 'business:id,name'])->whereId($user->company_id)->first();
+                )->with(['verification:id,name', 'business:id,name'])->whereId($user->company_id)->first();
                 if ($company) {
                     $company->status = $company->status ? 'active' : 'inactive';
-                }
-                if(!empty($company)){
-                    $request = CompanyRequest::select(
-                        'request_type',
-                        'cancellation_reason',
-                        'status',
-                    )->where([['company_id' , $user->company_id] , ['company_admin_id' , $user->id] , ['requestee_id' , $user->id]])->first();
-                    if ($request) {
-                        $request->status = $request->status ? 'active' : 'inactive';
-                    }
                     $companyObject['company'] = $company;
-                    $companyObject['request'] = $request;
-                }  
+                }
             }
             return $companyObject;
         } catch (Throwable $th) {
@@ -78,7 +68,7 @@ class CompanyController extends Controller
     {
         try {
             $term = strip_tags(request()->get('term'));
-            $q = Company::where('status' , 0)->with(['business:id,name'])->select();
+            $q = Company::where('status', 1)->with(['business:id,name'])->select();
 
             if (!empty($term)) {
                 $q->whereRaw('(
@@ -131,13 +121,6 @@ class CompanyController extends Controller
         } catch (Throwable $th) {
             return Helper::apiResponse(false, $th->getMessage());
         }
-    }
-    /**
-     * Show the form for creating a new resource.
-     */
-    public function create()
-    {
-        //
     }
 
     /**
@@ -249,12 +232,11 @@ class CompanyController extends Controller
                 }
 
                 $created = Company::create($company_details);
-                CompanyRequest::create([
+                AdminCompanyRequest::create([
                     'company_id' => $created->id,
-                    'company_admin_id' => $user->id,
                     'requestee_id' => $user->id,
-                    'request_type' => 'new',
-                    'status' => 1,
+                    'request_type_id' => 1,
+                    'request_status_id' => 1,
                 ]);
                 foreach (explode(',', $request->get('business_type_ids')) as $bId) {
                     CompanyHasBusiness::firstOrCreate([
@@ -268,7 +250,7 @@ class CompanyController extends Controller
 
                 DB::commit();
 
-                return Helper::apiResponse(true, 'Your company creation request has been submitted. Our team will review it within 24 hours and get back to you soon.' , [] , 200);
+                return Helper::apiResponse(true, 'Your company registration request has been submitted. Our team will review it within 24 hours and get back to you soon.', [], 200);
             } catch (Exception $e) {
                 DB::rollBack();
 
@@ -291,11 +273,6 @@ class CompanyController extends Controller
         try {
             $user = auth()->user();
 
-            $user_company_request = CompanyRequest::where([['company_admin_id', $user->id], ['status', 1], ['request_type', 'documents_required']])->first();
-            if (empty($user_company_request)) {
-                return Helper::apiResponse(false, 'Sorry, your request is known. For further details, please contact Ship Search.');
-            }
-
             DB::beginTransaction();
 
             $rules = [
@@ -305,11 +282,21 @@ class CompanyController extends Controller
             $validator = Validator::make($request->all(), $rules);
             if ($validator->fails()) return Helper::apiResponse(false, $validator->getMessageBag()->first());
 
-            $company_details = [
+            $company_request_details = [
                 'document_links' => null
             ];
 
-            $company = Company::whereId($user_company_request->company_id)->first();
+            $company_request = AdminCompanyRequest::where([
+                ['requestee_id', $user->id],
+                ['company_id', $user->company_id],
+                ['request_status_id', 2],
+            ])->first();
+
+            if (empty($company_request)) {
+                return Helper::apiResponse(false, 'Your request could not be completed. Request not found.');
+            }
+
+            $company = Company::whereId($user->company_id)->first();
             if (empty($company)) return Helper::apiResponse(false, 'Your request could not be completed. Company not found.');
 
             $files_names = [];
@@ -366,23 +353,22 @@ class CompanyController extends Controller
                                     }
                                 }
                             }
-                            $company_details['document_links'] = implode(',', $files_names);
+                            $company_request_details['document_links'] = implode(',', $files_names);
                         }
                     }
                 }
 
-                if (empty($company_details['document_links'])) {
+                if (empty($company_request_details['document_links'])) {
                     return Helper::apiResponse(false, 'Verification documents are required');
                 }
 
-                $company->update($company_details);
-                $user_company_request->update([
-                    'request_type' => 'resubmission'
+                $company_request->update([
+                    'request_data' => json_encode($company_request_details),
+                    'request_status_id' => 1
                 ]);
-
                 DB::commit();
 
-                return Helper::apiResponse(true, 'Your documents request has been submitted. Our team will review it within 24 hours and get back to you soon.' , [] , 200);
+                return Helper::apiResponse(true, 'Your documents request has been submitted. Our team will review it within 24 hours and get back to you soon.', [], 200);
             } catch (Exception $e) {
                 DB::rollBack();
 
@@ -399,7 +385,8 @@ class CompanyController extends Controller
         }
     }
 
-    public function attach(Request $request) {
+    public function attach(Request $request)
+    {
         try {
             $user = auth()->user();
 
@@ -408,9 +395,13 @@ class CompanyController extends Controller
                 return Helper::apiResponse(false, 'Sorry, your account is already attached to a company. Please remove before trying. For further details, please contact Ship Search.');
             }
 
-            $user_company_request = CompanyRequest::where([['requestee_id', $user->id], ['status', 1]])->first();
+            $user_company_request = UserCompanyRequest::where([
+                ['requestee_id', $user->id],
+                ['request_status_id', 1],
+            ])->first();
+
             if (!empty($user_company_request)) {
-                return Helper::apiResponse(false, 'Sorry, your previous request is in progress. For further details, please contact Ship Search.');
+                return Helper::apiResponse(false, 'Sorry, your request to join company is already in progress. Please cancel before trying. For further details, please contact Ship Search.');
             }
 
             DB::beginTransaction();
@@ -425,53 +416,22 @@ class CompanyController extends Controller
             $company_id = $request->get('company_id');
             $company = Company::whereId($company_id)->first();
 
-            if(empty($company)) return Helper::apiResponse(false , 'Sorry, the requested company doesn\'t exist.');
-            else if ($company->is_active == 0 || $company->status == 0)  return Helper::apiResponse(false , 'Sorry, the requested company status is inactive.');
+            if (empty($company)) return Helper::apiResponse(false, 'Sorry, the requested company doesn\'t exist.');
+            else if ($company->is_active == 0 || $company->status == 0)  return Helper::apiResponse(false, 'Sorry, the requested company status is inactive.');
 
-            CompanyRequest::create([
+            UserCompanyRequest::create([
                 'company_id' => $company->id,
-                'company_admin_id' => $company->admin_id,
                 'requestee_id' => $user->id,
-                'request_type' => 'attach',
-                'status' => 1,
+                'request_type_id' => 1,
+                'request_status_id' => 1,
             ]);
 
             DB::commit();
 
-            return Helper::apiResponse(true, 'Your company request has been submitted. Our team will review it within 24 hours and get back to you soon.' , [] , 200);
-
+            return Helper::apiResponse(true, 'Your company request has been submitted.', [], 200);
         } catch (Throwable $th) {
             return Helper::apiResponse(false, $th->getMessage());
         }
-    }
-
-    /**
-     * Display the specified resource.
-     */
-    public function show(Company $company)
-    {
-        //
-    }
-
-    /**
-     * Show the form for editing the specified resource.
-     */
-    public function edit(Company $company)
-    {
-        //
-    }
-
-    /**
-     * Update the specified resource in storage.
-     */
-    public function update(Request $request, Company $company) {}
-
-    /**
-     * Remove the specified resource from storage.
-     */
-    public function destroy(Company $company)
-    {
-        //
     }
 
     public function request_verification(Request $request)
@@ -524,6 +484,188 @@ class CompanyController extends Controller
                 }
             }
             return Helper::apiResponse(true, 'Verification request submitted!', new UserResource($request->user()), 200);
+        } catch (Throwable $th) {
+            return Helper::apiResponse(false, $th->getMessage());
+        }
+    }
+
+    public function approve_join_request(Request $request)
+    {
+        try {
+            $user = auth()->user();
+
+            $rules = [
+                'request_id' => 'required|max:255',
+            ];
+
+            $validator = Validator::make($request->all(), $rules);
+            if ($validator->fails()) return Helper::apiResponse(false, $validator->getMessageBag()->first());
+
+            $company = Company::whereId($user->company_id)->first();
+
+            if (empty($company)) return Helper::apiResponse(false, 'Company not found');
+            else if ($company->status == 0 || $company->is_active == 0) return Helper::apiResponse(false, 'Unable to approve request. Company status is inactive.');
+
+            $request_id = $request->get('request_id');
+
+            $join_request = UserCompanyRequest::where([
+                ['id', $request_id],
+                ['company_id', $user->company_id],
+                ['request_type_id', 1],
+                ['request_status_id', 1],
+            ])->first();
+            if (empty($join_request)) return Helper::apiResponse(false, 'Unable to approve request. Request not found');
+
+            $requestee = User::whereId($join_request->requestee_id)->first();
+            if (empty($requestee)) return Helper::apiResponse(false, 'User not found');
+            else if ($requestee->is_active == 0) return Helper::apiResponse(false, 'Unable to approve request. User status is inactive.');
+
+            $requestee->update([
+                'company_id' => $company->id,
+            ]);
+            $join_request->update([
+                'request_status_id' => 3,
+                'approved_by' => $user->id,
+                'approved_at' => now(),
+            ]);
+
+            return Helper::apiResponse(true, 'Company join request approved');
+        } catch (Throwable $th) {
+            return Helper::apiResponse(false, $th->getMessage());
+        }
+    }
+
+    public function reject_join_request(Request $request)
+    {
+        try {
+            $user = auth()->user();
+
+            $rules = [
+                'request_id' => 'required|max:255',
+                'rejection_reason' => 'max:255',
+            ];
+
+            $validator = Validator::make($request->all(), $rules);
+            if ($validator->fails()) return Helper::apiResponse(false, $validator->getMessageBag()->first());
+
+            $company = Company::whereId($user->company_id)->first();
+
+            if (empty($company)) return Helper::apiResponse(false, 'Company not found');
+            else if ($company->status == 0 || $company->is_active == 0) return Helper::apiResponse(false, 'Unable to approve request. Company status is inactive.');
+
+            $request_id = $request->get('request_id');
+            $request_rejection_reason = $request->get('rejection_reason');
+
+            $join_request = UserCompanyRequest::where([
+                ['id', $request_id],
+                ['company_id', $user->company_id],
+                ['request_type_id', 1],
+                ['request_status_id', 1],
+            ])->first();
+            if (empty($join_request)) return Helper::apiResponse(false, 'Unable to reject request. Request not found');
+
+            $requestee = User::whereId($join_request->requestee_id)->first();
+            if (empty($requestee)) return Helper::apiResponse(false, 'User not found');
+            else if ($requestee->is_active == 0) return Helper::apiResponse(false, 'Unable to reject request. User status is inactive.');
+
+            $requestee->update([
+                'company_id' => $company->id,
+            ]);
+            $join_request->update([
+                'request_status_id' => 4,
+                'approved_by' => $user->id,
+                'approved_at' => now(),
+                'rejection_reason' => $request_rejection_reason
+            ]);
+
+            return Helper::apiResponse(true, 'Company join request rejected');
+        } catch (Throwable $th) {
+            return Helper::apiResponse(false, $th->getMessage());
+        }
+    }
+
+    public function cancel_join_request(Request $request)
+    {
+        try {
+            $user = auth()->user();
+
+            $rules = [
+                'request_id' => 'required|max:255',
+            ];
+
+            $validator = Validator::make($request->all(), $rules);
+            if ($validator->fails()) return Helper::apiResponse(false, $validator->getMessageBag()->first());
+
+            $company = Company::whereId($user->company_id)->first();
+
+            if (empty($company)) return Helper::apiResponse(false, 'Company not found');
+            else if ($company->status == 0 || $company->is_active == 0) return Helper::apiResponse(false, 'Unable to cancel request. Company status is inactive.');
+
+            $request_id = $request->get('request_id');
+
+            $join_request = UserCompanyRequest::where([
+                ['id', $request_id],
+                ['requestee_id', $user->id],
+                ['request_type_id', 1],
+                ['request_status_id', 1],
+            ])->first();
+            if (empty($join_request)) return Helper::apiResponse(false, 'Unable to cancel request. Request not found');
+
+            $join_request->update([
+                'request_status_id' => 4,
+                'rejection_reason' => 'User cancelled'
+            ]);
+
+            return Helper::apiResponse(true, 'Company join request cancelled');
+        } catch (Throwable $th) {
+            return Helper::apiResponse(false, $th->getMessage());
+        }
+    }
+
+    public function get_all_requests(Request $request)
+    {
+        try {
+            $user = auth()->user();
+            $requests = [
+                'admin' => null,
+                'user' => null,
+            ];
+
+            $admin_requests = AdminCompanyRequest::with(['request_type:id,name', 'request_status:id,name'])->where([
+                ['requestee_id', $user->id]
+            ])->select(
+                'id',
+                'company_id',
+                'requestee_id',
+                'request_type_id',
+                'request_status_id',
+                'request_data',
+                'created_at',
+                'rejection_reason',
+            )->get();
+
+            $user_requests = UserCompanyRequest::with(['request_type:id,name', 'request_status:id,name', 'requestee:id,name,last_name,email,phone_number'])
+                ->where('requestee_id', $user->id)
+                ->orWhere('company_id', $user->company_id)
+                ->select(
+                    'id',
+                    'company_id',
+                    'requestee_id',
+                    'request_type_id',
+                    'request_status_id',
+                    'request_data',
+                    'created_at',
+                    'rejection_reason',
+                )->get();
+
+            $requests = [
+                'admin' => $admin_requests,
+                'user' => $user_requests,
+            ];
+
+            return Helper::apiResponse(true, 'Request fetched!', [
+                'requests' => $requests
+            ]);
         } catch (Throwable $th) {
             return Helper::apiResponse(false, $th->getMessage());
         }

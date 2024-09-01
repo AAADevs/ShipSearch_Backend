@@ -3,6 +3,9 @@
 namespace Database\Seeders;
 
 // use Illuminate\Database\Console\Seeds\WithoutModelEvents;
+
+use App\Models\UserCompanyRequestStatus;
+use App\Models\UserCompanyRequestTypes;
 use Illuminate\Database\Seeder;
 
 class DatabaseSeeder extends Seeder
@@ -30,6 +33,10 @@ class DatabaseSeeder extends Seeder
             // SubscriptionSeeder::class,
             CompanyVerificationStatusSeeder::class,
             ChatTypesSeeder::class,
+            AdminCompanyRequestTypesSeeder::class,
+            AdminCompanyRequestStatusSeeder::class,
+            UserCompanyRequestTypesSeeder::class,
+            UserCompanyRequestStatusSeeder::class,
         ]);
     }
 }
