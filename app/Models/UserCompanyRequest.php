@@ -1,0 +1,36 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+
+class UserCompanyRequest extends Model
+{
+    use HasFactory;
+    protected $fillable = [
+        'company_id',
+        'requestee_id',
+        'request_type_id',
+        'request_status_id',
+        'request_data',
+        'approved_by_id',
+        'approved_at',
+        'rejection_reason',
+    ];
+
+    public function request_type()
+    {
+        return $this->belongsTo(UserCompanyRequestTypes::class, 'request_type_id', 'id');
+    }
+
+    public function request_status()
+    {
+        return $this->belongsTo(UserCompanyRequestStatus::class, 'request_status_id', 'id');
+    }
+
+    public function requestee()
+    {
+        return $this->belongsTo(User::class, 'requestee_id', 'id');
+    }
+}

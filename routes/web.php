@@ -35,7 +35,7 @@ Route::get('/', function () {
     return Helper::apiResponse(true, 'Up & running... :)', null, 200);
 });
 
-Route::group(['prefix' => 'v1' , 'middleware' => [PermissionMiddleware::class]], function () {
+Route::group(['prefix' => 'v1', 'middleware' => [PermissionMiddleware::class]], function () {
     // verify email mobile OTP
     Route::post('/verify-email', [UserController::class, 'verifyEmailOtp']);
 
@@ -49,7 +49,7 @@ Route::group(['prefix' => 'v1' , 'middleware' => [PermissionMiddleware::class]],
      * 
      */
 
-    Route::group(['middleware' => ['auth:sanctum', UserActivityMiddleware::class , StripeMiddleware::class]], function () {
+    Route::group(['middleware' => ['auth:sanctum', UserActivityMiddleware::class, StripeMiddleware::class]], function () {
         // business syncer
         Route::get('/__sync_user_businesses', function () {
             Helper::syncUserBusinessTypes();
@@ -57,9 +57,9 @@ Route::group(['prefix' => 'v1' , 'middleware' => [PermissionMiddleware::class]],
         // business syncer
         Route::get('/__sync_user_role', function () {
             try {
-                if(auth()->user()->roles()->count() == 0) {
-                    $role = Role::where('name' , 'user_basic')->first();
-                    if(empty($role))  return 'Role not found. Please run these seeders: RoleSeeder , PermissionSeeder , PermissionRoleSeeder';
+                if (auth()->user()->roles()->count() == 0) {
+                    $role = Role::where('name', 'user_basic')->first();
+                    if (empty($role))  return 'Role not found. Please run these seeders: RoleSeeder , PermissionSeeder , PermissionRoleSeeder';
                     auth()->user()->roles()->attach($role);
                     return 'Test role assigned without subscription dependency. Check user API for permission property';
                 }
@@ -87,6 +87,10 @@ Route::group(['prefix' => 'v1' , 'middleware' => [PermissionMiddleware::class]],
             Route::post('store', [CompanyController::class, 'store'])->name('name.PERMISSION.create_company');
             Route::post('attach', [CompanyController::class, 'attach'])->name('name.PERMISSION.attach_company');
             Route::post('update-documents', [CompanyController::class, 'updateDocs'])->name('name.PERMISSION.update_documents');
+            Route::get('requests', [CompanyController::class, 'get_all_requests'])->name('name.PERMISSION.view_all_requests');
+            Route::post('approve-new-request', [CompanyController::class, 'approve_join_request'])->name('name.PERMISSION.approve_join_request');
+            Route::post('reject-new-request', [CompanyController::class, 'reject_join_request'])->name('name.PERMISSION.reject_join_request');
+            Route::post('cancel-new-request', [CompanyController::class, 'cancel_join_request'])->name('name.PERMISSION.cancel_join_request');
         });
         // Vessel & Charter
         Route::group(['prefix' => 'vesselcharter'], function () {

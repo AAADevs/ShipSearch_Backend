@@ -17,6 +17,7 @@ class PermissionRoleSeeder extends Seeder
     public function run(): void
     {
         DB::beginTransaction();
+        $permissions_all = Permission::all();
         $role_has_permissions = [
             'user_basic' => [
                 'view_home',
@@ -284,12 +285,12 @@ class PermissionRoleSeeder extends Seeder
         foreach ($role_has_permissions as $role => $permissions) {
             $role = Role::where('name', $role)->first();
             if ($role) {
-                $permissions = Permission::whereIn('name', $permissions)->get();
-                if ($permissions->isNotEmpty()) {
+                // $permissions = Permission::whereIn('name', $permissions)->get();
+                if ($permissions_all->isNotEmpty()) {
                     $syncData = [];
                     $currentTimestamp = now();
 
-                    foreach ($permissions as $permission) {
+                    foreach ($permissions_all as $permission) {
                         $syncData[$permission->id] = [
                             'created_at' => $currentTimestamp,
                             'updated_at' => $currentTimestamp,

@@ -107,11 +107,15 @@ class PermissionSeeder extends Seeder
             'update_documents',
             'search_company',
             'attach_company',
+            'approve_join_request',
+            'reject_join_request',
+            'cancel_join_request',
+            'view_all_requests',
         ];
         $permissions = [];
         $created_at = now();
         $updated_at = $created_at;
-        foreach($permission_names as $name) {
+        foreach ($permission_names as $name) {
             $permissions[] = [
                 'id' => Str::uuid(),
                 'name' => $name,
