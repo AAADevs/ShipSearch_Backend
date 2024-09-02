@@ -17,6 +17,101 @@ use Illuminate\Support\Str;
 
 class VesselCharterController extends Controller
 {
+    const VESSEL_COLUMNS = [
+        'guest' => [
+            'id',
+            'vessel_id',
+            'created_at',
+            'vessel_type_id',
+            'charter_type_id',
+            'dwt',
+            'dwt_unit_id',
+            'dwcc',
+            'dwcc_unit_id',
+            'laycan_date_from',
+            'laycan_date_to',
+            'loading_region_ids',
+            'loading_country_ids',
+            'loading_ports_ids',
+            'discharge_region_ids',
+            'discharge_country_ids',
+            'discharge_ports_ids',
+            'built_year',
+        ],
+        'user_basic_trial' => [
+            'id',
+            'vessel_id',
+            'created_at',
+            'vessel_type_id',
+            'charter_type_id',
+            'dwt',
+            'dwt_unit_id',
+            'dwcc',
+            'dwcc_unit_id',
+            'laycan_date_from',
+            'laycan_date_to',
+            'loading_region_ids',
+            'loading_country_ids',
+            'loading_ports_ids',
+            'discharge_region_ids',
+            'discharge_country_ids',
+            'discharge_ports_ids',
+            'built_year',
+        ],
+        'user_standard' => [
+            'id',
+            'vessel_id',
+            'created_at',
+            'vessel_type_id',
+            'charter_type_id',
+            'dwt',
+            'dwt_unit_id',
+            'dwcc',
+            'dwcc_unit_id',
+            'laycan_date_from',
+            'laycan_date_to',
+            'loading_region_ids',
+            'loading_country_ids',
+            'loading_ports_ids',
+            'discharge_region_ids',
+            'discharge_country_ids',
+            'discharge_ports_ids',
+            'built_year',
+        ],
+        'user_premium' => [
+            'id',
+            'vessel_id',
+            'created_at',
+            'vessel_type_id',
+            'charter_type_id',
+            'dwt',
+            'dwt_unit_id',
+            'dwcc',
+            'dwcc_unit_id',
+            'laycan_date_from',
+            'laycan_date_to',
+            'loading_region_ids',
+            'loading_country_ids',
+            'loading_ports_ids',
+            'discharge_region_ids',
+            'discharge_country_ids',
+            'discharge_ports_ids',
+            'built_year',
+        ],
+    ];
+
+    protected $QUERY_COLUMNS = self::VESSEL_COLUMNS['guest'];
+
+    public function __construct()
+    {
+        $this->middleware(function ($request, $next) {
+            $role = Helper::getUserRole(auth()->user());
+            $this->QUERY_COLUMNS = self::VESSEL_COLUMNS[$role];
+            return $next($request);
+        });
+    }
+
+
     /**
      * Display a listing of the resource.
      */
@@ -502,7 +597,7 @@ class VesselCharterController extends Controller
         try {
             $limit = 5;
             $requestedLimit = $request->get('limit');
-            $updates = VesselCharter::orderBy('created_at', 'desc');
+            $updates = VesselCharter::select($this->QUERY_COLUMNS)->orderBy('created_at', 'desc');
             if (intval($requestedLimit) != 0) {
                 if ($requestedLimit != -1) {
                     $updates->limit($requestedLimit);

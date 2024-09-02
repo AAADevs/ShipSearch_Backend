@@ -16,7 +16,7 @@ class UserResource extends JsonResource
     public function toArray(Request $request): array
     {
         $sub = null;
-        if(!empty($this->subscribed()) && !empty($this->subscription('default'))) {
+        if (!empty($this->subscription('default'))) {
             $sub = $this->subscription('default');
         }
         $subscription = Helper::getActiveSubscriptionDetails($sub);

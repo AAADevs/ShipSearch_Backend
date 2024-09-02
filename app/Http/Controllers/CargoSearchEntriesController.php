@@ -28,11 +28,14 @@ class CargoSearchEntriesController extends Controller
 
     private $user_identifier;
 
+    protected $USER_ROLE = 'guest';
+
     public function __construct()
     {
         $this->middleware(function ($request, $next) {
             if (auth()->check()) {
                 $this->user_identifier = auth()->user()->id;
+                $this->USER_ROLE = Helper::getUserRole(auth()->user());
             } else {
                 $this->user_identifier = null;
             }
@@ -45,7 +48,7 @@ class CargoSearchEntriesController extends Controller
     public function index(Request $request)
     {
         try {
-
+            if ($this->USER_ROLE == 'guest') return Helper::apiResponse(false, 'Unable to process request. Guest API calls are blocked!');
             if (!$this->user_identifier) {
                 $validator = Validator::make($request->all(), [
                     'user_identifier' => 'required|max:255'
@@ -76,6 +79,7 @@ class CargoSearchEntriesController extends Controller
     public function store(Request $request)
     {
         try {
+            if ($this->USER_ROLE == 'guest') return Helper::apiResponse(false, 'Unable to process request. Guest API calls are blocked!');
             $rules = [
                 'cargo_type_id' => 'required|max:255',
                 'laycan_date_from' => 'required|max:255',
@@ -170,6 +174,7 @@ class CargoSearchEntriesController extends Controller
     public function update(Request $request)
     {
         try {
+            if ($this->USER_ROLE == 'guest') return Helper::apiResponse(false, 'Unable to process request. Guest API calls are blocked!');
             $rules = [
                 'id' => 'required|max:255',
                 'cargo_type_id' => 'required|max:255',
@@ -249,6 +254,7 @@ class CargoSearchEntriesController extends Controller
     public function destroy(Request $request)
     {
         try {
+            if ($this->USER_ROLE == 'guest') return Helper::apiResponse(false, 'Unable to process request. Guest API calls are blocked!');
             $search_ids = $request->get('search_ids');
             if (empty($search_ids)) {
                 return Helper::apiResponse(false, 'Please select records to delete.');
@@ -452,12 +458,14 @@ class CargoSearchEntriesController extends Controller
     // send and/or create chat
     public function sendMessage(Request $request)
     {
+        if ($this->USER_ROLE == 'guest') return Helper::apiResponse(false, 'Unable to process request. Guest API calls are blocked!');
         return Helper::sendOrCreateChatForSearch($request, 1);
     }
 
     public function export(Request $request)
     {
         try {
+            if ($this->USER_ROLE == 'guest') return Helper::apiResponse(false, 'Unable to process request. Guest API calls are blocked!');
             $validator = Validator::make($request->all(), [
                 'cargo_search_id' => 'required|max:255',
                 'file_type' => 'required|max:255',
