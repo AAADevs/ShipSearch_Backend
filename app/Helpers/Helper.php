@@ -971,7 +971,8 @@ class Helper
         }
     }
 
-    public static function getUserSubscriptionStatus(){
+    public static function getUserSubscriptionStatus()
+    {
         $sub_object = [
             'name' => '',
             'amount' => 0,
@@ -982,18 +983,18 @@ class Helper
             'paymentIntent' => '',
         ];
         try {
-            if(auth()->check()){
+            if (auth()->check()) {
                 $user = auth()->user();
                 $isSubscribed = $user->subscribed() ? true : false;
                 $subscription = [];
                 $latestInvoice = [];
 
-                if(!empty($user->subscription('default'))){
+                if (!empty($user->subscription('default'))) {
                     $subscription = $user->subscription('default');
                     $sub_object['status'] = $subscription->status;
                 }
 
-                if(!empty($user->subscription('default')->latestPayment())){
+                if (!empty($user->subscription('default')->latestPayment())) {
                     $latestInvoice = $user->subscription('default')->latestPayment();
                     $sub_object['invoice_status'] = $latestInvoice->status;
                     $sub_object['paymentIntent'] = [
@@ -1019,5 +1020,20 @@ class Helper
         } catch (Throwable $th) {
             return $sub_object;
         }
+    }
+
+    public static function getUserRole($user = null)
+    {
+        $role = 'guest';
+        if (auth()->check()) {
+            $user = auth()->user();
+            $roles = $user->roles->pluck('name')->toArray();
+            if (!empty($roles)) {
+                if (isset($roles[0])) {
+                    $role = $roles[0];
+                }
+            }
+        }
+        return $role;
     }
 }

@@ -18,6 +18,7 @@ class RoleSeeder extends Seeder
         DB::table('role_user')->truncate();
         DB::table('roles')->truncate();
         $role_names = [
+            'user_basic_trial',
             'user_basic',
             'user_standard',
             'user_premium',
@@ -25,7 +26,7 @@ class RoleSeeder extends Seeder
         $roles = [];
         $created_at = now();
         $updated_at = $created_at;
-        foreach($role_names as $name) {
+        foreach ($role_names as $name) {
             $roles[] = [
                 'id' => Str::uuid(),
                 'name' => $name,

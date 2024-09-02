@@ -15,6 +15,80 @@ use Throwable;
 
 class CargoController extends Controller
 {
+    const CARGO_COLUMNS = [
+        'guest' => [
+            'id',
+            'cargo_id',
+            'cargo_type_id',
+            'created_at',
+            'laycan_date_from',
+            'laycan_date_to',
+            'loading_region_ids',
+            'loading_country_ids',
+            'loading_port_ids',
+            'discharge_region_ids',
+            'discharge_country_ids',
+            'discharge_port_ids',
+            'quantity',
+        ],
+        'user_basic_trial' => [
+            'id',
+            'cargo_id',
+            'cargo_type_id',
+            'created_at',
+            'laycan_date_from',
+            'laycan_date_to',
+            'loading_region_ids',
+            'loading_country_ids',
+            'loading_port_ids',
+            'discharge_region_ids',
+            'discharge_country_ids',
+            'discharge_port_ids',
+            'quantity',
+        ],
+        'user_standard' => [
+            'id',
+            'cargo_id',
+            'cargo_type_id',
+            'created_at',
+            'laycan_date_from',
+            'laycan_date_to',
+            'loading_region_ids',
+            'loading_country_ids',
+            'loading_port_ids',
+            'discharge_region_ids',
+            'discharge_country_ids',
+            'discharge_port_ids',
+            'quantity',
+        ],
+        'user_premium' => [
+            'id',
+            'cargo_id',
+            'cargo_type_id',
+            'created_at',
+            'laycan_date_from',
+            'laycan_date_to',
+            'loading_region_ids',
+            'loading_country_ids',
+            'loading_port_ids',
+            'discharge_region_ids',
+            'discharge_country_ids',
+            'discharge_port_ids',
+            'quantity',
+        ],
+    ];
+
+    protected $QUERY_COLUMNS = self::CARGO_COLUMNS['guest'];
+
+    public function __construct()
+    {
+        $this->middleware(function ($request, $next) {
+            $role = Helper::getUserRole(auth()->user());
+            $this->QUERY_COLUMNS = self::CARGO_COLUMNS[$role];
+            return $next($request);
+        });
+    }
+
     /**
      * Display a listing of the resource.
      */
@@ -327,7 +401,7 @@ class CargoController extends Controller
         try {
             $limit = 5;
             $requestedLimit = $request->get('limit');
-            $updates = Cargo::orderBy('created_at', 'desc');
+            $updates = Cargo::select($this->QUERY_COLUMNS)->orderBy('created_at', 'desc');
             if (intval($requestedLimit) != 0) {
                 if ($requestedLimit != -1) {
                     $updates->limit($requestedLimit);

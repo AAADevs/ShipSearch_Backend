@@ -14,8 +14,87 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Validator;
 use Throwable;
 use Illuminate\Support\Str;
+
 class SalesPurchaseController extends Controller
 {
+    const SALES_COLUMN = [
+        'guest' => [
+            'id',
+            'vessel_sale_id',
+            'created_at',
+            'vessel_type_id',
+            'dwt',
+            'dwt_unit_id',
+            'date_available',
+            'last_operation_date',
+            'region_id',
+            'country_id',
+            'port_id',
+            'built_year',
+            'price',
+            'price_unit_id',
+        ],
+        'user_basic_trial' => [
+            'id',
+            'vessel_sale_id',
+            'created_at',
+            'vessel_type_id',
+            'dwt',
+            'dwt_unit_id',
+            'date_available',
+            'last_operation_date',
+            'region_id',
+            'country_id',
+            'port_id',
+            'built_year',
+            'price',
+            'price_unit_id',
+        ],
+        'user_standard' => [
+            'id',
+            'vessel_sale_id',
+            'created_at',
+            'vessel_type_id',
+            'dwt',
+            'dwt_unit_id',
+            'date_available',
+            'last_operation_date',
+            'region_id',
+            'country_id',
+            'port_id',
+            'built_year',
+            'price',
+            'price_unit_id',
+        ],
+        'user_premium' => [
+            'id',
+            'vessel_sale_id',
+            'created_at',
+            'vessel_type_id',
+            'dwt',
+            'dwt_unit_id',
+            'date_available',
+            'last_operation_date',
+            'region_id',
+            'country_id',
+            'port_id',
+            'built_year',
+            'price',
+            'price_unit_id',
+        ],
+    ];
+
+    protected $QUERY_COLUMNS = self::SALES_COLUMN['guest'];
+
+    public function __construct()
+    {
+        $this->middleware(function ($request, $next) {
+            $role = Helper::getUserRole(auth()->user());
+            $this->QUERY_COLUMNS = self::SALES_COLUMN[$role];
+            return $next($request);
+        });
+    }
+
     /**
      * Display a listing of the resource.
      */
@@ -23,12 +102,11 @@ class SalesPurchaseController extends Controller
     {
         try {
             $list = auth()->user()->salespurchases;
-            return Helper::apiResponse(true , 'Fetched!' , [
+            return Helper::apiResponse(true, 'Fetched!', [
                 'list' => $list
-            ] , 200);
-        } catch (Throwable $th)
-        {
-            return Helper::apiResponse(false , $th->getMessage());
+            ], 200);
+        } catch (Throwable $th) {
+            return Helper::apiResponse(false, $th->getMessage());
         }
     }
 
@@ -199,7 +277,7 @@ class SalesPurchaseController extends Controller
                 $images = $request->input('vessel_image'); // image base64 encoded
                 if (count($images)) {
                     $images_names = [];
-                    $allowedExtensions = ['png' , 'jpg', 'jpeg'];
+                    $allowedExtensions = ['png', 'jpg', 'jpeg'];
                     foreach ($images as $image) {
                         $uuidImage = Str::uuid();
                         preg_match("/data:image\/(.*?);/", $image, $image_extension); // extract the image extension
@@ -219,14 +297,15 @@ class SalesPurchaseController extends Controller
                     }
                 }
             }
-            
+
             $created = SalesPurchase::create($vessel_data);
 
             // event trigger
             try {
                 $usersIDSForEvent = Helper::getMatchedUsersForSalesSearch($created);
-                event(new SaleAddedEvent($created , $usersIDSForEvent));
-            } catch (Throwable $th) {}
+                event(new SaleAddedEvent($created, $usersIDSForEvent));
+            } catch (Throwable $th) {
+            }
 
             return Helper::apiResponse(true, 'Sales & purchase added successfully!', ['created' => $created], 200);
         } catch (Throwable $th) {
@@ -332,10 +411,9 @@ class SalesPurchaseController extends Controller
                 return Helper::apiResponse(false, 'Unable to update. Authentication error occured.');
             }
 
-            $vessel_sale = SalesPurchase::where('vessel_sale_id' , $request->get('vessel_sale_id'))->first();
+            $vessel_sale = SalesPurchase::where('vessel_sale_id', $request->get('vessel_sale_id'))->first();
 
-            if(empty($vessel_sale))
-            {
+            if (empty($vessel_sale)) {
                 return Helper::apiResponse(false, 'Item not found!');
             }
 
@@ -408,7 +486,7 @@ class SalesPurchaseController extends Controller
                 $images = $request->input('vessel_image'); // image base64 encoded
                 if (count($images)) {
                     $images_names = [];
-                    $allowedExtensions = ['png' , 'jpg', 'jpeg'];
+                    $allowedExtensions = ['png', 'jpg', 'jpeg'];
                     foreach ($images as $image) {
                         $uuid = Str::uuid();
                         preg_match("/data:image\/(.*?);/", $image, $image_extension); // extract the image extension
@@ -433,11 +511,12 @@ class SalesPurchaseController extends Controller
 
             // event trigger
             try {
-                $vessel_sale = SalesPurchase::where('vessel_sale_id' , $request->get('vessel_sale_id'))->first();
+                $vessel_sale = SalesPurchase::where('vessel_sale_id', $request->get('vessel_sale_id'))->first();
                 $usersIDSForEvent = Helper::getMatchedUsersForSalesSearch($vessel_sale);
-                event(new SaleUpdatedEvent($vessel_sale , $usersIDSForEvent));
-            } catch (Throwable $th) {}
-            
+                event(new SaleUpdatedEvent($vessel_sale, $usersIDSForEvent));
+            } catch (Throwable $th) {
+            }
+
             return Helper::apiResponse(true, 'Sales & purchase updated successfully!', [], 200);
         } catch (Throwable $th) {
             return Helper::apiResponse(false, $th->getMessage());
@@ -460,10 +539,9 @@ class SalesPurchaseController extends Controller
                 return Helper::apiResponse(false, $validator->getMessageBag()->first());
             }
 
-            $vessel_sale = SalesPurchase::where('vessel_sale_id' , $request->get('vessel_sale_id'))->first();
+            $vessel_sale = SalesPurchase::where('vessel_sale_id', $request->get('vessel_sale_id'))->first();
 
-            if(empty($vessel_sale))
-            {
+            if (empty($vessel_sale)) {
                 return Helper::apiResponse(false, 'Item not found!');
             }
 
@@ -472,9 +550,10 @@ class SalesPurchaseController extends Controller
             // event trigger
             try {
                 $usersIDSForEvent = Helper::getMatchedUsersForSalesSearch($vessel_sale);
-                event(new SaleDeletedEvent($vessel_sale , $usersIDSForEvent));
-            } catch (Throwable $th) {}
-            
+                event(new SaleDeletedEvent($vessel_sale, $usersIDSForEvent));
+            } catch (Throwable $th) {
+            }
+
             return Helper::apiResponse(true, 'Sales & purchase deleted successfully!', [], 200);
         } catch (Throwable $th) {
             return Helper::apiResponse(false, $th->getMessage());
@@ -486,13 +565,12 @@ class SalesPurchaseController extends Controller
         try {
             $limit = 5;
             $requestedLimit = $request->get('limit');
-            $updates = SalesPurchase::orderBy('created_at', 'desc');
+            $updates = SalesPurchase::select($this->QUERY_COLUMNS)->orderBy('created_at', 'desc');
             if (intval($requestedLimit) != 0) {
                 if ($requestedLimit != -1) {
                     $updates->limit($requestedLimit);
                 }
-            }
-            else {
+            } else {
                 $updates->limit($limit);
             }
             $updates = $updates->get();
