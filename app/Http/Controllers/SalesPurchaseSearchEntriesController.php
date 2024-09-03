@@ -21,11 +21,114 @@ class SalesPurchaseSearchEntriesController extends Controller
 {
     private $user_identifier;
 
+    const SALES_COLUMN = [
+        'guest' => [
+            'id',
+            'vessel_sale_id',
+            'created_at',
+            'vessel_type_id',
+            'dwt',
+            'dwt_unit_id',
+            'date_available',
+            'last_operation_date',
+            'region_id',
+            'country_id',
+            'port_id',
+            'built_year',
+            'price',
+            'price_unit_id',
+        ],
+        'user_basic_trial' => [
+            'id',
+            'vessel_sale_id',
+            'region_id',
+            'country_id',
+            'port_id',
+            'vessel_type_id',
+            'date_available',
+            'last_operation_date',
+            'built_year',
+            'last_dd',
+            'last_ss',
+            'classification',
+            'dwt',
+            'light_weight',
+            'main_engine',
+            'aux_engines',
+            'ifo_consumption_empty',
+            'ifo_consumption_empty_unit_id',
+            'ifo_consumption_laden',
+            'ifo_consumption_laden_unit_id',
+            'ifo_consumption_port',
+            'ifo_consumption_port_unit_id',
+            'mgo_consumption_empty',
+            'mgo_consumption_empty_unit_id',
+            'mgo_consumption_laden',
+            'mgo_consumption_laden_unit_id',
+            'mgo_consumption_port',
+            'mgo_consumption_port_unit_id',
+            'bow_thruster',
+            'gears',
+            'propellers',
+            'cargo_capacity',
+            'grain_capacity',
+            'grain_capacity_unit_id',
+            'bale_capacity',
+            'bale_capacity_unit_id',
+            'bunker_capacity',
+            'bunker_capacity_unit_id',
+            'speed_ballast',
+            'speed_ballast_unit_id',
+            'speed_laden',
+            'speed_laden_unit_id',
+            'gross_tonnage',
+            'gross_tonnage_unit_id',
+            'net_tonnage',
+            'net_tonnage_unit_id',
+            'loa_max',
+            'loa_max_unit_id',
+            'beam_max',
+            'beam_max_unit_id',
+            'summer_draft',
+            'summer_draft_unit_id',
+            'fresh_water_draft',
+            'fresh_water_draft_unit_id',
+            'holds',
+            'hatch',
+            'cover_type',
+            'price',
+            'price_unit_id',
+            'in_service',
+            'additional_notes',
+            'created_at',
+            'updated_at',
+            // 'posted_by_id',
+            'dwt_unit_id',
+            'cargo_capacity_unit_id',
+            'light_weight_unit_id',
+            'image_urls',
+        ],
+        'user_basic' => [
+            '*'
+        ],
+        'user_standard' => [
+            '*'
+        ],
+        'user_premium' => [
+            '*'
+        ],
+    ];
+
+    protected $QUERY_COLUMNS = self::SALES_COLUMN['guest'];
+    protected $USER_ROLE = 'guest';
+
     public function __construct()
     {
         $this->middleware(function ($request, $next) {
             if (auth()->check()) {
                 $this->user_identifier = auth()->user()->id;
+                $this->USER_ROLE = Helper::getUserRole(auth()->user());
+                $this->QUERY_COLUMNS = self::SALES_COLUMN[$this->USER_ROLE];
             } else {
                 $this->user_identifier = null;
             }
@@ -38,6 +141,8 @@ class SalesPurchaseSearchEntriesController extends Controller
     public function index(Request $request)
     {
         try {
+            if ($this->USER_ROLE == 'guest') return Helper::apiResponse(false, 'Unable to process request. Guest API calls are blocked!');
+
             if (!$this->user_identifier) {
                 $validator = Validator::make($request->all(), [
                     'user_identifier' => 'required|max:255'
@@ -68,6 +173,8 @@ class SalesPurchaseSearchEntriesController extends Controller
     public function store(Request $request)
     {
         try {
+            if ($this->USER_ROLE == 'guest') return Helper::apiResponse(false, 'Unable to process request. Guest API calls are blocked!');
+
             $rules = [
                 'vessel_type_id' => 'required|max:255',
                 'region_ids' => 'required|max:255|regex:/^[\d\s,]*$/',
@@ -94,11 +201,10 @@ class SalesPurchaseSearchEntriesController extends Controller
                 $this->user_identifier = $request->get('user_identifier');
             }
 
-            if (!auth()->user()) {
-                $search_counts = SalesPurchaseSearchEntries::where('user_identifier', $this->user_identifier)->count();
-                if ($search_counts >= 5) {
-                    return Helper::apiResponse(false, 'Unable to create search entry. Limit exceeded.');
-                }
+            $search_counts = SalesPurchaseSearchEntries::where('user_identifier', $this->user_identifier)->count();
+
+            if ($search_counts >= 10 && ($this->USER_ROLE == 'user_basic_trial' || $this->USER_ROLE == 'user_basic')) {
+                return Helper::apiResponse(false, 'Unable to create search entry. Limit exceeded.');
             }
 
             $created = SalesPurchaseSearchEntries::create([
@@ -151,6 +257,8 @@ class SalesPurchaseSearchEntriesController extends Controller
     public function update(Request $request)
     {
         try {
+            if ($this->USER_ROLE == 'guest') return Helper::apiResponse(false, 'Unable to process request. Guest API calls are blocked!');
+
             $rules = [
                 'id' => 'required|max:255',
                 'vessel_type_id' => 'required|max:255',
@@ -220,6 +328,8 @@ class SalesPurchaseSearchEntriesController extends Controller
     public function destroy(Request $request)
     {
         try {
+            if ($this->USER_ROLE == 'guest') return Helper::apiResponse(false, 'Unable to process request. Guest API calls are blocked!');
+
             $search_ids = $request->get('search_ids');
             if (empty($search_ids)) {
                 return Helper::apiResponse(false, 'Please select records to delete.');
@@ -316,8 +426,8 @@ class SalesPurchaseSearchEntriesController extends Controller
             if ($sales_purchase_search_entry->dwt_from && $sales_purchase_search_entry->dwt_to) {
                 $dwt_range_query = '( dwt BETWEEN "' . $sales_purchase_search_entry->dwt_from . '" AND "' . $sales_purchase_search_entry->dwt_to . '" )';
             }
-            
-            
+
+
             // final query
             $exact_search_query = '';
             if (!empty($vessel_type_id_query)) {
@@ -370,13 +480,13 @@ class SalesPurchaseSearchEntriesController extends Controller
             if (!empty($sales_purchase_search_entry->light_weight)) {
                 $similar_search_query .= ' OR ' . '( light_weight = "' . $sales_purchase_search_entry->light_weight . '" )';
             }
-            
 
-            $sales_purchase_search_result_exact = SalesPurchase::whereRaw($exact_search_query)->get();
+
+            $sales_purchase_search_result_exact = SalesPurchase::select($this->QUERY_COLUMNS)->whereRaw($exact_search_query)->get();
 
             $exact_match_sales_purchase_ids = $sales_purchase_search_result_exact->pluck('id')->toArray();
 
-            $sales_purchase_search_results_similar = SalesPurchase::whereRaw('(' . $similar_search_query . ')');
+            $sales_purchase_search_results_similar = SalesPurchase::select($this->QUERY_COLUMNS)->whereRaw('(' . $similar_search_query . ')');
 
             if (!empty($exact_match_sales_purchase_ids)) {
                 $sales_purchase_search_results_similar->whereNotIn('id', $exact_match_sales_purchase_ids);
@@ -402,12 +512,15 @@ class SalesPurchaseSearchEntriesController extends Controller
     // send and/or create chat
     public function sendMessage(Request $request)
     {
+        if ($this->USER_ROLE == 'guest') return Helper::apiResponse(false, 'Unable to process request. Guest API calls are blocked!');
         return Helper::sendOrCreateChatForSearch($request, 3);
     }
 
     public function export(Request $request)
     {
         try {
+            if ($this->USER_ROLE == 'guest') return Helper::apiResponse(false, 'Unable to process request. Guest API calls are blocked!');
+
             $validator = Validator::make($request->all(), [
                 'sales_purchase_search_id' => 'required|max:255',
                 'file_type' => 'required|max:255',
@@ -427,7 +540,7 @@ class SalesPurchaseSearchEntriesController extends Controller
                 'LDRegions',
                 'LDCountries',
                 'LDPorts',
-            ])->where('id' , $request->get('sales_purchase_search_id'))->first();
+            ])->where('id', $request->get('sales_purchase_search_id'))->first();
 
             $toExport = new SalesPurchaseSearchResultsExport($results);
 

@@ -37,60 +37,92 @@ class SalesPurchaseController extends Controller
         'user_basic_trial' => [
             'id',
             'vessel_sale_id',
-            'created_at',
-            'vessel_type_id',
-            'dwt',
-            'dwt_unit_id',
-            'date_available',
-            'last_operation_date',
             'region_id',
             'country_id',
             'port_id',
+            'vessel_type_id',
+            'date_available',
+            'last_operation_date',
             'built_year',
+            'last_dd',
+            'last_ss',
+            'classification',
+            'dwt',
+            'light_weight',
+            'main_engine',
+            'aux_engines',
+            'ifo_consumption_empty',
+            'ifo_consumption_empty_unit_id',
+            'ifo_consumption_laden',
+            'ifo_consumption_laden_unit_id',
+            'ifo_consumption_port',
+            'ifo_consumption_port_unit_id',
+            'mgo_consumption_empty',
+            'mgo_consumption_empty_unit_id',
+            'mgo_consumption_laden',
+            'mgo_consumption_laden_unit_id',
+            'mgo_consumption_port',
+            'mgo_consumption_port_unit_id',
+            'bow_thruster',
+            'gears',
+            'propellers',
+            'cargo_capacity',
+            'grain_capacity',
+            'grain_capacity_unit_id',
+            'bale_capacity',
+            'bale_capacity_unit_id',
+            'bunker_capacity',
+            'bunker_capacity_unit_id',
+            'speed_ballast',
+            'speed_ballast_unit_id',
+            'speed_laden',
+            'speed_laden_unit_id',
+            'gross_tonnage',
+            'gross_tonnage_unit_id',
+            'net_tonnage',
+            'net_tonnage_unit_id',
+            'loa_max',
+            'loa_max_unit_id',
+            'beam_max',
+            'beam_max_unit_id',
+            'summer_draft',
+            'summer_draft_unit_id',
+            'fresh_water_draft',
+            'fresh_water_draft_unit_id',
+            'holds',
+            'hatch',
+            'cover_type',
             'price',
             'price_unit_id',
+            'in_service',
+            'additional_notes',
+            'created_at',
+            'updated_at',
+            // 'posted_by_id',
+            'dwt_unit_id',
+            'cargo_capacity_unit_id',
+            'light_weight_unit_id',
+            'image_urls',
+        ],
+        'user_basic' => [
+            '*'
         ],
         'user_standard' => [
-            'id',
-            'vessel_sale_id',
-            'created_at',
-            'vessel_type_id',
-            'dwt',
-            'dwt_unit_id',
-            'date_available',
-            'last_operation_date',
-            'region_id',
-            'country_id',
-            'port_id',
-            'built_year',
-            'price',
-            'price_unit_id',
+            '*'
         ],
         'user_premium' => [
-            'id',
-            'vessel_sale_id',
-            'created_at',
-            'vessel_type_id',
-            'dwt',
-            'dwt_unit_id',
-            'date_available',
-            'last_operation_date',
-            'region_id',
-            'country_id',
-            'port_id',
-            'built_year',
-            'price',
-            'price_unit_id',
+            '*'
         ],
     ];
 
     protected $QUERY_COLUMNS = self::SALES_COLUMN['guest'];
+    protected $USER_ROLE = 'guest';
 
     public function __construct()
     {
         $this->middleware(function ($request, $next) {
-            $role = Helper::getUserRole(auth()->user());
-            $this->QUERY_COLUMNS = self::SALES_COLUMN[$role];
+            $this->USER_ROLE = Helper::getUserRole(auth()->user());
+            $this->QUERY_COLUMNS = self::SALES_COLUMN[$this->USER_ROLE];
             return $next($request);
         });
     }
@@ -124,6 +156,8 @@ class SalesPurchaseController extends Controller
     public function store(Request $request)
     {
         try {
+            $user = auth()->user();
+
             $rules = [
                 // 'vessel_sale_id' => 'required',
                 'region_id' => 'required|max:255',
@@ -198,8 +232,24 @@ class SalesPurchaseController extends Controller
 
             $posted_by_id = null;
 
-            if (auth()->check()) {
-                $posted_by_id = auth()->user()->id;
+            $userSalesCount = $user->salespurchases()->count();
+            if ($userSalesCount) {
+                if ($userSalesCount > 0 && $this->USER_ROLE == 'user_basic_trial') {
+                    return Helper::apiResponse(false, 'Sorry! you can only add one vessel for sale during trial. For further details contact ShipSearch.');
+                } else if ($this->USER_ROLE == 'user_basic') {
+                    $userSalesMonthCount = $user->salespurchases()->where(
+                        'created_at',
+                        '>=',
+                        Carbon::now()->subMonth()->toDateTimeString()
+                    )->count();
+                    if ($userSalesMonthCount >= 5) {
+                        return Helper::apiResponse(false, 'Sorry! your monthly add vessel for sale limit has been exceeded. For further details contact ShipSearch.');
+                    }
+                }
+            }
+
+            if ($user) {
+                $posted_by_id = $user->id;
             } else {
                 return Helper::apiResponse(false, 'Unable to add new entry. Authentication error occured.');
             }
