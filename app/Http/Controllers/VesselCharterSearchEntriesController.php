@@ -21,11 +21,123 @@ class VesselCharterSearchEntriesController extends Controller
 {
     private $user_identifier;
 
+    const VESSEL_COLUMNS = [
+        'guest' => [
+            'id',
+            'vessel_id',
+            'created_at',
+            'vessel_type_id',
+            'charter_type_id',
+            'dwt',
+            'dwt_unit_id',
+            'dwcc',
+            'dwcc_unit_id',
+            'laycan_date_from',
+            'laycan_date_to',
+            'loading_region_ids',
+            'loading_country_ids',
+            'loading_ports_ids',
+            'discharge_region_ids',
+            'discharge_country_ids',
+            'discharge_ports_ids',
+            'built_year',
+        ],
+        'user_basic_trial' => [
+            'id',
+            'vessel_id',
+            'vessel_name',
+            'laycan_date_from',
+            'laycan_date_to',
+            'loading_region_ids',
+            'loading_country_ids',
+            'loading_ports_ids',
+            'vessel_type_id',
+            'charter_type_id',
+            'built_year',
+            'imo_number',
+            'call_sign',
+            'cargo_capacity',
+            'gears',
+            'grain_capacity',
+            'grain_capacity_unit_id',
+            'bale_capacity',
+            'bale_capacity_unit_id',
+            'lane_meters',
+            'ifo_consumption_empty',
+            'ifo_consumption_empty_unit_id',
+            'ifo_consumption_laden',
+            'ifo_consumption_laden_unit_id',
+            'ifo_consumption_port',
+            'ifo_consumption_port_unit_id',
+            'mgo_consumption_empty',
+            'mgo_consumption_empty_unit_id',
+            'mgo_consumption_laden',
+            'mgo_consumption_laden_unit_id',
+            'mgo_consumption_port',
+            'mgo_consumption_port_unit_id',
+            'classed_by',
+            'p_and_i_club',
+            'dwt',
+            'dwt_unit_id',
+            'dwcc',
+            'dwcc_unit_id',
+            'speed_ballast',
+            'speed_ballast_unit_id',
+            'speed_laden',
+            'speed_laden_unit_id',
+            'gross_tonnage',
+            'gross_tonnage_unit_id',
+            'net_tonnage',
+            'net_tonnage_unit_id',
+            'loa_max',
+            'loa_max_unit_id',
+            'beam_max',
+            'beam_max_unit_id',
+            'summer_draft',
+            'summer_draft_unit_id',
+            'fresh_water_draft',
+            'fresh_water_draft_unit_id',
+            'container_capacity_20_ft',
+            'container_capacity_20_ft_unit_id',
+            'container_capacity_40_ft',
+            'container_capacity_40_ft_unit_id',
+            'container_capacity_40_hc',
+            'container_capacity_40_hc_unit_id',
+            'container_capacity_reefer',
+            'container_capacity_reefer_unit_id',
+            'additional_notes',
+            'status',
+            'created_at',
+            'updated_at',
+            // 'posted_by_id',
+            'discharge_region_ids',
+            'discharge_country_ids',
+            'discharge_ports_ids',
+            'cargo_capacity_unit_id',
+            'image_urls',
+            'commission',
+        ],
+        'user_basic' => [
+            '*'
+        ],
+        'user_standard' => [
+            '*'
+        ],
+        'user_premium' => [
+            '*'
+        ],
+    ];
+
+    protected $QUERY_COLUMNS = self::VESSEL_COLUMNS['guest'];
+    protected $USER_ROLE = 'guest';
+
     public function __construct()
     {
         $this->middleware(function ($request, $next) {
             if (auth()->check()) {
                 $this->user_identifier = auth()->user()->id;
+                $this->USER_ROLE = Helper::getUserRole(auth()->user());
+                $this->QUERY_COLUMNS = self::VESSEL_COLUMNS[$this->USER_ROLE];
             } else {
                 $this->user_identifier = null;
             }
@@ -38,6 +150,8 @@ class VesselCharterSearchEntriesController extends Controller
     public function index(Request $request)
     {
         try {
+            if ($this->USER_ROLE == 'guest') return Helper::apiResponse(false, 'Unable to process request. Guest API calls are blocked!');
+
             if (!$this->user_identifier) {
                 $validator = Validator::make($request->all(), [
                     'user_identifier' => 'required|max:255'
@@ -68,6 +182,8 @@ class VesselCharterSearchEntriesController extends Controller
     public function store(Request $request)
     {
         try {
+            if ($this->USER_ROLE == 'guest') return Helper::apiResponse(false, 'Unable to process request. Guest API calls are blocked!');
+
             $rules = [
                 'charter_type_id' => 'required|max:255',
                 'vessel_type_id' => 'required|max:255',
@@ -102,11 +218,10 @@ class VesselCharterSearchEntriesController extends Controller
                 $this->user_identifier = $request->get('user_identifier');
             }
 
-            if (!auth()->user()) {
-                $search_counts = VesselCharterSearchEntries::where('user_identifier', $this->user_identifier)->count();
-                if ($search_counts >= 5) {
-                    return Helper::apiResponse(false, 'Unable to create search entry. Limit exceeded.');
-                }
+            $search_counts = VesselCharterSearchEntries::where('user_identifier', $this->user_identifier)->count();
+
+            if ($search_counts >= 10 && ($this->USER_ROLE == 'user_basic_trial' || $this->USER_ROLE == 'user_basic')) {
+                return Helper::apiResponse(false, 'Unable to create search entry. Limit exceeded.');
             }
 
             $created = VesselCharterSearchEntries::create([
@@ -171,6 +286,8 @@ class VesselCharterSearchEntriesController extends Controller
     public function update(Request $request)
     {
         try {
+            if ($this->USER_ROLE == 'guest') return Helper::apiResponse(false, 'Unable to process request. Guest API calls are blocked!');
+
             $rules = [
                 'id' => 'required|max:255',
                 'charter_type_id' => 'required|max:255',
@@ -259,6 +376,8 @@ class VesselCharterSearchEntriesController extends Controller
     public function destroy(Request $request)
     {
         try {
+            if ($this->USER_ROLE == 'guest') return Helper::apiResponse(false, 'Unable to process request. Guest API calls are blocked!');
+
             $search_ids = $request->get('search_ids');
             if (empty($search_ids)) {
                 return Helper::apiResponse(false, 'Please select records to delete.');
@@ -460,11 +579,11 @@ class VesselCharterSearchEntriesController extends Controller
                 $similar_search_query .= ' OR ' . '( ' . $dwt_range_query . ' )';
             }
 
-            $vessel_charter_search_result_exact = VesselCharter::whereRaw($exact_search_query)->get();
+            $vessel_charter_search_result_exact = VesselCharter::select($this->QUERY_COLUMNS)->whereRaw($exact_search_query)->get();
 
             $exact_match_vessel_charter_ids = $vessel_charter_search_result_exact->pluck('id')->toArray();
 
-            $vessel_charter_search_results_similar = VesselCharter::whereRaw('(' . $similar_search_query . ')');
+            $vessel_charter_search_results_similar = VesselCharter::select($this->QUERY_COLUMNS)->whereRaw('(' . $similar_search_query . ')');
 
             if (!empty($exact_match_vessel_charter_ids)) {
                 $vessel_charter_search_results_similar->whereNotIn('id', $exact_match_vessel_charter_ids);
@@ -490,12 +609,15 @@ class VesselCharterSearchEntriesController extends Controller
     // send and/or create chat
     public function sendMessage(Request $request)
     {
+        if ($this->USER_ROLE == 'guest') return Helper::apiResponse(false, 'Unable to process request. Guest API calls are blocked!');
         return Helper::sendOrCreateChatForSearch($request, 2);
     }
 
     public function export(Request $request)
     {
         try {
+            if ($this->USER_ROLE == 'guest') return Helper::apiResponse(false, 'Unable to process request. Guest API calls are blocked!');
+
             $validator = Validator::make($request->all(), [
                 'vessel_charter_search_id' => 'required|max:255',
                 'file_type' => 'required|max:255',
@@ -518,7 +640,7 @@ class VesselCharterSearchEntriesController extends Controller
                 'DCRegions',
                 'DCCountries',
                 'DCPorts',
-            ])->where('id' , $request->get('vessel_charter_search_id'))->first();
+            ])->where('id', $request->get('vessel_charter_search_id'))->first();
 
             $toExport = new VesselCharterSearchResultsExport($results);
 

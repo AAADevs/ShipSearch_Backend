@@ -11,6 +11,88 @@ use Throwable;
 
 class DirectoryController extends Controller
 {
+    const DIRECTORY_COLUMNS = [
+        'guest' => [
+            'id',
+            'cargo_id',
+            'cargo_type_id',
+            'created_at',
+            'laycan_date_from',
+            'laycan_date_to',
+            'loading_region_ids',
+            'loading_country_ids',
+            'loading_port_ids',
+            'discharge_region_ids',
+            'discharge_country_ids',
+            'discharge_port_ids',
+            'quantity',
+            'quantity_unit_id',
+        ],
+        'user_basic_trial' => [
+            'id',
+            'cargo_id',
+            'cargo_type_id',
+            'laycan_date_from',
+            'laycan_date_to',
+            'loading_region_ids',
+            'loading_country_ids',
+            'loading_port_ids',
+            'discharge_region_ids',
+            'discharge_country_ids',
+            'discharge_port_ids',
+            'max_height',
+            'max_height_unit_id',
+            'max_loa',
+            'max_loa_unit_id',
+            'stowage_factor',
+            'stowage_factor_unit_id',
+            'commission',
+            'quantity',
+            'quantity_unit_id',
+            'gear_lifting_capacity',
+            'gear_lifting_capacity_unit_id',
+            'loading_rate',
+            'loading_rate_unit_id',
+            'dispatch_rate',
+            'dispatch_rate_unit_id',
+            'over_age',
+            'loading_equipment_required',
+            'discharge_equipment_required',
+            'combinable_cargo',
+            'hazmat',
+            'loading_equipment_notes',
+            'discharge_equipment_notes',
+            'notes',
+            'created_at',
+            'updated_at',
+            // 'posted_by_id',
+            'loading_rate_unit_id_time',
+            'dispatch_rate_unit_id_time',
+        ],
+        'user_basic' => [
+            '*'
+        ],
+        'user_standard' => [
+            '*'
+        ],
+        'user_premium' => [
+            '*'
+        ],
+    ];
+
+    protected $QUERY_COLUMNS = self::DIRECTORY_COLUMNS['guest'];
+    protected $USER_ROLE = 'guest';
+
+    public function __construct()
+    {
+        $this->middleware(function ($request, $next) {
+            $this->USER_ROLE = Helper::getUserRole(auth()->user());
+            $this->QUERY_COLUMNS = self::DIRECTORY_COLUMNS[$this->USER_ROLE];
+            return $next($request);
+        });
+    }
+
+
     /**
      * Display a listing of the resource.
      */

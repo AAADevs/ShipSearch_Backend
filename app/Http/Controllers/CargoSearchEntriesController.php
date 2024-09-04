@@ -28,6 +28,76 @@ class CargoSearchEntriesController extends Controller
 
     private $user_identifier;
 
+    const CARGO_COLUMNS = [
+        'guest' => [
+            'id',
+            'cargo_id',
+            'cargo_type_id',
+            'created_at',
+            'laycan_date_from',
+            'laycan_date_to',
+            'loading_region_ids',
+            'loading_country_ids',
+            'loading_port_ids',
+            'discharge_region_ids',
+            'discharge_country_ids',
+            'discharge_port_ids',
+            'quantity',
+            'quantity_unit_id',
+        ],
+        'user_basic_trial' => [
+            'id',
+            'cargo_id',
+            'cargo_type_id',
+            'laycan_date_from',
+            'laycan_date_to',
+            'loading_region_ids',
+            'loading_country_ids',
+            'loading_port_ids',
+            'discharge_region_ids',
+            'discharge_country_ids',
+            'discharge_port_ids',
+            'max_height',
+            'max_height_unit_id',
+            'max_loa',
+            'max_loa_unit_id',
+            'stowage_factor',
+            'stowage_factor_unit_id',
+            'commission',
+            'quantity',
+            'quantity_unit_id',
+            'gear_lifting_capacity',
+            'gear_lifting_capacity_unit_id',
+            'loading_rate',
+            'loading_rate_unit_id',
+            'dispatch_rate',
+            'dispatch_rate_unit_id',
+            'over_age',
+            'loading_equipment_required',
+            'discharge_equipment_required',
+            'combinable_cargo',
+            'hazmat',
+            'loading_equipment_notes',
+            'discharge_equipment_notes',
+            'notes',
+            'created_at',
+            'updated_at',
+            // 'posted_by_id',
+            'loading_rate_unit_id_time',
+            'dispatch_rate_unit_id_time',
+        ],
+        'user_basic' => [
+            '*'
+        ],
+        'user_standard' => [
+            '*'
+        ],
+        'user_premium' => [
+            '*'
+        ],
+    ];
+
+    protected $QUERY_COLUMNS = self::CARGO_COLUMNS['guest'];
     protected $USER_ROLE = 'guest';
 
     public function __construct()
@@ -36,6 +106,7 @@ class CargoSearchEntriesController extends Controller
             if (auth()->check()) {
                 $this->user_identifier = auth()->user()->id;
                 $this->USER_ROLE = Helper::getUserRole(auth()->user());
+                $this->QUERY_COLUMNS = self::CARGO_COLUMNS[$this->USER_ROLE];
             } else {
                 $this->user_identifier = null;
             }
@@ -80,6 +151,7 @@ class CargoSearchEntriesController extends Controller
     {
         try {
             if ($this->USER_ROLE == 'guest') return Helper::apiResponse(false, 'Unable to process request. Guest API calls are blocked!');
+
             $rules = [
                 'cargo_type_id' => 'required|max:255',
                 'laycan_date_from' => 'required|max:255',
@@ -106,11 +178,10 @@ class CargoSearchEntriesController extends Controller
                 $this->user_identifier = $request->get('user_identifier');
             }
 
-            if (!auth()->user()) {
-                $search_counts = CargoSearchEntries::where('user_identifier', $this->user_identifier)->count();
-                if ($search_counts >= 5) {
-                    return Helper::apiResponse(false, 'Unable to create search entry. Limit exceeded.');
-                }
+            $search_counts = CargoSearchEntries::where('user_identifier', $this->user_identifier)->count();
+
+            if ($search_counts >= 10 && ($this->USER_ROLE == 'user_basic_trial' || $this->USER_ROLE == 'user_basic')) {
+                return Helper::apiResponse(false, 'Unable to create search entry. Limit exceeded.');
             }
 
             $created = CargoSearchEntries::create([
@@ -428,11 +499,11 @@ class CargoSearchEntriesController extends Controller
                 $similar_search_query .= ' OR ' . '( laycan_date_to = "' . $cargo_search_entry->laycan_date_to . '" )';
             }
 
-            $cargo_search_results_exact = Cargo::whereRaw($exact_search_query)->orderBy('cargo_id', 'ASC')->get();
+            $cargo_search_results_exact = Cargo::select($this->QUERY_COLUMNS)->whereRaw($exact_search_query)->orderBy('cargo_id', 'ASC')->get();
 
             $exact_match_cargo_ids = $cargo_search_results_exact->pluck('id')->toArray();
 
-            $cargo_search_results_similar = Cargo::whereRaw('(' . $similar_search_query . ')');
+            $cargo_search_results_similar = Cargo::select($this->QUERY_COLUMNS)->whereRaw('(' . $similar_search_query . ')');
 
             if (!empty($exact_match_cargo_ids)) {
                 $cargo_search_results_similar->whereNotIn('id', $exact_match_cargo_ids);
