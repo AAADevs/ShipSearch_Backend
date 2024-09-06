@@ -33,11 +33,16 @@ class Company extends Model
         'verification_status',
         'business_type_ids',
         'admin_id',
+        'facebook_link',
+        'instagram_link',
+        'linkedin_link',
+        'twitter_link',
+        'description',
     ];
 
     public function verification()
     {
-        return $this->belongsTo(CompanyVerificationStatus::class , 'verification_status' , 'id');
+        return $this->belongsTo(CompanyVerificationStatus::class, 'verification_status', 'id');
     }
 
     public function business()

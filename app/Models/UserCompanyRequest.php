@@ -33,4 +33,9 @@ class UserCompanyRequest extends Model
     {
         return $this->belongsTo(User::class, 'requestee_id', 'id');
     }
+
+    public function company()
+    {
+        return $this->belongsTo(Company::class, 'company_id', 'id');
+    }
 }

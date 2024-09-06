@@ -29,4 +29,14 @@ class AdminCompanyRequest extends Model
     {
         return $this->belongsTo(AdminCompanyRequestStatus::class, 'request_status_id', 'id');
     }
+
+    public function requestee()
+    {
+        return $this->belongsTo(User::class, 'requestee_id', 'id');
+    }
+
+    public function company()
+    {
+        return $this->belongsTo(Company::class, 'company_id', 'id');
+    }
 }
