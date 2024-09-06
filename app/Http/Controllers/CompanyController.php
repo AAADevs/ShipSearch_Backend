@@ -641,7 +641,7 @@ class CompanyController extends Controller
                 'user' => null,
             ];
 
-            $admin_requests = AdminCompanyRequest::with(['request_type:id,name', 'request_status:id,name', 'company:id,company_name,company_email,company_website', 'requestee:id,name,last_name,email,phone_number'])->where([
+            $admin_requests = AdminCompanyRequest::with(['request_type:id,name', 'request_status:id,name', 'company:id,company_name,company_email,company_website,admin_id', 'requestee:id,name,last_name,email,phone_number'])->where([
                 ['requestee_id', $user->id]
             ])->select(
                 'id',
@@ -654,7 +654,7 @@ class CompanyController extends Controller
                 'rejection_reason',
             )->get();
 
-            $user_requests = UserCompanyRequest::with(['request_type:id,name', 'company:id,company_name,company_email,company_website', 'request_status:id,name', 'requestee:id,name,last_name,email,phone_number'])
+            $user_requests = UserCompanyRequest::with(['request_type:id,name', 'company:id,company_name,company_email,company_website,admin_id', 'request_status:id,name', 'requestee:id,name,last_name,email,phone_number'])
                 ->where('requestee_id', $user->id)
                 ->orWhere('company_id', $user->company_id)
                 ->select(
