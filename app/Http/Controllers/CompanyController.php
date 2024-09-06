@@ -51,7 +51,12 @@ class CompanyController extends Controller
                     'verification_status',
                     'business_type_ids',
                     'admin_id',
-                    'status'
+                    'status',
+                    'facebook_link',
+                    'instagram_link',
+                    'linkedin_link',
+                    'twitter_link',
+                    'description',
                 )->with(['verification:id,name', 'business:id,name'])->whereId($user->company_id)->first();
                 if ($company) {
                     $company->status = $company->status ? 'active' : 'inactive';
