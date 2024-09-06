@@ -2,6 +2,10 @@
 
 namespace App\Http\Controllers;
 
+use App\Events\ApprovedCompanyRequestEvent;
+use App\Events\CanceledCompanyRequestEvent;
+use App\Events\NewCompanyRequestEvent;
+use App\Events\RejectCompanyRequestEvent;
 use App\Helpers\Helper;
 use App\Models\Company;
 use App\Http\Controllers\Controller;
@@ -441,6 +445,18 @@ class CompanyController extends Controller
                 'request_status_id' => 1,
             ]);
 
+            // event trigger
+            try {
+                $usersIDSForEvent = [
+                    ['user_id' => $company->admin_id]
+                ];
+                event(new NewCompanyRequestEvent([
+                    'name' => ucfirst($user->name) . ' ' . $user->last_name,
+                    'email' => $user->email,
+                ], $usersIDSForEvent));
+            } catch (Throwable $th) {
+            }
+
             DB::commit();
 
             return Helper::apiResponse(true, 'Your company request has been submitted.', [], 200);
@@ -544,6 +560,18 @@ class CompanyController extends Controller
                 'approved_at' => now(),
             ]);
 
+            // event trigger
+            try {
+                $usersIDSForEvent = [
+                    ['user_id' => $join_request->requestee_id]
+                ];
+                event(new ApprovedCompanyRequestEvent([
+                    'name' => ucfirst($user->name) . ' ' . $user->last_name,
+                    'email' => $user->email,
+                ], $usersIDSForEvent));
+            } catch (Throwable $th) {
+            }
+
             return Helper::apiResponse(true, 'Company join request approved');
         } catch (Throwable $th) {
             return Helper::apiResponse(false, $th->getMessage());
@@ -593,6 +621,18 @@ class CompanyController extends Controller
                 'rejection_reason' => $request_rejection_reason
             ]);
 
+            // event trigger
+            try {
+                $usersIDSForEvent = [
+                    ['user_id' => $join_request->requestee_id]
+                ];
+                event(new RejectCompanyRequestEvent([
+                    'name' => ucfirst($user->name) . ' ' . $user->last_name,
+                    'email' => $user->email,
+                ], $usersIDSForEvent));
+            } catch (Throwable $th) {
+            }
+
             return Helper::apiResponse(true, 'Company join request rejected');
         } catch (Throwable $th) {
             return Helper::apiResponse(false, $th->getMessage());
@@ -628,6 +668,17 @@ class CompanyController extends Controller
                 'request_status_id' => 4,
                 'rejection_reason' => 'User cancelled'
             ]);
+
+            try {
+                $usersIDSForEvent = [
+                    ['user_id' => $company->admin_id]
+                ];
+                event(new CanceledCompanyRequestEvent([
+                    'name' => ucfirst($user->name) . ' ' . $user->last_name,
+                    'email' => $user->email,
+                ], $usersIDSForEvent));
+            } catch (Throwable $th) {
+            }
 
             return Helper::apiResponse(true, 'Company join request cancelled');
         } catch (Throwable $th) {
