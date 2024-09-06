@@ -584,7 +584,7 @@ class CompanyController extends Controller
             else if ($requestee->is_active == 0) return Helper::apiResponse(false, 'Unable to reject request. User status is inactive.');
 
             $requestee->update([
-                'company_id' => $company->id,
+                'company_id' => null,
             ]);
             $join_request->update([
                 'request_status_id' => 4,
