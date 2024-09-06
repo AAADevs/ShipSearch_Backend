@@ -148,6 +148,11 @@ class CompanyController extends Controller
                 'zip_postal_code' => 'required|max:255',
                 'business_type_ids' => 'required|max:255',
                 'documents_id' => 'required',
+                'facebook_link' => 'max:255',
+                'instagram_link' => 'max:255',
+                'linkedin_link' => 'max:255',
+                'twitter_link' => 'max:255',
+                'description' => 'max:1000',
             ];
 
             $validator = Validator::make($request->all(), $rules);
@@ -174,7 +179,12 @@ class CompanyController extends Controller
                 'business_type_ids' => $request->get('business_type_ids'),
                 'admin_id' => $user->id,
                 'status' => 0,
-                'is_active' => 0
+                'is_active' => 0,
+                'facebook_link' => $request->get('facebook_link'),
+                'instagram_link' => $request->get('instagram_link'),
+                'linkedin_link' => $request->get('linkedin_link'),
+                'twitter_link' => $request->get('twitter_link'),
+                'description' => $request->get('description'),
             ];
 
             $files_names = [];
@@ -631,7 +641,7 @@ class CompanyController extends Controller
                 'user' => null,
             ];
 
-            $admin_requests = AdminCompanyRequest::with(['request_type:id,name', 'request_status:id,name'])->where([
+            $admin_requests = AdminCompanyRequest::with(['request_type:id,name', 'request_status:id,name', 'company:id,company_name,company_email,company_website', 'requestee:id,name,last_name,email,phone_number'])->where([
                 ['requestee_id', $user->id]
             ])->select(
                 'id',
@@ -644,7 +654,7 @@ class CompanyController extends Controller
                 'rejection_reason',
             )->get();
 
-            $user_requests = UserCompanyRequest::with(['request_type:id,name', 'request_status:id,name', 'requestee:id,name,last_name,email,phone_number'])
+            $user_requests = UserCompanyRequest::with(['request_type:id,name', 'company:id,company_name,company_email,company_website', 'request_status:id,name', 'requestee:id,name,last_name,email,phone_number'])
                 ->where('requestee_id', $user->id)
                 ->orWhere('company_id', $user->company_id)
                 ->select(
