@@ -611,11 +611,6 @@ class CompanyController extends Controller
             $validator = Validator::make($request->all(), $rules);
             if ($validator->fails()) return Helper::apiResponse(false, $validator->getMessageBag()->first());
 
-            $company = Company::whereId($user->company_id)->first();
-
-            if (empty($company)) return Helper::apiResponse(false, 'Company not found');
-            else if ($company->status == 0 || $company->is_active == 0) return Helper::apiResponse(false, 'Unable to cancel request. Company status is inactive.');
-
             $request_id = $request->get('request_id');
 
             $join_request = UserCompanyRequest::where([
@@ -625,6 +620,9 @@ class CompanyController extends Controller
                 ['request_status_id', 1],
             ])->first();
             if (empty($join_request)) return Helper::apiResponse(false, 'Unable to cancel request. Request not found');
+
+
+            $company = Company::whereId($join_request->company_id)->first();
 
             $join_request->update([
                 'request_status_id' => 4,
