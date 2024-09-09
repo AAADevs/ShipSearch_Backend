@@ -20,7 +20,8 @@ class PermissionMiddleware
         try {
             $bypassRoutes = [
                 'name.PERMISSION.test_sync_current_role',
-                'name.PERMISSION.view_profile'
+                'name.PERMISSION.view_profile',
+                'name.PERMISSION.verify_otp',
             ];
 
             $user = auth()->check() ? auth()->user() : null;
@@ -42,10 +43,10 @@ class PermissionMiddleware
                 ]);
             }
 
-            if(in_array($routeName , $bypassRoutes)) return $next($request);
+            if (in_array($routeName, $bypassRoutes)) return $next($request);
 
 
-            $permissionIndex = strpos($routeName , $permissionIdentifier);
+            $permissionIndex = strpos($routeName, $permissionIdentifier);
 
             // no route permission index
             if ($permissionIndex == false) {
@@ -54,7 +55,7 @@ class PermissionMiddleware
                 ]);
             }
 
-            $currentPermission = substr($routeName , $permissionIndex + $permissionIdentifierLength) ?? null;
+            $currentPermission = substr($routeName, $permissionIndex + $permissionIdentifierLength) ?? null;
             // no route permission
             if (empty($currentPermission)) {
                 return Helper::apiResponse(false, $generalMessage, [
@@ -77,16 +78,15 @@ class PermissionMiddleware
                     ]);
                 }
 
-                if(!in_array($currentPermission , $userPermissions)) {
+                if (!in_array($currentPermission, $userPermissions)) {
                     return Helper::apiResponse(false, $generalMessage, [
                         'block_reason' => $notAllowedMessage
                     ]);
-                } 
+                }
             }
             // guest
             else {
                 $guestPermissions = [];
-                
             }
             return $next($request);
         } catch (Throwable $th) {

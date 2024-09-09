@@ -37,7 +37,7 @@ Route::get('/', function () {
 
 Route::group(['prefix' => 'v1', 'middleware' => [PermissionMiddleware::class]], function () {
     // verify email mobile OTP
-    Route::post('/verify-email', [UserController::class, 'verifyEmailOtp']);
+    Route::post('/verify-email', [UserController::class, 'verifyEmailOtp'])->name('name.PERMISSION.verify_otp');
 
     /**
      * 
