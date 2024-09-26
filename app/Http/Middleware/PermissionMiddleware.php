@@ -22,6 +22,7 @@ class PermissionMiddleware
                 'name.PERMISSION.test_sync_current_role',
                 'name.PERMISSION.view_profile',
                 'name.PERMISSION.verify_otp',
+                'name.PERMISSION.update_profile_image'
             ];
 
             $user = auth()->check() ? auth()->user() : null;
