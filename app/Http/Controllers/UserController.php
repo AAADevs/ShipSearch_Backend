@@ -114,7 +114,7 @@ class UserController extends Controller
                     return Helper::apiResponse(false,  "The new password cannot be the same as the old password.");
                 }
                 $user_details['password'] = Hash::make($newPassword);
-                
+
                 $currentSessionId = $request->session()->getId();
                 DB::table('sessions')
                     ->where('user_id', $request->user()->id)
@@ -222,6 +222,43 @@ class UserController extends Controller
 
 
             return Helper::apiResponse(true, 'OTP email varification successfull!', [], 200);
+        } catch (Throwable $th) {
+            return Helper::apiResponse(false, $th->getMessage());
+        }
+    }
+
+
+    public function updateCurrentProfileImage(Request $request)
+    {
+        try {
+            $rules = [
+                'profile_picture' => 'required'
+            ];
+
+            $validator = Validator::make($request->all(), $rules);
+
+            if ($validator->fails()) return Helper::apiResponse(false, $validator->getMessageBag()->first());
+
+            // profile picture
+            if ($request->has('profile_picture') && !empty($request->get('profile_picture'))) {
+                $image = $request->input('profile_picture'); // image base64 encoded
+                $allowedExtensions = ['png', 'jpg', 'jpeg'];
+                preg_match("/data:image\/(.*?);/", $image, $image_extension); // extract the image extension
+                if (array_key_exists(1, $image_extension) && in_array($image_extension[1], $allowedExtensions)) {
+                    $image = preg_replace('/data:image\/(.*?);base64,/', '', $image); // remove the type part
+                    $image = str_replace(' ', '+', $image);
+                    $uuid = md5(auth()->user()->id);
+                    $imageName = $uuid . '.' . $image_extension[1]; //generating unique file name;
+                    Storage::disk('public')->put("/user_profile_pictures/" . $imageName, base64_decode($image));
+                    $user_details['profile_image_url'] = url('/storage/user_profile_pictures/' . $imageName);
+                    auth()->user()->update([
+                        'profile_image_url' => $user_details['profile_image_url']
+                    ]);
+                } else {
+                    return Helper::apiResponse(false, 'Invalid image(s). Allowed types only PNG, JPEG or JPG.');
+                }
+            }
+            return Helper::apiResponse(true, 'Profile Image Updated Successfully!', [], 200);
         } catch (Throwable $th) {
             return Helper::apiResponse(false, $th->getMessage());
         }

@@ -72,6 +72,7 @@ Route::group(['prefix' => 'v1', 'middleware' => [PermissionMiddleware::class]], 
         Route::group(['prefix' => 'user'], function () {
             Route::get('/', [UserController::class, 'index'])->name('name.PERMISSION.view_profile');
             Route::post('/', [UserController::class, 'update'])->name('name.PERMISSION.update_profile');
+            Route::post('/update-profile-image', [UserController::class, 'updateCurrentProfileImage'])->name('name.PERMISSION.update_profile_image');
         });
         // Cargo
         Route::group(['prefix' => 'cargo'], function () {
