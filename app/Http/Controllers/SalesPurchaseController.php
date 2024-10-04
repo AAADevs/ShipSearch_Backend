@@ -535,7 +535,7 @@ class SalesPurchaseController extends Controller
             if ($request->has('vessel_image') && !empty($request->get('vessel_image'))) {
                 $images = $request->input('vessel_image'); // image base64 encoded
                 if (count($images)) {
-                    $images_names = [];
+                    $images_names = $vessel_sale->image_urls ? explode(',' , $vessel_sale->image_urls) : [];
                     $allowedExtensions = ['png', 'jpg', 'jpeg'];
                     foreach ($images as $image) {
                         $uuid = Str::uuid();
@@ -636,39 +636,42 @@ class SalesPurchaseController extends Controller
     {
         try {
             $image_name = $request->get('image_name');
+            $vessel_sale_id = $request->get('vessel_sale_id');
 
-            if (empty($image_name)) {
-                return Helper::apiResponse(false, 'Please provide image name to delete!');
+            if (empty($image_name)|| !is_array($image_name)) {
+                return Helper::apiResponse(false, 'Please provide images to delete!');
+            }
+            else if (empty($vessel_sale_id)) {
+                return Helper::apiResponse(false, 'Please provide Sale purchase ID');
             }
 
-            $sales = SalesPurchase::whereRaw('(FIND_IN_SET("' . $image_name . '" , image_urls))')->first();
+            $sales = SalesPurchase::where('vessel_sale_id',$vessel_sale_id)->first();
 
-            if (empty($sales)) {
-                return Helper::apiResponse(false, 'Sales or image not found!');
+            if(empty($sales)){
+                return Helper::apiResponse(false, 'Sale purchase not found');
             }
 
-            $storedImageArray = $sales->image_urls ? explode(',', $sales->image_urls) : [];
-            $newImageArray = [];
-            $newImageURLS = null;
+            $default_path =  public_path() . '/storage/salespurchase/';
 
-            if ($storedImageArray) {
-                foreach ($storedImageArray as $imageName) {
-                    if ($imageName != $image_name) {
-                        $newImageArray[] = $imageName;
-                    }
+            foreach($image_name as $name) {
+                $full_path = $default_path . $name;
+                if(file_exists($full_path)){
+                    unlink($full_path);
                 }
-
-                $newImageURLS = $newImageArray ? implode(',', $newImageArray) : "";
             }
 
-            $findImageName = public_path() . '/storage/salespurchase/' . substr($image_name, strrpos($image_name, '/') + 1);
+            $sale_existing_images = $sales->image_urls ? explode(',',$sales->image_urls) : [];
+            $updated_images = [];
 
-            if (file_exists($findImageName)) {
-                unlink($findImageName);
+            foreach($sale_existing_images as $image){
+                $image_ex_name = substr($image, strrpos($image, '/') + 1);
+                if(!in_array($image_ex_name, $image_name)){
+                    $updated_images[] = url('/storage/salespurchase/' . $image_ex_name);
+                }
             }
 
             $sales->update([
-                'image_urls' => $newImageURLS
+                'image_urls' => !empty($updated_images) ? implode(',', $updated_images): null
             ]);
 
             return Helper::apiResponse(true, 'Image deleted successfully!', [
