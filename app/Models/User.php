@@ -55,6 +55,10 @@ class User extends Authenticatable implements MustVerifyEmail
         'last_seen_at',
         'name_on_card',
         'billing_email_address',
+        'country_code',
+        'dial_code',
+        'phone_format',
+        'phone_country_name',
     ];
 
     /**

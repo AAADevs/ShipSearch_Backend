@@ -80,7 +80,11 @@ class UserController extends Controller
                 'facebook_link' => 'max:255',
                 'linkedin_link' => 'max:255',
                 'twitter_link' => 'max:255',
-                'phone_number' => 'required|max:255'
+                'phone_number' => 'required|max:255',
+                'country_code' => 'required|max:255',
+                'dial_code' => 'required|max:255',
+                'phone_format' => 'required|max:255',
+                'phone_country_name' => 'required|max:255',
             ];
 
             // if request has password
@@ -105,6 +109,10 @@ class UserController extends Controller
                 'linkedin_link' => $request->get('linkedin_link'),
                 'twitter_link' => $request->get('twitter_link'),
                 'phone_number' => $request->get('phone_number'),
+                'country_code' => $request->get('country_code'),
+                'dial_code' => $request->get('dial_code'),
+                'phone_format' => $request->get('phone_format'),
+                'phone_country_name' => $request->get('phone_country_name'),
             ];
 
             // adding password to user details
