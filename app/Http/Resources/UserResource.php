@@ -43,7 +43,11 @@ class UserResource extends JsonResource
             'ctx' => session()->getId(),
             'last_seen_at' => $this->last_seen_at,
             'profile_image_url' => $this->profile_image_url,
-            'permissions' => auth()->user()->permissions()->pluck('name')->toArray()
+            'permissions' => auth()->user()->permissions()->pluck('name')->toArray(),
+            'country_code' => $this->country_code,
+            'dial_code' => $this->dial_code,
+            'phone_format' => $this->phone_format,
+            'phone_country_name' => $this->phone_country_name,
         ];
     }
 }
