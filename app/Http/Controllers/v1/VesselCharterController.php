@@ -221,9 +221,9 @@ class VesselCharterController extends Controller
                 'loa_max_unit_id' => 'nullable|digits_between:1,3',
                 'beam_max' => 'nullable|digits_between:1,4',
                 'beam_max_unit_id' => 'nullable|digits_between:1,3',
-                'summer_draft' => 'nullable|between:0,999.99|decimal:0,2',
+                'summer_draft' => 'nullable|between:1,5',
                 'summer_draft_unit_id' => 'nullable|digits_between:1,3',
-                'fresh_water_draft' => 'nullable|between:0,999.99|decimal:0,2',
+                'fresh_water_draft' => 'nullable|between:1,5',
                 'fresh_water_draft_unit_id' => 'nullable|digits_between:1,3',
                 'container_capacity_20_ft' => 'nullable|digits_between:1,5',
                 'container_capacity_20_ft_unit_id' => 'nullable|digits_between:1,3',
@@ -235,7 +235,7 @@ class VesselCharterController extends Controller
                 'container_capacity_reefer_unit_id' => 'nullable|digits_between:1,3',
                 'additional_notes' => 'max:2000',
                 'cargo_capacity_unit_id' => 'nullable|max:255',
-                'commission' => 'required|max:15',
+                // 'commission' => 'required|max:15',
             ];
 
             $validator = Validator::make($request->all(), $rules);
@@ -455,9 +455,9 @@ class VesselCharterController extends Controller
                 'loa_max_unit_id' => 'nullable|digits_between:1,3',
                 'beam_max' => 'nullable|digits_between:1,4',
                 'beam_max_unit_id' => 'nullable|digits_between:1,3',
-                'summer_draft' => 'nullable|between:0,999.99|decimal:0,2',
+                'summer_draft' => 'nullable|between:1,5',
                 'summer_draft_unit_id' => 'nullable|digits_between:1,3',
-                'fresh_water_draft' => 'nullable|between:0,999.99|decimal:0,2',
+                'fresh_water_draft' => 'nullable|between:1,5',
                 'fresh_water_draft_unit_id' => 'nullable|digits_between:1,3',
                 'container_capacity_20_ft' => 'nullable|digits_between:1,5',
                 'container_capacity_20_ft_unit_id' => 'nullable|digits_between:1,3',
@@ -469,7 +469,7 @@ class VesselCharterController extends Controller
                 'container_capacity_reefer_unit_id' => 'nullable|digits_between:1,3',
                 'additional_notes' => 'max:2000',
                 'cargo_capacity_unit_id' => 'nullable|max:255',
-                'commission' => 'required|max:15',
+                // 'commission' => 'required|max:15',
             ];
 
             $validator = Validator::make($request->all(), $rules);

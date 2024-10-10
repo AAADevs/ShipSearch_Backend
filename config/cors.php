@@ -21,6 +21,7 @@ return [
 
     'allowed_origins' => [
         'http://localhost:3000',
+        'http://192.168.100.25:3000',
         'http://localhost:8000',
         'http://www.next.shipsearch.com',
         'https://www.next.shipsearch.com',
