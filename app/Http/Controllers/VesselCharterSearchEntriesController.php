@@ -364,7 +364,11 @@ class VesselCharterSearchEntriesController extends Controller
             Helper::attachOrSyncSearchCountry(2, 'DC', $exploded_dc_country_ids, $created, 'attach');
             Helper::attachOrSyncSearchPort(2, 'DC', $exploded_dc_port_ids, $created, 'attach');
 
-            return Helper::apiResponse(true, 'Search entry updated successfully!', [], 200);
+            $search_entry = VesselCharterSearchEntries::where('id', $request->get('id'))->first();
+
+            return Helper::apiResponse(true, 'Search entry updated successfully!', [
+                'updated' => $search_entry
+            ], 200);
         } catch (Throwable $th) {
             return Helper::apiResponse(false, $th->getMessage());
         }

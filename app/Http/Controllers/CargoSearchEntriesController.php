@@ -312,8 +312,11 @@ class CargoSearchEntriesController extends Controller
             Helper::attachOrSyncSearchCountry(1, 'DC', $exploded_dc_country_ids, $updated, 'sync');
             Helper::attachOrSyncSearchPort(1, 'DC', $exploded_dc_port_ids, $updated, 'sync');
 
+            $search_entry = CargoSearchEntries::where('id', $request->get('id'))->first();
 
-            return Helper::apiResponse(true, 'Search entry updated successfully!', [], 200);
+            return Helper::apiResponse(true, 'Search entry updated successfully!', [
+                'updated' => $search_entry
+            ], 200);
         } catch (Throwable $th) {
             return Helper::apiResponse(false, $th->getMessage());
         }
