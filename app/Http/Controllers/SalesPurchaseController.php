@@ -250,7 +250,7 @@ class SalesPurchaseController extends Controller
                         '>=',
                         Carbon::now()->subMonth()->toDateTimeString()
                     )->count();
-                    if ($userSalesMonthCount >= 5) {
+                    if ($userSalesMonthCount >= 10) {
                         return Helper::apiResponse(false, 'Sorry! your monthly add vessel for sale limit has been exceeded. For further details contact ShipSearch.');
                     }
                 }
@@ -454,7 +454,7 @@ class SalesPurchaseController extends Controller
                 'gross_tonnage' => 'nullable|digits_between:1,6',
                 'gross_tonnage_unit_id' => 'nullable|digits_between:1,3',
                 'net_tonnage' => 'nullable|digits_between:1,6',
-                'net_tonnage_unit_id' => 'nullable|digits_between:1,3',
+                // 'net_tonnage_unit_id' => 'nullable|digits_between:1,3',
                 'loa_max' => 'nullable|digits_between:1,4',
                 'loa_max_unit_id' => 'nullable|digits_between:1,3',
                 'beam_max' => 'nullable|digits_between:1,4',
@@ -466,7 +466,7 @@ class SalesPurchaseController extends Controller
                 'holds' => 'nullable|digits_between:1,2',
                 'hatch' => 'nullable|digits_between:1,2',
                 'cover_type' => 'nullable|max:10',
-                'price' => 'nullable|between:0,999999999',
+                'price' => 'nullable|numeric|max:999999999',
                 'price_unit_id' => 'nullable|digits_between:1,3',
                 'in_service' => 'nullable|boolean|nullable',
                 'additional_notes' => 'max:2000',

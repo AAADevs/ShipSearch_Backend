@@ -142,10 +142,10 @@ class CargoController extends Controller
                 'max_height_unit_id' => 'nullable|digits_between:1,3',
                 'max_loa' => 'nullable|digits_between:1,4',
                 'max_loa_unit_id' => 'nullable|digits_between:1,3',
-                'stowage_factor' => 'nullable|numeric|between:1,4',
+                'stowage_factor' => 'nullable|digits_between:1,4',
                 'stowage_factor_unit_id' => 'nullable|digits_between:1,3',
                 'commission' => 'required|numeric|between:0.00,9.99',
-                'quantity' => 'nullable|numeric|between:0,999999999',
+                'quantity' => 'nullable|digits_between:1,8',
                 'quantity_unit_id' => 'nullable|digits_between:1,3',
                 'gear_lifting_capacity' => 'nullable|digits_between:1,5',
                 'gear_lifting_capacity_unit_id' => 'nullable|digits_between:1,3',
@@ -187,7 +187,7 @@ class CargoController extends Controller
                         '>=',
                         Carbon::now()->subMonth()->toDateTimeString()
                     )->count();
-                    if ($userCargosMonthCount >= 5) {
+                    if ($userCargosMonthCount >= 10) {
                         return Helper::apiResponse(false, 'Sorry! your monthly add cargo limit has been exceeded. For further details contact ShipSearch.');
                     }
                 }
@@ -292,10 +292,10 @@ class CargoController extends Controller
                 'max_height_unit_id' => 'nullable|digits_between:1,3',
                 'max_loa' => 'nullable|digits_between:1,4',
                 'max_loa_unit_id' => 'nullable|digits_between:1,3',
-                'stowage_factor' => 'nullable|numeric|between:1,4',
+                'stowage_factor' => 'nullable|digits_between:1,4',
                 'stowage_factor_unit_id' => 'nullable|digits_between:1,3',
                 'commission' => 'required|numeric|between:0.00,9.99',
-                'quantity' => 'nullable|numeric|between:1,8',
+                'quantity' => 'nullable|digits_between:1,8',
                 'quantity_unit_id' => 'nullable|digits_between:1,3',
                 'gear_lifting_capacity' => 'nullable|digits_between:1,5',
                 'gear_lifting_capacity_unit_id' => 'nullable|digits_between:1,3',
