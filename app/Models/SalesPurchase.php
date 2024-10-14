@@ -90,6 +90,13 @@ class SalesPurchase extends Model
         'cargo_capacity_unit_id',
         'light_weight_unit_id',
         'image_urls',
+        'bunker_capacity_unit_gal_id',
+        'bunker_capacity_two',
+        'bunker_capacity_two_unit_id',
+        'bunker_capacity_two_unit_gal_id',
+        'bunker_capacity_three',
+        'bunker_capacity_three_unit_id',
+        'bunker_capacity_three_unit_gal_id',
     ];
 
     public function getVesselTypeAttribute()
