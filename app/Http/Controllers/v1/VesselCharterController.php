@@ -255,7 +255,7 @@ class VesselCharterController extends Controller
                         '>=',
                         Carbon::now()->subMonth()->toDateTimeString()
                     )->count();
-                    if ($userVesselMonthCount >= 5) {
+                    if ($userVesselMonthCount >= 10) {
                         return Helper::apiResponse(false, 'Sorry! your monthly add vessel for charter limit has been exceeded. For further details contact ShipSearch.');
                     }
                 }
@@ -337,7 +337,7 @@ class VesselCharterController extends Controller
                 'additional_notes' => $request->get('additional_notes'),
                 'posted_by_id' => $posted_by_id,
                 'cargo_capacity_unit_id' => $request->get('cargo_capacity_unit_id'),
-                'commission' => $request->get('commission')
+                // 'commission' => $request->get('commission')
             ];
 
             if ($request->has('charter_images') && !empty($request->get('charter_images'))) {
@@ -450,7 +450,7 @@ class VesselCharterController extends Controller
                 'gross_tonnage' => 'nullable|digits_between:1,6',
                 'gross_tonnage_unit_id' => 'nullable|digits_between:1,3',
                 'net_tonnage' => 'nullable|digits_between:1,6',
-                'net_tonnage_unit_id' => 'nullable|digits_between:1,3',
+                // 'net_tonnage_unit_id' => 'nullable|digits_between:1,3',
                 'loa_max' => 'nullable|digits_between:1,4',
                 'loa_max_unit_id' => 'nullable|digits_between:1,3',
                 'beam_max' => 'nullable|digits_between:1,4',
