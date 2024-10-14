@@ -195,15 +195,15 @@ class SalesPurchaseController extends Controller
                 'grain_capacity_unit_id' => 'nullable|digits_between:1,3',
                 'bale_capacity' => 'nullable|digits_between:1,6',
                 'bale_capacity_unit_id' => 'nullable|digits_between:1,3',
-                'bunker_capacity_one' => 'nullable|digits_between:1,5',
-                'bunker_capacity_unit_one_id' => 'nullable|digits_between:1,3',
-                'bunker_capacity_unit_one_gal_id' => 'nullable|digits_between:1,3',
+                'bunker_capacity' => 'nullable|digits_between:1,5',
+                'bunker_capacity_unit_id' => 'nullable|digits_between:1,3',
+                'bunker_capacity_unit_gal_id' => 'nullable|digits_between:1,3',
                 'bunker_capacity_two' => 'nullable|digits_between:1,5',
-                'bunker_capacity_unit_two_id' => 'nullable|digits_between:1,3',
-                'bunker_capacity_unit_two_gal_id' => 'nullable|digits_between:1,3',
+                'bunker_capacity_two_unit_id' => 'nullable|digits_between:1,3',
+                'bunker_capacity_two_unit_gal_id' => 'nullable|digits_between:1,3',
                 'bunker_capacity_three' => 'nullable|digits_between:1,5',
-                'bunker_capacity_unit_three_id' => 'nullable|digits_between:1,3',
-                'bunker_capacity_unit_three_gal_id' => 'nullable|digits_between:1,3',
+                'bunker_capacity_three_unit_id' => 'nullable|digits_between:1,3',
+                'bunker_capacity_three_unit_gal_id' => 'nullable|digits_between:1,3',
                 'speed_ballast' => 'nullable|digits_between:1,2',
                 'speed_ballast_unit_id' => 'nullable|digits_between:1,3',
                 'speed_laden' => 'nullable|digits_between:1,2',
@@ -301,15 +301,15 @@ class SalesPurchaseController extends Controller
                 'grain_capacity_unit_id' => $request->get('grain_capacity_unit_id'),
                 'bale_capacity' => $request->get('bale_capacity'),
                 'bale_capacity_unit_id' => $request->get('bale_capacity_unit_id'),
-                'bunker_capacity_one' => $request->get('bunker_capacity_one'),
-                'bunker_capacity_unit_one_id' => $request->get('bunker_capacity_unit_one_id'),
-                'bunker_capacity_unit_one_gal_id' => $request->get('bunker_capacity_unit_one_gal_id'),
+                'bunker_capacity' => $request->get('bunker_capacity'),
+                'bunker_capacity_unit_id' => $request->get('bunker_capacity_unit_id'),
+                'bunker_capacity_unit_gal_id' => $request->get('bunker_capacity_unit_gal_id'),
                 'bunker_capacity_two' => $request->get('bunker_capacity_two'),
-                'bunker_capacity_unit_two_id' => $request->get('bunker_capacity_unit_two_id'),
-                'bunker_capacity_unit_two_gal_id' => $request->get('bunker_capacity_unit_two_gal_id'),
+                'bunker_capacity_two_unit_id' => $request->get('bunker_capacity_two_unit_id'),
+                'bunker_capacity_two_unit_gal_id' => $request->get('bunker_capacity_two_unit_gal_id'),
                 'bunker_capacity_three' => $request->get('bunker_capacity_three'),
-                'bunker_capacity_unit_three_id' => $request->get('bunker_capacity_unit_three_id'),
-                'bunker_capacity_unit_three_gal_id' => $request->get('bunker_capacity_unit_three_gal_id'),
+                'bunker_capacity_three_unit_id' => $request->get('bunker_capacity_three_unit_id'),
+                'bunker_capacity_three_unit_gal_id' => $request->get('bunker_capacity_three_unit_gal_id'),
                 'speed_ballast' => $request->get('speed_ballast'),
                 'speed_ballast_unit_id' => $request->get('speed_ballast_unit_id'),
                 'speed_laden' => $request->get('speed_laden'),
@@ -438,15 +438,15 @@ class SalesPurchaseController extends Controller
                 'grain_capacity_unit_id' => 'nullable|digits_between:1,3',
                 'bale_capacity' => 'nullable|digits_between:1,6',
                 'bale_capacity_unit_id' => 'nullable|digits_between:1,3',
-                'bunker_capacity_one' => 'nullable|digits_between:1,5',
-                'bunker_capacity_unit_one_id' => 'nullable|digits_between:1,3',
-                'bunker_capacity_unit_one_gal_id' => 'nullable|digits_between:1,3',
+                'bunker_capacity' => 'nullable|digits_between:1,5',
+                'bunker_capacity_unit_id' => 'nullable|digits_between:1,3',
+                'bunker_capacity_unit_gal_id' => 'nullable|digits_between:1,3',
                 'bunker_capacity_two' => 'nullable|digits_between:1,5',
-                'bunker_capacity_unit_two_id' => 'nullable|digits_between:1,3',
-                'bunker_capacity_unit_two_gal_id' => 'nullable|digits_between:1,3',
+                'bunker_capacity_two_unit_id' => 'nullable|digits_between:1,3',
+                'bunker_capacity_two_unit_gal_id' => 'nullable|digits_between:1,3',
                 'bunker_capacity_three' => 'nullable|digits_between:1,5',
-                'bunker_capacity_unit_three_id' => 'nullable|digits_between:1,3',
-                'bunker_capacity_unit_three_gal_id' => 'nullable|digits_between:1,3',
+                'bunker_capacity_three_unit_id' => 'nullable|digits_between:1,3',
+                'bunker_capacity_three_unit_gal_id' => 'nullable|digits_between:1,3',
                 'speed_ballast' => 'nullable|digits_between:1,2',
                 'speed_ballast_unit_id' => 'nullable|digits_between:1,3',
                 'speed_laden' => 'nullable|digits_between:1,2',
@@ -527,15 +527,15 @@ class SalesPurchaseController extends Controller
                 'grain_capacity_unit_id' => $request->get('grain_capacity_unit_id'),
                 'bale_capacity' => $request->get('bale_capacity'),
                 'bale_capacity_unit_id' => $request->get('bale_capacity_unit_id'),
-                'bunker_capacity_one' => $request->get('bunker_capacity_one'),
-                'bunker_capacity_unit_one_id' => $request->get('bunker_capacity_unit_one_id'),
-                'bunker_capacity_unit_one_gal_id' => $request->get('bunker_capacity_unit_one_gal_id'),
+                'bunker_capacity' => $request->get('bunker_capacity'),
+                'bunker_capacity_unit_id' => $request->get('bunker_capacity_unit_id'),
+                'bunker_capacity_unit_gal_id' => $request->get('bunker_capacity_unit_gal_id'),
                 'bunker_capacity_two' => $request->get('bunker_capacity_two'),
-                'bunker_capacity_unit_two_id' => $request->get('bunker_capacity_unit_two_id'),
-                'bunker_capacity_unit_two_gal_id' => $request->get('bunker_capacity_unit_two_gal_id'),
+                'bunker_capacity_two_unit_id' => $request->get('bunker_capacity_two_unit_id'),
+                'bunker_capacity_two_unit_gal_id' => $request->get('bunker_capacity_two_unit_gal_id'),
                 'bunker_capacity_three' => $request->get('bunker_capacity_three'),
-                'bunker_capacity_unit_three_id' => $request->get('bunker_capacity_unit_three_id'),
-                'bunker_capacity_unit_three_gal_id' => $request->get('bunker_capacity_unit_three_gal_id'),
+                'bunker_capacity_three_unit_id' => $request->get('bunker_capacity_three_unit_id'),
+                'bunker_capacity_three_unit_gal_id' => $request->get('bunker_capacity_three_unit_gal_id'),
                 'speed_ballast' => $request->get('speed_ballast'),
                 'speed_ballast_unit_id' => $request->get('speed_ballast_unit_id'),
                 'speed_laden' => $request->get('speed_laden'),
@@ -567,7 +567,7 @@ class SalesPurchaseController extends Controller
             if ($request->has('vessel_image') && !empty($request->get('vessel_image'))) {
                 $images = $request->input('vessel_image'); // image base64 encoded
                 if (count($images)) {
-                    $images_names = $vessel_sale->image_urls ? explode(',' , $vessel_sale->image_urls) : [];
+                    $images_names = $vessel_sale->image_urls ? explode(',', $vessel_sale->image_urls) : [];
                     $allowedExtensions = ['png', 'jpg', 'jpeg'];
                     foreach ($images as $image) {
                         $uuid = Str::uuid();
@@ -670,40 +670,39 @@ class SalesPurchaseController extends Controller
             $image_name = $request->get('image_name');
             $vessel_sale_id = $request->get('vessel_sale_id');
 
-            if (empty($image_name)|| !is_array($image_name)) {
+            if (empty($image_name) || !is_array($image_name)) {
                 return Helper::apiResponse(false, 'Please provide images to delete!');
-            }
-            else if (empty($vessel_sale_id)) {
+            } else if (empty($vessel_sale_id)) {
                 return Helper::apiResponse(false, 'Please provide Sale purchase ID');
             }
 
-            $sales = SalesPurchase::where('vessel_sale_id',$vessel_sale_id)->first();
+            $sales = SalesPurchase::where('vessel_sale_id', $vessel_sale_id)->first();
 
-            if(empty($sales)){
+            if (empty($sales)) {
                 return Helper::apiResponse(false, 'Sale purchase not found');
             }
 
             $default_path =  public_path() . '/storage/salespurchase/';
 
-            foreach($image_name as $name) {
+            foreach ($image_name as $name) {
                 $full_path = $default_path . $name;
-                if(file_exists($full_path)){
+                if (file_exists($full_path)) {
                     unlink($full_path);
                 }
             }
 
-            $sale_existing_images = $sales->image_urls ? explode(',',$sales->image_urls) : [];
+            $sale_existing_images = $sales->image_urls ? explode(',', $sales->image_urls) : [];
             $updated_images = [];
 
-            foreach($sale_existing_images as $image){
+            foreach ($sale_existing_images as $image) {
                 $image_ex_name = substr($image, strrpos($image, '/') + 1);
-                if(!in_array($image_ex_name, $image_name)){
+                if (!in_array($image_ex_name, $image_name)) {
                     $updated_images[] = url('/storage/salespurchase/' . $image_ex_name);
                 }
             }
 
             $sales->update([
-                'image_urls' => !empty($updated_images) ? implode(',', $updated_images): null
+                'image_urls' => !empty($updated_images) ? implode(',', $updated_images) : null
             ]);
 
             return Helper::apiResponse(true, 'Image deleted successfully!', [

@@ -11,9 +11,25 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::table('sales_purchases', function (Blueprint $table) {
-            //
-        });
+        if (!Schema::hasColumns('sales_purchases', [
+            'bunker_capacity_unit_gal_id',
+            'bunker_capacity_two',
+            'bunker_capacity_two_unit_id',
+            'bunker_capacity_two_unit_gal_id',
+            'bunker_capacity_three',
+            'bunker_capacity_three_unit_id',
+            'bunker_capacity_three_unit_gal_id',
+        ])) {
+            Schema::table('sales_purchases', function (Blueprint $table) {
+                $table->tinyInteger('bunker_capacity_unit_gal_id')->nullable();
+                $table->text('bunker_capacity_two')->nullable();
+                $table->tinyInteger('bunker_capacity_two_unit_id')->nullable();
+                $table->tinyInteger('bunker_capacity_two_unit_gal_id')->nullable();
+                $table->text('bunker_capacity_three')->nullable();
+                $table->tinyInteger('bunker_capacity_three_unit_id')->nullable();
+                $table->tinyInteger('bunker_capacity_three_unit_gal_id')->nullable();
+            });
+        }
     }
 
     /**
