@@ -271,4 +271,42 @@ class UserController extends Controller
             return Helper::apiResponse(false, $th->getMessage());
         }
     }
+
+    public function updateCredentials(Request $request)
+    {
+        try {
+            $rules = [
+                'old_password' => ['required', 'max:255'],
+                'password' => ['required', 'confirmed', Password::defaults()]
+            ];
+
+            $validator = Validator::make($request->all(), $rules);
+
+            if ($validator->fails()) return Helper::apiResponse(false, $validator->getMessageBag()->first());
+
+            $oldPass = $request->get('old_password');
+            $newPassword = $request->get('password');
+            if (!Hash::check($oldPass, $request->user()->password)) {
+                return Helper::apiResponse(false,  "Current password do not match our records.");
+            } else if (Hash::check($newPassword, $request->user()->password)) {
+                return Helper::apiResponse(false,  "The new password cannot be the same as the old password.");
+            }
+
+            $request->user()->update([
+                'password' => Hash::make($newPassword)
+            ]);
+
+            $currentSessionId = $request->session()->getId();
+            DB::table('sessions')
+                ->where('user_id', $request->user()->id)
+                ->where('id', '!=', $currentSessionId)
+                ->delete();
+
+
+
+            return Helper::apiResponse(true, 'Password Updated Successfully!', [], 200);
+        } catch (Throwable $th) {
+            return Helper::apiResponse(false, $th->getMessage());
+        }
+    }
 }
