@@ -3,11 +3,13 @@
 namespace App\Http\Requests\Auth;
 
 use App\Helpers\Helper;
+use App\Models\UserDevices;
 use Carbon\Carbon;
 use Illuminate\Auth\Events\Lockout;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -35,6 +37,7 @@ class LoginRequest extends FormRequest
         return [
             'email' => ['required', 'string', 'email'],
             'password' => ['required', 'string'],
+            'device_type' => ['required', 'string', 'in:WEB,APP,POSTMAN'],
         ];
     }
 
@@ -61,7 +64,7 @@ class LoginRequest extends FormRequest
             }
 
             $error_login = null;
-            
+
             if (request()->user()->is_active == 0) {
                 $error_login = 'Your account is disabled. Please contact ship search administrator.';
             }
@@ -76,6 +79,16 @@ class LoginRequest extends FormRequest
                 throw ValidationException::withMessages([
                     'email' => $error_login,
                 ]);
+            }
+
+            // device management
+            $device_type = request()->get('device_type');
+            $userDevices = UserDevices::where([['user_id', request()->user()->id], ['device_type', $device_type]])->first();
+            if (!empty($userDevices)) {
+                DB::table('sessions')
+                    ->where('id', $userDevices->device_session_id)
+                    ->delete();
+                $userDevices->delete();
             }
 
             RateLimiter::clear($this->throttleKey());
