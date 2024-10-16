@@ -599,7 +599,9 @@ class SalesPurchaseController extends Controller
             } catch (Throwable $th) {
             }
 
-            return Helper::apiResponse(true, 'Sales & purchase updated successfully!', [], 200);
+            return Helper::apiResponse(true, 'Sales & purchase updated successfully!', [
+                'vessel_sale_id' => $request->get('vessel_sale_id')
+            ], 200);
         } catch (Throwable $th) {
             return Helper::apiResponse(false, $th->getMessage());
         }
