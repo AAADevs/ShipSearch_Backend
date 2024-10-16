@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\LoginRequest;
 use App\Http\Resources\UserResource;
 use App\Models\UserConnections;
+use App\Models\UserDevices;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Auth;
@@ -26,11 +27,14 @@ class AuthenticatedSessionController extends Controller
                 'is_online' => 1,
                 // 'x_token' => session()->getId(),
             ]);
+            $currentSessionId = $request->session()->getId();
 
-            // UserConnections::create([
-            //     'user_id' => $request->user()->id,
-            //     'x_token' => session()->getId(),
-            // ]);
+            UserDevices::create([
+                'user_id' => $request->user()->id,
+                'device_ip' => request()->ip(),
+                'device_type' => request()->get('device_type'),
+                'device_session_id' => $currentSessionId,
+            ]);
 
             $userResource = new UserResource(auth()->user());
             return Helper::apiResponse(true, 'Logged in', $userResource, 200);
