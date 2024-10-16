@@ -560,7 +560,7 @@ class VesselCharterController extends Controller
             if ($request->has('charter_images') && !empty($request->get('charter_images'))) {
                 $images = $request->input('charter_images'); // image base64 encoded
                 if (count($images)) {
-                    $images_names = $vessel_charter->image_urls ? explode(',' , $vessel_charter->image_urls) : [];
+                    $images_names = $vessel_charter->image_urls ? explode(',', $vessel_charter->image_urls) : [];
                     $allowedExtensions = ['png', 'jpg', 'jpeg'];
                     foreach ($images as $image) {
                         $uuidImage = Str::uuid();
@@ -592,7 +592,9 @@ class VesselCharterController extends Controller
             } catch (Throwable $th) {
             }
 
-            return Helper::apiResponse(true, 'Vessel updated successfully!', [], 200);
+            return Helper::apiResponse(true, 'Vessel updated successfully!', [
+                'vessel_id' => $request->get('vessel_id')
+            ], 200);
         } catch (Throwable $th) {
             return Helper::apiResponse(false, $th->getMessage());
         }
@@ -665,38 +667,37 @@ class VesselCharterController extends Controller
 
             if (empty($image_name) || !is_array($image_name)) {
                 return Helper::apiResponse(false, 'Please provide images to delete!');
-            }
-            else if (empty($vessel_id)) {
+            } else if (empty($vessel_id)) {
                 return Helper::apiResponse(false, 'Please provide Vessel ID');
             }
 
-            $vessel = VesselCharter::where('vessel_id',$vessel_id)->first();
+            $vessel = VesselCharter::where('vessel_id', $vessel_id)->first();
 
-            if(empty($vessel)){
+            if (empty($vessel)) {
                 return Helper::apiResponse(false, 'Vessel not found');
             }
 
             $default_path =  public_path() . '/storage/vesselcharter/';
 
-            foreach($image_name as $name) {
+            foreach ($image_name as $name) {
                 $full_path = $default_path . $name;
-                if(file_exists($full_path)){
+                if (file_exists($full_path)) {
                     unlink($full_path);
                 }
             }
 
-            $vessel_existing_images = $vessel->image_urls ? explode(',',$vessel->image_urls) : [];
+            $vessel_existing_images = $vessel->image_urls ? explode(',', $vessel->image_urls) : [];
             $updated_images = [];
 
-            foreach($vessel_existing_images as $image){
+            foreach ($vessel_existing_images as $image) {
                 $image_ex_name = substr($image, strrpos($image, '/') + 1);
-                if(!in_array($image_ex_name, $image_name)){
+                if (!in_array($image_ex_name, $image_name)) {
                     $updated_images[] = url('/storage/vesselcharter/' . $image_ex_name);
                 }
             }
 
             $vessel->update([
-                'image_urls' => !empty($updated_images) ? implode(',', $updated_images): null
+                'image_urls' => !empty($updated_images) ? implode(',', $updated_images) : null
             ]);
 
             return Helper::apiResponse(true, 'Image deleted successfully!', [
