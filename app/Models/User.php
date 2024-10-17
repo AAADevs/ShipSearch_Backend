@@ -59,6 +59,10 @@ class User extends Authenticatable implements MustVerifyEmail
         'dial_code',
         'phone_format',
         'phone_country_name',
+        'is_reset_password_required',
+        'rate_limited',
+        'retry_login_count',
+        'last_retry_login_date_time'
     ];
 
     /**

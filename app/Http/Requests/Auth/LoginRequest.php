@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Auth;
 
 use App\Helpers\Helper;
+use App\Models\User;
 use App\Models\UserDevices;
 use Carbon\Carbon;
 use Illuminate\Auth\Events\Lockout;
@@ -49,10 +50,54 @@ class LoginRequest extends FormRequest
     public function authenticate(): void
     {
         try {
-            $this->ensureIsNotRateLimited();
+            // $this->ensureIsNotRateLimited();
+
+            $ua_user = User::where('email', request()->get('email'))->first();
+
+            // RATE LIMITING
+            if (empty($ua_user)) {
+                throw ValidationException::withMessages([
+                    'email' => 'Your email or password is invalid.',
+                ]);
+            }
+
+            $is_reset_password_required = $ua_user->is_reset_password_required;
+            $rate_limited = $ua_user->rate_limited;
+            $retry_login_count = $ua_user->retry_login_count;
+            $last_retry_login_date_time = $ua_user->last_retry_login_date_time;
+
+            if ($is_reset_password_required == 1) {
+                throw ValidationException::withMessages([
+                    'email' => 'reset_password_required',
+                ]);
+            } else if ($rate_limited != 0 && $last_retry_login_date_time) {
+                $dt = Carbon::parse($last_retry_login_date_time)->addSeconds($rate_limited);
+                if (!$dt->isPast()) {
+                    throw ValidationException::withMessages([
+                        'email' => 'Too many attempts. Please retry after ' . $dt->diff(Carbon::now())->format('%s') . 's',
+                    ]);
+                }
+            }
 
             if (!Auth::attempt($this->only('email', 'password'), $this->boolean('remember'))) {
                 RateLimiter::hit($this->throttleKey());
+
+                $latestCount = !empty($ua_user->retry_login_count) ? $retry_login_count + 1 : 1;
+                $failedDataUpdate = [
+                    'retry_login_count' => $latestCount,
+                    'rate_limited' => 0,
+                    'last_retry_login_date_time' => now()
+                ];
+
+                if ($latestCount == 3) {
+                    $failedDataUpdate['rate_limited'] = 30;
+                } else if ($latestCount >= 5) {
+                    $failedDataUpdate['is_reset_password_required'] = 1;
+                    $failedDataUpdate['retry_login_count'] = 0;
+                    $failedDataUpdate['rate_limited'] = 0;
+                }
+
+                $ua_user->update($failedDataUpdate);
 
                 throw ValidationException::withMessages([
                     'email' => __('auth.failed'),

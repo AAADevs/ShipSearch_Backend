@@ -28,13 +28,13 @@ class NewPasswordController extends Controller
         if ($request->get('type') == 'OTP') {
             $request->validate([
                 'email' => ['required', 'email'],
-                'otp' => ['required', 'max:6' , 'min:6'],
+                'otp' => ['required', 'max:6', 'min:6'],
                 'password' => ['required', 'confirmed', Rules\Password::defaults()],
             ]);
 
-            $user = User::where('email' , $request->get('email'))->first();
+            $user = User::where('email', $request->get('email'))->first();
 
-            if(empty($user)) {
+            if (empty($user)) {
                 return Helper::apiResponse(false, 'User not found', ['status' => ''], 422);
             }
 
@@ -45,8 +45,9 @@ class NewPasswordController extends Controller
             $user->forceFill([
                 'password' => Hash::make($request->password),
                 'remember_token' => Str::random(60),
+                'is_reset_password_required' => 0
             ])->save();
-            DB::table('sessions')->where('user_id' , $user->id)->delete();
+            DB::table('sessions')->where('user_id', $user->id)->delete();
 
             event(new PasswordReset($user));
             return Helper::apiResponse(true, 'Password reset successfull!', ['status' => ''], 200);
@@ -66,8 +67,9 @@ class NewPasswordController extends Controller
                     $user->forceFill([
                         'password' => Hash::make($request->password),
                         'remember_token' => Str::random(60),
+                        'is_reset_password_required' => 0
                     ])->save();
-                    DB::table('sessions')->where('user_id' , $user->id)->delete();
+                    DB::table('sessions')->where('user_id', $user->id)->delete();
                     event(new PasswordReset($user));
                 }
             );
