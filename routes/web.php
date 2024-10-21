@@ -24,6 +24,7 @@ use App\Http\Middleware\PermissionMiddleware;
 use App\Http\Middleware\StripeMiddleware;
 use App\Http\Middleware\UserActivityMiddleware;
 use App\Http\Resources\UserResource;
+use App\Models\Company;
 use App\Models\Role;
 use App\Models\User;
 use Carbon\Carbon;
@@ -32,6 +33,7 @@ use Illuminate\Support\Facades\Route;
 use Illuminate\Http\Request;
 
 Route::get('/', function () {
+    dd(Company::with('ratings')->get()->toArray());
     // return ['Laravel' => app()->version()];
     return Helper::apiResponse(true, 'Up & running... :)', null, 200);
 });
@@ -94,6 +96,9 @@ Route::group(['prefix' => 'v1', 'middleware' => [PermissionMiddleware::class]], 
             Route::post('approve-new-request', [CompanyController::class, 'approve_join_request'])->name('name.PERMISSION.approve_join_request');
             Route::post('reject-new-request', [CompanyController::class, 'reject_join_request'])->name('name.PERMISSION.reject_join_request');
             Route::post('cancel-new-request', [CompanyController::class, 'cancel_join_request'])->name('name.PERMISSION.cancel_join_request');
+            Route::post('give-ratings', [CompanyController::class, 'create_company_ratings'])->name('name.PERMISSION.create_company_ratings');
+            Route::post('update-ratings', [CompanyController::class, 'update_company_ratings'])->name('name.PERMISSION.update_company_ratings');
+            Route::post('delete-ratings', [CompanyController::class, 'delete_company_ratings'])->name('name.PERMISSION.delete_company_ratings');
         });
         // Vessel & Charter
         Route::group(['prefix' => 'vesselcharter'], function () {

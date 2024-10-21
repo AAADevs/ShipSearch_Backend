@@ -49,4 +49,9 @@ class Company extends Model
     {
         return $this->belongsToMany(BusinessType::class, CompanyHasBusiness::class, 'company_id', 'business_type_id');
     }
+
+    public function ratings()
+    {
+        return $this->hasMany(CompanyRating::class, 'company_id', 'id');
+    }
 }

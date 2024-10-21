@@ -23,7 +23,10 @@ class PermissionMiddleware
                 'name.PERMISSION.view_profile',
                 'name.PERMISSION.verify_otp',
                 'name.PERMISSION.update_profile_image',
-                'name.PERMISSION.update_password'
+                'name.PERMISSION.update_password',
+                'create_company_ratings',
+                'update_company_ratings',
+                'delete_company_ratings',
             ];
 
             $user = auth()->check() ? auth()->user() : null;

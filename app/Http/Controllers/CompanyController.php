@@ -12,6 +12,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Resources\UserResource;
 use App\Models\AdminCompanyRequest;
 use App\Models\CompanyHasBusiness;
+use App\Models\CompanyRating;
 use App\Models\User;
 use App\Models\UserCompanyRequest;
 use Carbon\Carbon;
@@ -730,6 +731,112 @@ class CompanyController extends Controller
             return Helper::apiResponse(true, 'Request fetched!', [
                 'requests' => $requests
             ]);
+        } catch (Throwable $th) {
+            return Helper::apiResponse(false, $th->getMessage());
+        }
+    }
+
+    public function create_company_ratings(Request $request)
+    {
+        try {
+            $rules = [
+                'company_id' => 'required|max:255',
+                'rating' => 'required|max:255'
+            ];
+
+            $validator = Validator::make($request->all(), $rules);
+
+            if ($validator->fails()) return Helper::apiResponse(false, $validator->getMessageBag()->first());
+
+            $user = auth()->user();
+            $company_id = $request->get('company_id');
+            $rating = $request->get('rating');
+            $company = Company::where('id', $company_id)->first();
+
+            if (empty($company)) return Helper::apiResponse(false, 'Sorry! We are unable to detect company.');
+
+            $rated = CompanyRating::updateOrCreate(
+                [
+                    'user_id' => $user->id,
+                    'company_id' => $company->id
+                ],
+                [
+                    'user_id' => $user->id,
+                    'company_id' => $company->id,
+                    'rate' => $rating
+
+                ]
+            );
+
+
+            return Helper::apiResponse(true, 'Rating created successfully!', [
+                'rated' => $rated->load('ratings')
+            ], 200);
+        } catch (Throwable $th) {
+            return Helper::apiResponse(false, $th->getMessage());
+        }
+    }
+
+    public function update_company_ratings(Request $request)
+    {
+        try {
+            $rules = [
+                'company_id' => 'required|max:255',
+                'rating' => 'required|max:255'
+            ];
+
+            $validator = Validator::make($request->all(), $rules);
+
+            if ($validator->fails()) return Helper::apiResponse(false, $validator->getMessageBag()->first());
+
+            $user = auth()->user();
+            $company_id = $request->get('company_id');
+            $rating = $request->get('rating');
+            $company = Company::where('id', $company_id)->first();
+
+            if (empty($company)) return Helper::apiResponse(false, 'Sorry! We are unable to detect company.');
+
+            $rated = CompanyRating::updateOrCreate(
+                [
+                    'user_id' => $user->id,
+                    'company_id' => $company->id
+                ],
+                [
+                    'user_id' => $user->id,
+                    'company_id' => $company->id,
+                    'rate' => $rating
+
+                ]
+            );
+
+            return Helper::apiResponse(true, 'Rating updated successfully!', [
+                'rated' => $rated->load('ratings')
+            ], 200);
+        } catch (Throwable $th) {
+            return Helper::apiResponse(false, $th->getMessage());
+        }
+    }
+
+    public function delete_company_ratings(Request $request)
+    {
+        try {
+            $rules = [
+                'company_id' => 'required|max:255'
+            ];
+
+            $validator = Validator::make($request->all(), $rules);
+
+            if ($validator->fails()) return Helper::apiResponse(false, $validator->getMessageBag()->first());
+
+            $user = auth()->user();
+            $company_id = $request->get('company_id');
+            $company = Company::where('id', $company_id)->first();
+
+            if (empty($company)) return Helper::apiResponse(false, 'Sorry! We are unable to detect company.');
+
+            CompanyRating::where([['user_id', $user->id], ['company_id', $company->id]])->delete();
+
+            return Helper::apiResponse(true, 'Rating deleted successfully!', [], 200);
         } catch (Throwable $th) {
             return Helper::apiResponse(false, $th->getMessage());
         }
