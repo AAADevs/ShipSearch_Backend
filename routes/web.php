@@ -33,7 +33,6 @@ use Illuminate\Support\Facades\Route;
 use Illuminate\Http\Request;
 
 Route::get('/', function () {
-    dd(Company::with('ratings')->get()->toArray());
     // return ['Laravel' => app()->version()];
     return Helper::apiResponse(true, 'Up & running... :)', null, 200);
 });
