@@ -106,6 +106,8 @@ class User extends Authenticatable implements MustVerifyEmail
         // $this->notify(new CustomVerifyEmailNotification($this->name));  //pass the currently logged in user to the notification class
         $frontendURL = 'https://staging.shipsearch.com';
         $domains = [
+            'http://192.168.100.41:3000',
+            'http://10.94.0.37:3000',
             'http://localhost:3000',
             'http://localhost:8000',
             'http://www.next.shipsearch.com',

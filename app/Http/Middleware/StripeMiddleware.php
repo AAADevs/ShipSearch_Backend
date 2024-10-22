@@ -16,11 +16,12 @@ class StripeMiddleware
      */
     public function handle(Request $request, Closure $next): Response
     {
-        if(auth()->check()) {
+        if (auth()->check()) {
             if (!empty(request()->user()->subscription('default'))) {
                 try {
                     request()->user()->subscription('default')->syncStripeStatus();
-                } catch (Throwable $th) {}
+                } catch (Throwable $th) {
+                }
             }
         }
         return $next($request);
