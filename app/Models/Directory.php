@@ -38,7 +38,8 @@ class Directory extends Model
             ->selectRaw($directory_user['user'])
             ->with([
                 $directory_user['company'],
-                $directory_user['company.business']
+                $directory_user['company.business'],
+                'company.ratings'
             ])
             ->whereHas('company', function ($q) {
                 $q->where(

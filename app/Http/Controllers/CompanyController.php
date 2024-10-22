@@ -769,9 +769,7 @@ class CompanyController extends Controller
             );
 
 
-            return Helper::apiResponse(true, 'Rating created successfully!', [
-                'rated' => $rated->load('ratings')
-            ], 200);
+            return Helper::apiResponse(true, 'Rating created successfully!', [], 200);
         } catch (Throwable $th) {
             return Helper::apiResponse(false, $th->getMessage());
         }
@@ -809,9 +807,7 @@ class CompanyController extends Controller
                 ]
             );
 
-            return Helper::apiResponse(true, 'Rating updated successfully!', [
-                'rated' => $rated->load('ratings')
-            ], 200);
+            return Helper::apiResponse(true, 'Rating updated successfully!', [], 200);
         } catch (Throwable $th) {
             return Helper::apiResponse(false, $th->getMessage());
         }
