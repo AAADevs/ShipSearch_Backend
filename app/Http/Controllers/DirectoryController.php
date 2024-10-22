@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Helpers\Helper;
 use App\Models\Directory;
 use App\Http\Controllers\Controller;
+use App\Models\Company;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Throwable;
@@ -100,33 +101,47 @@ class DirectoryController extends Controller
     {
         try {
             // DB::enableQueryLog();
-            $q = Directory::has('user')->with(['user'])->select();
+            $q = Company::with(['verification', 'business', 'ratings', 'country'])->selectRaw('
+                id,
+                company_name,
+                company_email,
+                company_website,
+                company_contacts,
+                company_address,
+                company_additional_contact_number,
+                fax_number,
+                city,
+                state_province,
+                country_id,
+                zip_postal_code,
+                verification_status,
+                business_type_ids,
+                description
+            ');
 
             $search = strip_tags(request()->get('q'));
             if (!empty($search)) {
-                $q->whereHas('user', function ($q) use ($search) {
+                $q->whereRaw('(
+                    companies.company_name LIKE "%' . $search . '%"
+                    OR companies.company_email LIKE "%' . $search . '%"
+                    OR companies.company_website LIKE "%' . $search . '%"
+                    OR companies.company_address LIKE "%' . $search . '%"
+                    OR companies.company_contacts LIKE "%' . $search . '%"
+                    OR companies.fax_number LIKE "%' . $search . '%"
+                    OR companies.state_province LIKE "%' . $search . '%"
+                    OR companies.zip_postal_code LIKE "%' . $search . '%"
+                )')->OrWhereHas('verification', function ($q) use ($search) {
                     $q->whereRaw('(
-                        users.name LIKE "%' . $search . '%"
-                        OR users.last_name LIKE "%' . $search . '%"
-                        OR CONCAT_WS(" " , users.name , users.last_name) LIKE "%' . $search . '%"
-                        OR users.email LIKE "%' . $search . '%"
-                        OR users.job_title LIKE "%' . $search . '%"
-                    )')->OrWhereHas('company.business', function ($q) use ($search) {
-                        $q->whereRaw('(
-                            business_types.name LIKE "%' . $search . '%"
-                        )');
-                    })->OrWhereHas('company', function ($q) use ($search) {
-                        $q->whereRaw('(
-                            companies.company_name LIKE "%' . $search . '%"
-                            OR companies.company_email LIKE "%' . $search . '%"
-                            OR companies.company_website LIKE "%' . $search . '%"
-                            OR companies.company_address LIKE "%' . $search . '%"
-                            OR companies.company_contacts LIKE "%' . $search . '%"
-                            OR companies.fax_number LIKE "%' . $search . '%"
-                            OR companies.state_province LIKE "%' . $search . '%"
-                            OR companies.zip_postal_code LIKE "%' . $search . '%"
-                        )');
-                    });
+                        company_verification_statuses.name LIKE "%' . $search . '%"
+                    )');
+                })->OrWhereHas('business', function ($q) use ($search) {
+                    $q->whereRaw('(
+                        business_types.name LIKE "%' . $search . '%"
+                    )');
+                })->OrWhereHas('country', function ($q) use ($search) {
+                    $q->whereRaw('(
+                        countries.name LIKE "%' . $search . '%"
+                    )');
                 });
             }
 
@@ -134,12 +149,10 @@ class DirectoryController extends Controller
             $country_ids = (request()->has('countries') && !empty(request()->get('countries'))) ? explode(',', request()->get('countries')) : [];
             $business_type_ids = (request()->has('business_types') && !empty(request()->get('business_types'))) ? explode(',', request()->get('business_types')) : [];
             if (count($country_ids)) {
-                $q->whereHas('user.company', function ($q) use ($country_ids) {
-                    $q->whereIn('companies.country_id', $country_ids);
-                });
+                $q->whereIn('country_id', $country_ids);
             }
             if (count($business_type_ids)) {
-                $q->whereHas('user.company.business', function ($q) use ($business_type_ids) {
+                $q->whereHas('business', function ($q) use ($business_type_ids) {
                     $q->whereIn('business_types.id', $business_type_ids);
                 });
             }
