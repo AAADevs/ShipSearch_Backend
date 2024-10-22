@@ -86,7 +86,7 @@ Route::group(['prefix' => 'v1', 'middleware' => [PermissionMiddleware::class]], 
         });
         Route::group(['prefix' => 'company'], function () {
             Route::get('/', [CompanyController::class, 'index'])->name('name.PERMISSION.view_company');
-            Route::post('search', [CompanyController::class, 'search'])->name('name.PERMISSION.search_company');
+            Route::match(['GET', 'POST'], 'search', [CompanyController::class, 'search'])->name('name.PERMISSION.search_company');
             // Route::post('verify', [CompanyController::class, 'request_verification'])->name('name.PERMISSION.request_company_verification');
             Route::post('store', [CompanyController::class, 'store'])->name('name.PERMISSION.create_company');
             Route::post('attach', [CompanyController::class, 'attach'])->name('name.PERMISSION.attach_company');
