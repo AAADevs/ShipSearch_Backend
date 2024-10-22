@@ -192,7 +192,7 @@ Route::group(['prefix' => 'v1', 'middleware' => [PermissionMiddleware::class]], 
     });
     // Directory
     Route::group(['prefix' => 'directory'], function () {
-        Route::post('/', [DirectoryController::class, 'index'])->name('name.PERMISSION.search_directory');
+        Route::match(['GET', 'POST'], '/', [DirectoryController::class, 'index'])->name('name.PERMISSION.search_directory');
     });
     // Updates
     Route::group(['prefix' => 'updates'], function () {
