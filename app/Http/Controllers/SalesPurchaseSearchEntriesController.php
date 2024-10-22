@@ -486,11 +486,11 @@ class SalesPurchaseSearchEntriesController extends Controller
             }
 
 
-            $sales_purchase_search_result_exact = SalesPurchase::select($this->QUERY_COLUMNS)->whereRaw($exact_search_query)->get();
+            $sales_purchase_search_result_exact = SalesPurchase::with(['company'])->select($this->QUERY_COLUMNS)->whereRaw($exact_search_query)->get();
 
             $exact_match_sales_purchase_ids = $sales_purchase_search_result_exact->pluck('id')->toArray();
 
-            $sales_purchase_search_results_similar = SalesPurchase::select($this->QUERY_COLUMNS)->whereRaw('(' . $similar_search_query . ')');
+            $sales_purchase_search_results_similar = SalesPurchase::with(['company'])->select($this->QUERY_COLUMNS)->whereRaw('(' . $similar_search_query . ')');
 
             if (!empty($exact_match_sales_purchase_ids)) {
                 $sales_purchase_search_results_similar->whereNotIn('id', $exact_match_sales_purchase_ids);

@@ -502,11 +502,11 @@ class CargoSearchEntriesController extends Controller
                 $similar_search_query .= ' OR ' . '( laycan_date_to = "' . $cargo_search_entry->laycan_date_to . '" )';
             }
 
-            $cargo_search_results_exact = Cargo::select($this->QUERY_COLUMNS)->whereRaw($exact_search_query)->orderBy('cargo_id', 'ASC')->get();
+            $cargo_search_results_exact = Cargo::with(['company'])->select($this->QUERY_COLUMNS)->whereRaw($exact_search_query)->orderBy('cargo_id', 'ASC')->get();
 
             $exact_match_cargo_ids = $cargo_search_results_exact->pluck('id')->toArray();
 
-            $cargo_search_results_similar = Cargo::select($this->QUERY_COLUMNS)->whereRaw('(' . $similar_search_query . ')');
+            $cargo_search_results_similar = Cargo::with(['company'])->select($this->QUERY_COLUMNS)->whereRaw('(' . $similar_search_query . ')');
 
             if (!empty($exact_match_cargo_ids)) {
                 $cargo_search_results_similar->whereNotIn('id', $exact_match_cargo_ids);

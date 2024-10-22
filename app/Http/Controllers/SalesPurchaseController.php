@@ -158,6 +158,10 @@ class SalesPurchaseController extends Controller
         try {
             $user = auth()->user();
 
+            if (empty($user->company_id)) {
+                return Helper::apiResponse(false, 'You must have a company to do this.');
+            }
+
             $rules = [
                 // 'vessel_sale_id' => 'required',
                 'region_id' => 'required|max:255',
@@ -337,6 +341,7 @@ class SalesPurchaseController extends Controller
                 'dwt_unit_id' => $request->get('dwt_unit_id'),
                 'cargo_capacity_unit_id' => $request->get('cargo_capacity_unit_id'),
                 'light_weight_unit_id' => $request->get('light_weight_unit_id'),
+                'company_id' => $user->company_id
             ];
 
             if ($request->has('vessel_image') && !empty($request->get('vessel_image'))) {
@@ -649,7 +654,7 @@ class SalesPurchaseController extends Controller
         try {
             $limit = 5;
             $requestedLimit = $request->get('limit');
-            $updates = SalesPurchase::select($this->QUERY_COLUMNS)->orderBy('created_at', 'desc');
+            $updates = SalesPurchase::with(['company'])->select($this->QUERY_COLUMNS)->orderBy('created_at', 'desc');
             if (intval($requestedLimit) != 0) {
                 if ($requestedLimit != -1) {
                     $updates->limit($requestedLimit);

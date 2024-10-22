@@ -5,6 +5,7 @@ namespace App\Models\v1;
 use App\Http\Resources\UserFilteredResource;
 use App\Http\Resources\UserResource;
 use App\Models\CargoType;
+use App\Models\Company;
 use App\Models\Country;
 use App\Models\Port;
 use App\Models\Region;
@@ -18,11 +19,11 @@ class Cargo extends Model
     use HasFactory, HasUuids;
     protected $appends = [
         'cargo_types',
-        'loading_regions' , 
+        'loading_regions',
         'discharge_regions',
-        'loading_countries' , 
+        'loading_countries',
         'discharge_countries',
-        'loading_ports' , 
+        'loading_ports',
         'discharge_ports',
         'posted_by',
     ];
@@ -63,78 +64,92 @@ class Cargo extends Model
         'discharge_equipment_notes',
         'notes',
         'posted_by_id',
+        'company_id',
     ];
 
     public function getCargoTypesAttribute()
     {
-        if(!empty($this->cargo_type_id))
-        {
-            return CargoType::whereIn('id' , explode(',' , $this->cargo_type_id))->get();
+        if (!empty($this->cargo_type_id)) {
+            return CargoType::whereIn('id', explode(',', $this->cargo_type_id))->get();
         }
         return [];
     }
 
     public function getLoadingRegionsAttribute()
     {
-        if(!empty($this->loading_region_ids))
-        {
-            return Region::whereIn('id' , explode(',' , $this->loading_region_ids))->get();
+        if (!empty($this->loading_region_ids)) {
+            return Region::whereIn('id', explode(',', $this->loading_region_ids))->get();
         }
         return [];
     }
 
     public function getDischargeRegionsAttribute()
     {
-        if(!empty($this->discharge_region_ids))
-        {
-            return Region::whereIn('id' , explode(',' , $this->discharge_region_ids))->get();
+        if (!empty($this->discharge_region_ids)) {
+            return Region::whereIn('id', explode(',', $this->discharge_region_ids))->get();
         }
         return [];
     }
 
     public function getLoadingCountriesAttribute()
     {
-        if(!empty($this->loading_country_ids))
-        {
-            return Country::whereIn('id' , explode(',' , $this->loading_country_ids))->get();
+        if (!empty($this->loading_country_ids)) {
+            return Country::whereIn('id', explode(',', $this->loading_country_ids))->get();
         }
         return [];
     }
 
     public function getDischargeCountriesAttribute()
     {
-        if(!empty($this->discharge_country_ids))
-        {
-            return Country::whereIn('id' , explode(',' , $this->discharge_country_ids))->get();
+        if (!empty($this->discharge_country_ids)) {
+            return Country::whereIn('id', explode(',', $this->discharge_country_ids))->get();
         }
         return [];
     }
 
     public function getLoadingPortsAttribute()
     {
-        if(!empty($this->loading_port_ids))
-        {
-            return Port::whereIn('id' , explode(',' , $this->loading_port_ids))->get();
+        if (!empty($this->loading_port_ids)) {
+            return Port::whereIn('id', explode(',', $this->loading_port_ids))->get();
         }
         return [];
     }
 
     public function getDischargePortsAttribute()
     {
-        if(!empty($this->discharge_port_ids))
-        {
-            return Port::whereIn('id' , explode(',' , $this->discharge_port_ids))->get();
+        if (!empty($this->discharge_port_ids)) {
+            return Port::whereIn('id', explode(',', $this->discharge_port_ids))->get();
         }
         return [];
     }
 
     public function getPostedByAttribute()
     {
-        if(!empty($this->posted_by_id))
-        {
-            $posted_by_user = User::where('id' , $this->posted_by_id)->first();
+        if (!empty($this->posted_by_id)) {
+            $posted_by_user = User::where('id', $this->posted_by_id)->first();
             return  !empty($posted_by_user) ? new UserFilteredResource($posted_by_user) : [];
         }
         return [];
+    }
+
+    public function company()
+    {
+        return $this->belongsTo(Company::class, 'company_id', 'id')->selectRaw('
+            id,
+            company_name,
+            company_email,
+            company_website,
+            company_contacts,
+            company_address,
+            company_additional_contact_number,
+            fax_number,
+            city,
+            state_province,
+            country_id,
+            zip_postal_code,
+            verification_status,
+            business_type_ids,
+            description
+        ');
     }
 }

@@ -127,6 +127,10 @@ class CargoController extends Controller
         try {
             $user = auth()->user();
 
+            if (empty($user->company_id)) {
+                return Helper::apiResponse(false, 'You must have a company to do this.');
+            }
+
             $rules = [
                 // 'cargo_id' => 'required',
                 'cargo_type_id' => 'required|max:255',
@@ -239,7 +243,8 @@ class CargoController extends Controller
                 'loading_equipment_notes' => $request->get('loading_equipment_notes'),
                 'discharge_equipment_notes' => $request->get('discharge_equipment_notes'),
                 'notes' => $request->get('notes'),
-                'posted_by_id' => $posted_by_id
+                'posted_by_id' => $posted_by_id,
+                'company_id' => $user->company_id
             ]);
 
             // event trigger
@@ -430,7 +435,7 @@ class CargoController extends Controller
         try {
             $limit = 5;
             $requestedLimit = $request->get('limit');
-            $updates = Cargo::select($this->QUERY_COLUMNS)->orderBy('created_at', 'desc');
+            $updates = Cargo::with(['company'])->select($this->QUERY_COLUMNS)->orderBy('created_at', 'desc');
             if (intval($requestedLimit) != 0) {
                 if ($requestedLimit != -1) {
                     $updates->limit($requestedLimit);
