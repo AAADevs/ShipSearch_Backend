@@ -78,7 +78,7 @@ class CompanyController extends Controller
     {
         try {
             $term = strip_tags(request()->get('term'));
-            $q = Company::where('status', 1)->with(['business:id,name'])->select();
+            $q = Company::where('status', 1)->with(['business:id,name', 'country'])->select();
 
             if (!empty($term)) {
                 $q->whereRaw('(
@@ -103,6 +103,7 @@ class CompanyController extends Controller
                     'email' => $v->company_email,
                     'website' => $v->company_website,
                     'business' => $v->business,
+                    'country' => $v->country,
                 ];
             }
 
