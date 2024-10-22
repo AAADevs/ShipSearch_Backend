@@ -173,17 +173,17 @@ class User extends Authenticatable implements MustVerifyEmail
 
     public function cargos()
     {
-        return $this->hasMany(Cargo::class, 'posted_by_id', 'id');
+        return $this->hasMany(Cargo::class, 'posted_by_id', 'id')->with(['company']);
     }
 
     public function vesselcharters()
     {
-        return $this->hasMany(VesselCharter::class, 'posted_by_id', 'id');
+        return $this->hasMany(VesselCharter::class, 'posted_by_id', 'id')->with(['company']);
     }
 
     public function salespurchases()
     {
-        return $this->hasMany(SalesPurchase::class, 'posted_by_id', 'id');
+        return $this->hasMany(SalesPurchase::class, 'posted_by_id', 'id')->with(['company']);
     }
 
     public function roles()

@@ -583,11 +583,11 @@ class VesselCharterSearchEntriesController extends Controller
                 $similar_search_query .= ' OR ' . '( ' . $dwt_range_query . ' )';
             }
 
-            $vessel_charter_search_result_exact = VesselCharter::select($this->QUERY_COLUMNS)->whereRaw($exact_search_query)->get();
+            $vessel_charter_search_result_exact = VesselCharter::with(['company'])->select($this->QUERY_COLUMNS)->whereRaw($exact_search_query)->get();
 
             $exact_match_vessel_charter_ids = $vessel_charter_search_result_exact->pluck('id')->toArray();
 
-            $vessel_charter_search_results_similar = VesselCharter::select($this->QUERY_COLUMNS)->whereRaw('(' . $similar_search_query . ')');
+            $vessel_charter_search_results_similar = VesselCharter::with(['company'])->select($this->QUERY_COLUMNS)->whereRaw('(' . $similar_search_query . ')');
 
             if (!empty($exact_match_vessel_charter_ids)) {
                 $vessel_charter_search_results_similar->whereNotIn('id', $exact_match_vessel_charter_ids);

@@ -168,6 +168,10 @@ class VesselCharterController extends Controller
         try {
             $user = auth()->user();
 
+            if (empty($user->company_id)) {
+                return Helper::apiResponse(false, 'You must have a company to do this.');
+            }
+
             $rules = [
                 // 'vessel_id' => 'required',
                 'vessel_name' => 'nullable|max:255',
@@ -338,6 +342,7 @@ class VesselCharterController extends Controller
                 'posted_by_id' => $posted_by_id,
                 'cargo_capacity_unit_id' => $request->get('cargo_capacity_unit_id'),
                 // 'commission' => $request->get('commission')
+                'company_id' => $user->company_id
             ];
 
             if ($request->has('charter_images') && !empty($request->get('charter_images'))) {
@@ -642,7 +647,7 @@ class VesselCharterController extends Controller
         try {
             $limit = 5;
             $requestedLimit = $request->get('limit');
-            $updates = VesselCharter::select($this->QUERY_COLUMNS)->orderBy('created_at', 'desc');
+            $updates = VesselCharter::with(['company'])->select($this->QUERY_COLUMNS)->orderBy('created_at', 'desc');
             if (intval($requestedLimit) != 0) {
                 if ($requestedLimit != -1) {
                     $updates->limit($requestedLimit);

@@ -97,6 +97,7 @@ class SalesPurchase extends Model
         'bunker_capacity_three',
         'bunker_capacity_three_unit_id',
         'bunker_capacity_three_unit_gal_id',
+        'company_id',
     ];
 
     public function getVesselTypeAttribute()
@@ -138,5 +139,26 @@ class SalesPurchase extends Model
             return  !empty($posted_by_user) ? new UserFilteredResource($posted_by_user) : [];
         }
         return [];
+    }
+
+    public function company()
+    {
+        return $this->belongsTo(Company::class, 'company_id', 'id')->selectRaw('
+            id,
+            company_name,
+            company_email,
+            company_website,
+            company_contacts,
+            company_address,
+            company_additional_contact_number,
+            fax_number,
+            city,
+            state_province,
+            country_id,
+            zip_postal_code,
+            verification_status,
+            business_type_ids,
+            description
+        ');
     }
 }

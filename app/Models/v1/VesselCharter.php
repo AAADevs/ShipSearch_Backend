@@ -5,6 +5,7 @@ namespace App\Models\v1;
 use App\Http\Resources\UserFilteredResource;
 use App\Http\Resources\UserResource;
 use App\Models\CharterType;
+use App\Models\Company;
 use App\Models\Country;
 use App\Models\Port;
 use App\Models\Region;
@@ -99,6 +100,7 @@ class VesselCharter extends Model
         'cargo_capacity_unit_id',
         'image_urls',
         'commission',
+        'company_id',
     ];
 
     public function getVesselTypeAttribute()
@@ -172,5 +174,26 @@ class VesselCharter extends Model
             return  !empty($posted_by_user) ? new UserFilteredResource($posted_by_user) : [];
         }
         return [];
+    }
+
+    public function company()
+    {
+        return $this->belongsTo(Company::class, 'company_id', 'id')->selectRaw('
+            id,
+            company_name,
+            company_email,
+            company_website,
+            company_contacts,
+            company_address,
+            company_additional_contact_number,
+            fax_number,
+            city,
+            state_province,
+            country_id,
+            zip_postal_code,
+            verification_status,
+            business_type_ids,
+            description
+        ');
     }
 }
