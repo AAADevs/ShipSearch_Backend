@@ -82,7 +82,13 @@ class LoginRequest extends FormRequest
             if (!Auth::attempt($this->only('email', 'password'), $this->boolean('remember'))) {
                 RateLimiter::hit($this->throttleKey());
 
-                $latestCount = !empty($ua_user->retry_login_count) ? $retry_login_count + 1 : 1;
+                $latestCount = 1;
+                if (!empty($ua_user->last_retry_login_date_time)) {
+                    $retry_one_hour_passed = Carbon::parse($ua_user->last_retry_login_date_time)->addHour()->isPast();
+                    if (!$retry_one_hour_passed) {
+                        $latestCount = !empty($ua_user->retry_login_count) ? $retry_login_count + 1 : 1;
+                    }
+                }
                 $failedDataUpdate = [
                     'retry_login_count' => $latestCount,
                     'rate_limited' => 0,
