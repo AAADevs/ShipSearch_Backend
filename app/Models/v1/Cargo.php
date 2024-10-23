@@ -150,6 +150,6 @@ class Cargo extends Model
             verification_status,
             business_type_ids,
             description
-        ');
+        ')->with(['ratings']);
     }
 }

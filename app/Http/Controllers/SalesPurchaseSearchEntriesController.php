@@ -37,6 +37,7 @@ class SalesPurchaseSearchEntriesController extends Controller
             'built_year',
             'price',
             'price_unit_id',
+            'company_id'
         ],
         'user_basic_trial' => [
             'id',
@@ -107,6 +108,7 @@ class SalesPurchaseSearchEntriesController extends Controller
             'cargo_capacity_unit_id',
             'light_weight_unit_id',
             'image_urls',
+            'company_id'
         ],
         'user_basic' => [
             '*'
