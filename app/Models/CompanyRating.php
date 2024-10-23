@@ -13,4 +13,12 @@ class CompanyRating extends Model
         'company_id',
         'rate',
     ];
+
+    public function user()
+    {
+        return $this->belongsTo(User::class, 'user_id', 'id')->selectRaw('
+        id,
+        CONCAT_WS(" " , name , last_name) as full_name
+        ');
+    }
 }

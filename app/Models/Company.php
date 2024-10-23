@@ -52,7 +52,7 @@ class Company extends Model
 
     public function ratings()
     {
-        return $this->hasMany(CompanyRating::class, 'company_id', 'id');
+        return $this->hasMany(CompanyRating::class, 'company_id', 'id')->with(['user']);
     }
 
     public function country()

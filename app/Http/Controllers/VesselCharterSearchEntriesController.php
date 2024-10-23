@@ -41,6 +41,7 @@ class VesselCharterSearchEntriesController extends Controller
             'discharge_country_ids',
             'discharge_ports_ids',
             'built_year',
+            'company_id'
         ],
         'user_basic_trial' => [
             'id',
@@ -116,6 +117,7 @@ class VesselCharterSearchEntriesController extends Controller
             'cargo_capacity_unit_id',
             'image_urls',
             'commission',
+            'company_id'
         ],
         'user_basic' => [
             '*'
