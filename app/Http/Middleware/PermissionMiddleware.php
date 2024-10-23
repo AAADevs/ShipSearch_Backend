@@ -27,6 +27,11 @@ class PermissionMiddleware
                 'name.PERMISSION.create_company_ratings',
                 'name.PERMISSION.update_company_ratings',
                 'name.PERMISSION.delete_company_ratings',
+                'name.PERMISSION.view_company_members',
+                'name.PERMISSION.view_company_cargos',
+                'name.PERMISSION.view_company_charters',
+                'name.PERMISSION.view_company_sales',
+                'name.PERMISSION.view_company_ratings',
             ];
 
             $user = auth()->check() ? auth()->user() : null;
