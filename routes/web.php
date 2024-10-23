@@ -4,6 +4,7 @@ use App\Events\CargoAddedEvent;
 use App\Helpers\Helper;
 use App\Http\Controllers\CargoSearchEntriesController;
 use App\Http\Controllers\ChatController;
+use App\Http\Controllers\CompanyAdminController;
 use App\Http\Controllers\CompanyController;
 use App\Http\Controllers\ContactUsController;
 use App\Http\Controllers\CountryController;
@@ -20,6 +21,7 @@ use App\Http\Controllers\v1\CargoController;
 use App\Http\Controllers\v1\VesselCharterController;
 use App\Http\Controllers\VesselCharterSearchEntriesController;
 use App\Http\Controllers\VesselsController;
+use App\Http\Middleware\CompanyAdminMiddleware;
 use App\Http\Middleware\PermissionMiddleware;
 use App\Http\Middleware\StripeMiddleware;
 use App\Http\Middleware\UserActivityMiddleware;
@@ -129,6 +131,14 @@ Route::group(['prefix' => 'v1', 'middleware' => [PermissionMiddleware::class]], 
         });
         Route::group(['prefix' => 'vessels'], function () {
             Route::get('/', [VesselsController::class, 'index'])->name('name.PERMISSION.view_vessel_types');
+        });
+        // Company Admin
+        Route::group(['prefix' => 'admin', 'middleware' => [CompanyAdminMiddleware::class]], function () {
+            Route::get('/members', [CompanyAdminController::class, 'members'])->name('name.PERMISSION.view_company_members');
+            Route::get('/cargos', [CompanyAdminController::class, 'cargos'])->name('name.PERMISSION.view_company_cargos');
+            Route::get('/charters', [CompanyAdminController::class, 'charters'])->name('name.PERMISSION.view_company_charters');
+            Route::get('/sales', [CompanyAdminController::class, 'sales'])->name('name.PERMISSION.view_company_sales');
+            Route::get('/ratings', [CompanyAdminController::class, 'ratings'])->name('name.PERMISSION.view_company_ratings');
         });
     });
 
