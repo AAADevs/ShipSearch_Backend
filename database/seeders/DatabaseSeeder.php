@@ -37,6 +37,7 @@ class DatabaseSeeder extends Seeder
             AdminCompanyRequestStatusSeeder::class,
             UserCompanyRequestTypesSeeder::class,
             UserCompanyRequestStatusSeeder::class,
+            NotificationTypesSeeder::class,
         ]);
     }
 }
