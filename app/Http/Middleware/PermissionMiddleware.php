@@ -35,6 +35,7 @@ class PermissionMiddleware
                 'name.PERMISSION.view_notifications',
                 'name.PERMISSION.read_notifications',
                 'name.PERMISSION.delete_notifications',
+                'name.PERMISSION.view_company_portal',
             ];
 
             $user = auth()->check() ? auth()->user() : null;

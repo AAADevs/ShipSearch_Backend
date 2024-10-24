@@ -9,6 +9,11 @@ use Throwable;
 
 class CompanyAdminController extends Controller
 {
+    public function index()
+    {
+        return Helper::apiResponse(true, 'Portal status is ok.');
+    }
+
     public function members(Request $request)
     {
         try {

@@ -135,6 +135,7 @@ Route::group(['prefix' => 'v1', 'middleware' => [PermissionMiddleware::class]], 
         });
         // Company Admin
         Route::group(['prefix' => 'admin', 'middleware' => [CompanyAdminMiddleware::class]], function () {
+            Route::get('/', [CompanyAdminController::class, 'index'])->name('name.PERMISSION.view_company_portal');
             Route::get('/members', [CompanyAdminController::class, 'members'])->name('name.PERMISSION.view_company_members');
             Route::get('/cargos', [CompanyAdminController::class, 'cargos'])->name('name.PERMISSION.view_company_cargos');
             Route::get('/charters', [CompanyAdminController::class, 'charters'])->name('name.PERMISSION.view_company_charters');

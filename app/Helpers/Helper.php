@@ -7,6 +7,8 @@ use App\Models\Chat;
 use App\Models\ChatMessages;
 use App\Models\ChatTab;
 use App\Models\MemberShip;
+use App\Models\Notification;
+use App\Models\NotificationTypes;
 use App\Models\SalesPurchase;
 use App\Models\SalesPurchaseSearchEntries;
 use App\Models\SearchHasCountry;
@@ -1035,5 +1037,34 @@ class Helper
             }
         }
         return $role;
+    }
+
+    public static function createNotifications($userIds = [], $title = '', $description = [], $type_id = 1)
+    {
+        try {
+            $type = NotificationTypes::where('id', $type_id)->first();
+            if (empty($type)) return false;
+            $format_for = [
+                2 => 'Cargo',
+                3 => 'Charter',
+                4 => 'Vessel For Sale',
+            ];
+            $desc = "Description not available.";
+
+            if (array_key_exists($type_id, $format_for)) {
+                $desc = "A {$type->name} has been {$description['action']} by {$description['broker']} from {$description['company']}";
+            }
+            foreach ($userIds as $id) {
+                Notification::create([
+                    'notification_type_id' => $type_id,
+                    'user_id' => $id,
+                    'title' => $title,
+                    'description' => $desc,
+                    'link' => null,
+                    'is_read' => 0,
+                ]);
+            }
+        } catch (Throwable $th) {
+        }
     }
 }

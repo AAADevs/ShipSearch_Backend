@@ -252,6 +252,11 @@ class CargoController extends Controller
             // event trigger
             try {
                 $usersIDSForEvent = Helper::getMatchedUsersForCargoSearch($created);
+                Helper::createNotifications($usersIDSForEvent, 'Cargo Added', [
+                    'action' => 'added',
+                    'broker' => $created->posted_by->name,
+                    'company' => $created->company->company_name,
+                ], 2);
                 event(new CargoAddedEvent($created, $usersIDSForEvent));
             } catch (Throwable $th) {
             }
