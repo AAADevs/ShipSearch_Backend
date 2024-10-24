@@ -12,6 +12,7 @@ use App\Http\Controllers\CustomValidationController;
 use App\Http\Controllers\DirectoryController;
 use App\Http\Controllers\EarlyAccessController;
 use App\Http\Controllers\EventController;
+use App\Http\Controllers\NotificationsController;
 use App\Http\Controllers\PortController;
 use App\Http\Controllers\RegionController;
 use App\Http\Controllers\SalesPurchaseController;
@@ -139,6 +140,12 @@ Route::group(['prefix' => 'v1', 'middleware' => [PermissionMiddleware::class]], 
             Route::get('/charters', [CompanyAdminController::class, 'charters'])->name('name.PERMISSION.view_company_charters');
             Route::get('/sales', [CompanyAdminController::class, 'sales'])->name('name.PERMISSION.view_company_sales');
             Route::get('/ratings', [CompanyAdminController::class, 'ratings'])->name('name.PERMISSION.view_company_ratings');
+        });
+        // Notification
+        Route::group(['prefix' => 'notifications'], function () {
+            Route::get('/', [NotificationsController::class, 'index'])->name('name.PERMISSION.view_notifications');
+            Route::post('/read', [NotificationsController::class, 'update'])->name('name.PERMISSION.read_notifications');
+            Route::post('/delete', [NotificationsController::class, 'destroy'])->name('name.PERMISSION.delete_notifications');
         });
     });
 

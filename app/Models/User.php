@@ -209,4 +209,9 @@ class User extends Authenticatable implements MustVerifyEmail
     {
         return $this->roles()->with('permissions')->get()->pluck('permissions')->flatten()->unique('id');
     }
+
+    public function notifications()
+    {
+        return $this->hasMany(Notification::class, 'user_id', 'id')->with(['type']);
+    }
 }

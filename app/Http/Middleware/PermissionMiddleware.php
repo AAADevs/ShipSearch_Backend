@@ -32,6 +32,9 @@ class PermissionMiddleware
                 'name.PERMISSION.view_company_charters',
                 'name.PERMISSION.view_company_sales',
                 'name.PERMISSION.view_company_ratings',
+                'name.PERMISSION.view_notifications',
+                'name.PERMISSION.read_notifications',
+                'name.PERMISSION.delete_notifications',
             ];
 
             $user = auth()->check() ? auth()->user() : null;
