@@ -11,7 +11,7 @@ class CompanyAdminController extends Controller
 {
     public function index()
     {
-        return Helper::apiResponse(true, 'Portal status is ok.');
+        return Helper::apiResponse(true, 'Portal status is ok.', [], 200);
     }
 
     public function members(Request $request)
