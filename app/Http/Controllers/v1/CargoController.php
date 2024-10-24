@@ -254,7 +254,7 @@ class CargoController extends Controller
                 $usersIDSForEvent = Helper::getMatchedUsersForCargoSearch($created);
                 Helper::createNotifications($usersIDSForEvent, 'Cargo Added', [
                     'action' => 'added',
-                    'broker' => $created->posted_by->name,
+                    'broker' => $created->posted_by->name . ' ' . $created->posted_by->last_name,
                     'company' => $created->company->company_name,
                 ], 2);
                 event(new CargoAddedEvent($created, $usersIDSForEvent));
@@ -388,6 +388,11 @@ class CargoController extends Controller
             try {
                 $cargo = Cargo::where('cargo_id', $request->get('cargo_id'))->first();
                 $usersIDSForEvent = Helper::getMatchedUsersForCargoSearch($cargo);
+                Helper::createNotifications($usersIDSForEvent, 'Cargo Updated', [
+                    'action' => 'updated',
+                    'broker' => $cargo->posted_by->name . ' ' . $cargo->posted_by->last_name,
+                    'company' => $cargo->company->company_name,
+                ], 2);
                 event(new CargoUpdatedEvent($cargo, $usersIDSForEvent));
             } catch (Throwable $th) {
             }
@@ -427,6 +432,11 @@ class CargoController extends Controller
             // event trigger
             try {
                 $usersIDSForEvent = Helper::getMatchedUsersForCargoSearch($cargo);
+                Helper::createNotifications($usersIDSForEvent, 'Cargo Deleted', [
+                    'action' => 'deleted',
+                    'broker' => $cargo->posted_by->name . ' ' . $cargo->posted_by->last_name,
+                    'company' => $cargo->company->company_name,
+                ], 2);
                 event(new CargoDeletedEvent($cargo, $usersIDSForEvent));
             } catch (Throwable $th) {
             }

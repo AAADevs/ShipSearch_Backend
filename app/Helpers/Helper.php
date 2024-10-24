@@ -1039,11 +1039,11 @@ class Helper
         return $role;
     }
 
-    public static function createNotifications($userIds = [], $title = '', $description = [], $type_id = 1)
+    public static function createNotifications($userIdPayload = [], $title = '', $description = [], $type_id = 1)
     {
         try {
-            $type = NotificationTypes::where('id', $type_id)->first();
-            if (empty($type)) return false;
+            $NType = NotificationTypes::where('id', $type_id)->first();
+            if (empty($NType)) return false;
             $format_for = [
                 2 => 'Cargo',
                 3 => 'Charter',
@@ -1052,19 +1052,26 @@ class Helper
             $desc = "Description not available.";
 
             if (array_key_exists($type_id, $format_for)) {
-                $desc = "A {$type->name} has been {$description['action']} by {$description['broker']} from {$description['company']}";
+                $desc = "A {$NType->type} has been {$description['action']} by {$description['broker']} from {$description['company']}";
             }
-            foreach ($userIds as $id) {
-                Notification::create([
-                    'notification_type_id' => $type_id,
-                    'user_id' => $id,
-                    'title' => $title,
-                    'description' => $desc,
-                    'link' => null,
-                    'is_read' => 0,
-                ]);
+
+            if (empty($userIdPayload)) return false;
+            $unique_user_ids = array_unique(array_column($userIdPayload, 'user_id'));
+            $aUser = auth()->user();
+            foreach ($unique_user_ids as $uID) {
+                if ($aUser->id != $uID) {
+                    Notification::create([
+                        'notification_type_id' => $type_id,
+                        'user_id' => $uID,
+                        'title' => $title,
+                        'description' => $desc,
+                        'link' => null,
+                        'is_read' => 0,
+                    ]);
+                }
             }
         } catch (Throwable $th) {
+            return $th->getMessage();
         }
     }
 }

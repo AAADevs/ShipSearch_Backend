@@ -376,6 +376,11 @@ class SalesPurchaseController extends Controller
             // event trigger
             try {
                 $usersIDSForEvent = Helper::getMatchedUsersForSalesSearch($created);
+                Helper::createNotifications($usersIDSForEvent, 'Vessel For Sale Added', [
+                    'action' => 'added',
+                    'broker' => $created->posted_by->name . ' ' . $created->posted_by->last_name,
+                    'company' => $created->company->company_name,
+                ], 4);
                 event(new SaleAddedEvent($created, $usersIDSForEvent));
             } catch (Throwable $th) {
             }
@@ -602,6 +607,11 @@ class SalesPurchaseController extends Controller
             try {
                 $vessel_sale = SalesPurchase::where('vessel_sale_id', $request->get('vessel_sale_id'))->first();
                 $usersIDSForEvent = Helper::getMatchedUsersForSalesSearch($vessel_sale);
+                Helper::createNotifications($usersIDSForEvent, 'Vessel For Sale Updated', [
+                    'action' => 'updated',
+                    'broker' => $vessel_sale->posted_by->name . ' ' . $vessel_sale->posted_by->last_name,
+                    'company' => $vessel_sale->company->company_name,
+                ], 4);
                 event(new SaleUpdatedEvent($vessel_sale, $usersIDSForEvent));
             } catch (Throwable $th) {
             }
@@ -641,6 +651,11 @@ class SalesPurchaseController extends Controller
             // event trigger
             try {
                 $usersIDSForEvent = Helper::getMatchedUsersForSalesSearch($vessel_sale);
+                Helper::createNotifications($usersIDSForEvent, 'Vessel For Sale Deleted', [
+                    'action' => 'deleted',
+                    'broker' => $vessel_sale->posted_by->name . ' ' . $vessel_sale->posted_by->last_name,
+                    'company' => $vessel_sale->company->company_name,
+                ], 4);
                 event(new SaleDeletedEvent($vessel_sale, $usersIDSForEvent));
             } catch (Throwable $th) {
             }
