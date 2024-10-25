@@ -13,7 +13,7 @@ class NotificationsController extends Controller
     public function index()
     {
         try {
-            $notifications = auth()->user()->notifications;
+            $notifications = auth()->user()->notifications()->orderBy('created_at', 'DESC')->get();
             return Helper::apiResponse(true, 'Notifications fetched!', [
                 'notifications' => $notifications
             ], 200);
@@ -53,10 +53,7 @@ class NotificationsController extends Controller
     {
         try {
             $user = auth()->user();
-            $notification = Notification::where([['user_id', $user->id], ['is_read', 0]])->get();
-            if (empty($notification)) return Helper::apiResponse(false, 'Already marked as read.');
-
-            $notification->update([
+            $notification = Notification::where([['user_id', $user->id], ['is_read', 0]])->update([
                 'is_read' => 1
             ]);
 
@@ -81,12 +78,11 @@ class NotificationsController extends Controller
             $user = auth()->user();
             $notification_ids = !empty($request->get('notification_ids')) ? explode(',', $request->get('notification_ids')) : [];
             if (empty($notification_ids)) return Helper::apiResponse(false, 'Unable to detect notification.');
-            $notifications = Notification::where('user_id', $user->id)->whereIn('id', $notification_ids)->get();
-            if (empty($notifications)) return Helper::apiResponse(false, 'Unable to detect notification.');
+            $notifications = Notification::where('user_id', $user->id)->whereIn('id', $notification_ids)->delete();
 
-            $notifications->delete();
-
-            return Helper::apiResponse(true, 'Notification deleted successfully!', [], 200);
+            return Helper::apiResponse(true, 'Notification deleted successfully!', [
+                'deleted' => $notifications
+            ], 200);
         } catch (Throwable $th) {
             return Helper::apiResponse(false, $th->getMessage());
         }
