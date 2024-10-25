@@ -146,6 +146,7 @@ Route::group(['prefix' => 'v1', 'middleware' => [PermissionMiddleware::class]], 
         Route::group(['prefix' => 'notifications'], function () {
             Route::get('/', [NotificationsController::class, 'index'])->name('name.PERMISSION.view_notifications');
             Route::post('/read', [NotificationsController::class, 'update'])->name('name.PERMISSION.read_notifications');
+            Route::post('/read-all', [NotificationsController::class, 'update_all'])->name('name.PERMISSION.read_notifications');
             Route::post('/delete', [NotificationsController::class, 'destroy'])->name('name.PERMISSION.delete_notifications');
         });
     });
