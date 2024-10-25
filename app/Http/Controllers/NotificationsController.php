@@ -53,7 +53,7 @@ class NotificationsController extends Controller
     {
         try {
             $rules = [
-                'notification_id' => 'required|max:255'
+                'notification_ids' => 'required|max:1000'
             ];
 
             $validator = Validator::make($request->all(), $rules);
@@ -62,11 +62,12 @@ class NotificationsController extends Controller
 
 
             $user = auth()->user();
-            $notification_id = $request->get('notification_id');
-            $notification = Notification::where([['id', $notification_id], ['user_id', $user->id]])->first();
-            if (empty($notification)) return Helper::apiResponse(false, 'Unable to detect notification.');
+            $notification_ids = !empty($request->get('notification_ids')) ? explode(',', $request->get('notification_ids')) : [];
+            if (empty($notification_ids)) return Helper::apiResponse(false, 'Unable to detect notification.');
+            $notifications = Notification::where('user_id', $user->id)->whereIn('id', $notification_ids)->first();
+            if (empty($notifications)) return Helper::apiResponse(false, 'Unable to detect notification.');
 
-            $notification->delete();
+            $notifications->delete();
 
             return Helper::apiResponse(true, 'Notification deleted successfully!', [], 200);
         } catch (Throwable $th) {
