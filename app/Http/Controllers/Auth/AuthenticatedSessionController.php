@@ -11,6 +11,7 @@ use App\Models\UserDevices;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Throwable;
 
 class AuthenticatedSessionController extends Controller
@@ -21,6 +22,20 @@ class AuthenticatedSessionController extends Controller
     public function store(LoginRequest $request)
     {
         try {
+            $isOtherLoggedOut = false;
+            // device management
+            $device_type = request()->get('device_type');
+            $userDevices = UserDevices::where([['user_id', request()->user()->id], ['device_type', $device_type]])->first();
+            if (!empty($userDevices)) {
+                DB::table('sessions')
+                    ->where('id', $userDevices->device_session_id)
+                    ->delete();
+                $userDevices->delete();
+                $isOtherLoggedOut = true;
+            }
+
+
+
             $request->authenticate();
             $request->session()->regenerate();
             $request->user()->update([
@@ -37,7 +52,10 @@ class AuthenticatedSessionController extends Controller
             ]);
 
             $userResource = new UserResource(auth()->user());
-            return Helper::apiResponse(true, 'Logged in', $userResource, 200);
+            return Helper::apiResponse(true, 'Logged in', [
+                'user' => $userResource,
+                'isOtherLoggedOut' => $isOtherLoggedOut
+            ], 200);
         } catch (Throwable $th) {
             if (auth()->check()) {
                 Auth::guard('web')->logout();
