@@ -133,14 +133,14 @@ class LoginRequest extends FormRequest
             }
 
             // device management
-            $device_type = request()->get('device_type');
-            $userDevices = UserDevices::where([['user_id', request()->user()->id], ['device_type', $device_type]])->first();
-            if (!empty($userDevices)) {
-                DB::table('sessions')
-                    ->where('id', $userDevices->device_session_id)
-                    ->delete();
-                $userDevices->delete();
-            }
+            // $device_type = request()->get('device_type');
+            // $userDevices = UserDevices::where([['user_id', request()->user()->id], ['device_type', $device_type]])->first();
+            // if (!empty($userDevices)) {
+            //     DB::table('sessions')
+            //         ->where('id', $userDevices->device_session_id)
+            //         ->delete();
+            //     $userDevices->delete();
+            // }
 
             RateLimiter::clear($this->throttleKey());
         } catch (Throwable $th) {
