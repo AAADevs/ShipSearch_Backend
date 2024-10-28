@@ -22,17 +22,7 @@ class AuthenticatedSessionController extends Controller
     public function store(LoginRequest $request)
     {
         try {
-            $isOtherLoggedOut = false;
-            // device management
-            $device_type = request()->get('device_type');
-            $userDevices = UserDevices::where([['user_id', request()->user()->id], ['device_type', $device_type]])->first();
-            if (!empty($userDevices)) {
-                DB::table('sessions')
-                    ->where('id', $userDevices->device_session_id)
-                    ->delete();
-                $userDevices->delete();
-                $isOtherLoggedOut = true;
-            }
+
 
 
 
@@ -43,6 +33,18 @@ class AuthenticatedSessionController extends Controller
                 // 'x_token' => session()->getId(),
             ]);
             $currentSessionId = $request->session()->getId();
+
+            $isOtherLoggedOut = false;
+            // device management
+            $device_type = request()->get('device_type');
+            $userDevices = UserDevices::where([['user_id', $request->user()->id], ['device_type', $device_type]])->first();
+            if (!empty($userDevices)) {
+                DB::table('sessions')
+                    ->where('id', $userDevices->device_session_id)
+                    ->delete();
+                $userDevices->delete();
+                $isOtherLoggedOut = true;
+            }
 
             UserDevices::create([
                 'user_id' => $request->user()->id,
