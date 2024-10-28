@@ -39,11 +39,11 @@ class AuthenticatedSessionController extends Controller
             $device_type = request()->get('device_type');
             $userDevices = UserDevices::where([['user_id', $request->user()->id], ['device_type', $device_type]])->first();
             if (!empty($userDevices)) {
-                DB::table('sessions')
+                $count = DB::table('sessions')
                     ->where('id', $userDevices->device_session_id)
                     ->delete();
                 $userDevices->delete();
-                $isOtherLoggedOut = true;
+                if ($count) $isOtherLoggedOut = true;
             }
 
             UserDevices::create([
