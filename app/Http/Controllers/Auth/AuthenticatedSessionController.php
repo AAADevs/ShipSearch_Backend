@@ -22,10 +22,6 @@ class AuthenticatedSessionController extends Controller
     public function store(LoginRequest $request)
     {
         try {
-
-
-
-
             $request->authenticate();
             $request->session()->regenerate();
             $request->user()->update([
@@ -40,7 +36,8 @@ class AuthenticatedSessionController extends Controller
             $userDevices = UserDevices::where([['user_id', $request->user()->id], ['device_type', $device_type]])->first();
             if (!empty($userDevices)) {
                 $count = DB::table('sessions')
-                    ->where('id', $userDevices->device_session_id)
+                    ->where([['id', $userDevices->device_session_id], ['id', '!=', $currentSessionId]])
+                    ->whereNotNull('user_id')
                     ->delete();
                 $userDevices->delete();
                 if ($count) $isOtherLoggedOut = true;
