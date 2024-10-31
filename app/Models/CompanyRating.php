@@ -18,7 +18,7 @@ class CompanyRating extends Model
     {
         return $this->belongsTo(User::class, 'user_id', 'id')->selectRaw('
         id,
-        CONCAT_WS(" " , name , last_name) as full_name
-        ');
+        CONCAT_WS(" " , name , last_name) as full_name,company_id
+        ')->with(['company:id,company_name']);
     }
 }
