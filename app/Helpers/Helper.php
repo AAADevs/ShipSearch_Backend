@@ -293,25 +293,21 @@ class Helper
     }
 
     public static function calculateAgeForHumans($start, $end)
-    {
-        try {
-            $diff = $start->diff($end);
-            $age = '';
-            if ($diff->d) {
-                $age = $diff->d . ($diff->d == 1 ? ' day' : ' days');
-            } else {
-                $age = sprintf("%'.02d", $diff->h) . ':' . sprintf("%'.02d", $diff->i);
-            }
-
-            if (empty($age)) {
-                $age = '00';
-            }
-
-            return $age;
-        } catch (Throwable $th) {
-            return self::apiResponse(false, $th->getMessage());
+{
+    try {
+        $diff = $start->diff($end);
+        $totalDays = (int)$start->diff($end)->format('%a');
+        if ($totalDays > 0) {
+            return $totalDays . ($totalDays == 1 ? ' day' : ' days');
+        } elseif ($diff->h || $diff->i) {
+            return sprintf("%'.02d:%'.02d", $diff->h, $diff->i);
+        } else {
+            return '00';
         }
+    } catch (Throwable $th) {
+        return self::apiResponse(false, $th->getMessage());
     }
+}
 
     public static function getMatchedUsersForCargoSearch($cargo)
     {

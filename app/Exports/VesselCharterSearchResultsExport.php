@@ -266,6 +266,7 @@ class VesselCharterSearchResultsExport implements FromArray, WithEvents, ShouldA
             'Imo Number',
             'Call Sign',
             'Cargo Capacity',
+            'Cargo Capacity Unit',
             'Gears',
             'Grain Capacity',
             'Grain Capacity  ',
@@ -316,7 +317,6 @@ class VesselCharterSearchResultsExport implements FromArray, WithEvents, ShouldA
             'Container Capacity Reefer Unit',
             'Additional Notes',
             'Created At',
-            'Cargo Capacity Unit',
             'Posted By',
         ];
 
