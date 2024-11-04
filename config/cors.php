@@ -36,7 +36,7 @@ return [
         'https://www.staging.shipsearch.com',
         'http://staging.shipsearch.com',
         'https://staging.shipsearch.com',
-        'http://192.168.100.25:3000'
+        'http://10.94.0.34:3000'
     ],
 
     'allowed_origins_patterns' => [],
