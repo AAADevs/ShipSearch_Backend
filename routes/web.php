@@ -23,6 +23,7 @@ use App\Http\Controllers\v1\VesselCharterController;
 use App\Http\Controllers\VesselCharterSearchEntriesController;
 use App\Http\Controllers\VesselsController;
 use App\Http\Middleware\CompanyAdminMiddleware;
+use App\Http\Middleware\GuestSessionMiddleware;
 use App\Http\Middleware\PermissionMiddleware;
 use App\Http\Middleware\StripeMiddleware;
 use App\Http\Middleware\UserActivityMiddleware;
@@ -40,7 +41,7 @@ Route::get('/', function () {
     return Helper::apiResponse(true, 'Up & running... :)', null, 200);
 });
 
-Route::group(['prefix' => 'v1', 'middleware' => [PermissionMiddleware::class]], function () {
+Route::group(['prefix' => 'v1', 'middleware' => [PermissionMiddleware::class, GuestSessionMiddleware::class]], function () {
     // verify email mobile OTP
     Route::post('/verify-email', [UserController::class, 'verifyEmailOtp'])->name('name.PERMISSION.verify_otp');
 
