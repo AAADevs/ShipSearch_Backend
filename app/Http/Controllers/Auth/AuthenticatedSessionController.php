@@ -84,11 +84,17 @@ class AuthenticatedSessionController extends Controller
             // UserConnections::where([['user_id', $request->user()->id], ['x_token', session()->getId()]])->delete();
         }
 
+        $old_guest_id = $request->session()->get('guest_user_id');
+
         Auth::guard('web')->logout();
 
         $request->session()->invalidate();
 
         $request->session()->regenerateToken();
+
+        if ($old_guest_id) {
+            $request->session()->put('guest_user_id', $old_guest_id);
+        }
 
         return Helper::apiResponse(true, 'Logged out', [], 200);
     }

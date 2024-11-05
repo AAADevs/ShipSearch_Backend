@@ -41,7 +41,7 @@ class VesselCharterSearchEntriesController extends Controller
             'discharge_country_ids',
             'discharge_ports_ids',
             'built_year',
-            'company_id'
+            // 'company_id'
         ],
         'user_basic_trial' => [
             'id',

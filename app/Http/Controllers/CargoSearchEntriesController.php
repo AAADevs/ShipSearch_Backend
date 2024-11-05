@@ -44,7 +44,7 @@ class CargoSearchEntriesController extends Controller
             'discharge_port_ids',
             'quantity',
             'quantity_unit_id',
-            'company_id'
+            // 'company_id'
         ],
         'user_basic_trial' => [
             'id',
