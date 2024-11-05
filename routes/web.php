@@ -56,23 +56,24 @@ Route::group(['prefix' => 'v1', 'middleware' => [PermissionMiddleware::class]], 
 
     Route::group(['middleware' => ['auth:sanctum', UserActivityMiddleware::class, StripeMiddleware::class]], function () {
         // business syncer
-        Route::get('/__sync_user_businesses', function () {
-            Helper::syncUserBusinessTypes();
-        });
+        // Route::get('/__sync_user_businesses', function () {
+        //     Helper::syncUserBusinessTypes();
+        // });
         // business syncer
-        Route::get('/__sync_user_role', function () {
-            try {
-                if (auth()->user()->roles()->count() == 0) {
-                    $role = Role::where('name', 'user_basic')->first();
-                    if (empty($role))  return 'Role not found. Please run these seeders: RoleSeeder , PermissionSeeder , PermissionRoleSeeder';
-                    auth()->user()->roles()->attach($role);
-                    return 'Test role assigned without subscription dependency. Check user API for permission property';
-                }
-                return 'You already have a role. Create a new user for reassigning';
-            } catch (Throwable $th) {
-                return $th->getMessage();
-            }
-        })->name('name.PERMISSION.test_sync_current_role');
+        // Route::get('/__sync_user_role', function () {
+        //     try {
+        //         if (auth()->user()->roles()->count() == 0) {
+        //             $role = Role::where('name', 'user_basic')->first();
+        //             if (empty($role))  return 'Role not found. Please run these seeders: RoleSeeder , PermissionSeeder , PermissionRoleSeeder';
+        //             auth()->user()->roles()->attach($role);
+        //             return 'Test role assigned without subscription dependency. Check user API for permission property';
+        //         }
+        //         return 'You already have a role. Create a new user for reassigning';
+        //     } catch (Throwable $th) {
+        //         return $th->getMessage();
+        //     }
+        // })->name('name.PERMISSION.test_sync_current_role');
+
         // user
         Route::group(['prefix' => 'user'], function () {
             Route::get('/', [UserController::class, 'index'])->name('name.PERMISSION.view_profile');
@@ -80,74 +81,80 @@ Route::group(['prefix' => 'v1', 'middleware' => [PermissionMiddleware::class]], 
             Route::post('/update-profile-image', [UserController::class, 'updateCurrentProfileImage'])->name('name.PERMISSION.update_profile_image');
             Route::post('/update-credentials', [UserController::class, 'updateCredentials'])->name('name.PERMISSION.update_password');
         });
-        // Cargo
-        Route::group(['prefix' => 'cargo'], function () {
-            Route::get('/', [CargoController::class, 'index'])->name('name.PERMISSION.view_self_cargo');
-            Route::post('store', [CargoController::class, 'store'])->name('name.PERMISSION.create_cargo');
-            Route::post('update', [CargoController::class, 'update'])->name('name.PERMISSION.update_cargo');
-            Route::post('delete', [CargoController::class, 'destroy'])->name('name.PERMISSION.delete_cargo');
-        });
-        Route::group(['prefix' => 'company'], function () {
-            Route::get('/', [CompanyController::class, 'index'])->name('name.PERMISSION.view_company');
-            Route::match(['GET', 'POST'], 'search', [CompanyController::class, 'search'])->name('name.PERMISSION.search_company');
-            // Route::post('verify', [CompanyController::class, 'request_verification'])->name('name.PERMISSION.request_company_verification');
-            Route::post('store', [CompanyController::class, 'store'])->name('name.PERMISSION.create_company');
-            Route::post('attach', [CompanyController::class, 'attach'])->name('name.PERMISSION.attach_company');
-            Route::post('update-documents', [CompanyController::class, 'updateDocs'])->name('name.PERMISSION.update_documents');
-            Route::get('requests', [CompanyController::class, 'get_all_requests'])->name('name.PERMISSION.view_all_requests');
-            Route::post('approve-new-request', [CompanyController::class, 'approve_join_request'])->name('name.PERMISSION.approve_join_request');
-            Route::post('reject-new-request', [CompanyController::class, 'reject_join_request'])->name('name.PERMISSION.reject_join_request');
-            Route::post('cancel-new-request', [CompanyController::class, 'cancel_join_request'])->name('name.PERMISSION.cancel_join_request');
-            Route::post('give-ratings', [CompanyController::class, 'create_company_ratings'])->name('name.PERMISSION.create_company_ratings');
-            Route::post('update-ratings', [CompanyController::class, 'update_company_ratings'])->name('name.PERMISSION.update_company_ratings');
-            Route::post('delete-ratings', [CompanyController::class, 'delete_company_ratings'])->name('name.PERMISSION.delete_company_ratings');
-        });
-        // Vessel & Charter
-        Route::group(['prefix' => 'vesselcharter'], function () {
-            Route::get('/', [VesselCharterController::class, 'index'])->name('name.PERMISSION.view_self_vessel_for_charter');
-            Route::post('store', [VesselCharterController::class, 'store'])->name('name.PERMISSION.create_vessel_for_charter');
-            Route::post('update', [VesselCharterController::class, 'update'])->name('name.PERMISSION.update_vessel_for_charter');
-            Route::post('delete', [VesselCharterController::class, 'destroy'])->name('name.PERMISSION.delete_vessel_for_charter');
-            Route::post('delete/image', [VesselCharterController::class, 'delete_image'])->name('name.PERMISSION.delete_vessel_for_charter');
-        });
-        // Sales & Purchase
-        Route::group(['prefix' => 'salespurchase'], function () {
-            Route::get('/', [SalesPurchaseController::class, 'index'])->name('name.PERMISSION.view_self_vessel_for_sale');
-            Route::post('store', [SalesPurchaseController::class, 'store'])->name('name.PERMISSION.create_vessel_for_sale');
-            Route::post('update', [SalesPurchaseController::class, 'update'])->name('name.PERMISSION.update_vessel_for_sale');
-            Route::post('delete', [SalesPurchaseController::class, 'destroy'])->name('name.PERMISSION.delete_vessel_for_sale');
-            Route::post('delete/image', [SalesPurchaseController::class, 'delete_image'])->name('name.PERMISSION.delete_vessel_for_sale');
-        });
-        // Search
-        Route::group(['prefix' => 'search'], function () {
-            // User
-            Route::group(['prefix' => 'user'], function () {
-                Route::post('/', [UserController::class, 'search'])->name('name.PERMISSION.search_user');
+
+        // Email Verified Group
+        Route::middleware(['verified'])->group(function () {
+            // Cargo
+            Route::group(['prefix' => 'cargo'], function () {
+                Route::get('/', [CargoController::class, 'index'])->name('name.PERMISSION.view_self_cargo');
+                Route::post('store', [CargoController::class, 'store'])->name('name.PERMISSION.create_cargo');
+                Route::post('update', [CargoController::class, 'update'])->name('name.PERMISSION.update_cargo');
+                Route::post('delete', [CargoController::class, 'destroy'])->name('name.PERMISSION.delete_cargo');
             });
-            // User
-            Route::group(['prefix' => 'chat'], function () {
-                Route::post('/', [ChatController::class, 'search'])->name('name.PERMISSION.search_chat');
-                Route::post('item', [ChatController::class, 'getItemDetails'])->name('name.PERMISSION.search_chat');
+            // Company
+            Route::group(['prefix' => 'company'], function () {
+                Route::get('/', [CompanyController::class, 'index'])->name('name.PERMISSION.view_company');
+                Route::match(['GET', 'POST'], 'search', [CompanyController::class, 'search'])->name('name.PERMISSION.search_company');
+                // Route::post('verify', [CompanyController::class, 'request_verification'])->name('name.PERMISSION.request_company_verification');
+                Route::post('store', [CompanyController::class, 'store'])->name('name.PERMISSION.create_company');
+                Route::post('attach', [CompanyController::class, 'attach'])->name('name.PERMISSION.attach_company');
+                Route::post('update-documents', [CompanyController::class, 'updateDocs'])->name('name.PERMISSION.update_documents');
+                Route::get('requests', [CompanyController::class, 'get_all_requests'])->name('name.PERMISSION.view_all_requests');
+                Route::post('approve-new-request', [CompanyController::class, 'approve_join_request'])->name('name.PERMISSION.approve_join_request');
+                Route::post('reject-new-request', [CompanyController::class, 'reject_join_request'])->name('name.PERMISSION.reject_join_request');
+                Route::post('cancel-new-request', [CompanyController::class, 'cancel_join_request'])->name('name.PERMISSION.cancel_join_request');
+                Route::post('give-ratings', [CompanyController::class, 'create_company_ratings'])->name('name.PERMISSION.create_company_ratings');
+                Route::post('update-ratings', [CompanyController::class, 'update_company_ratings'])->name('name.PERMISSION.update_company_ratings');
+                Route::post('delete-ratings', [CompanyController::class, 'delete_company_ratings'])->name('name.PERMISSION.delete_company_ratings');
             });
-        });
-        Route::group(['prefix' => 'vessels'], function () {
-            Route::get('/', [VesselsController::class, 'index'])->name('name.PERMISSION.view_vessel_types');
-        });
-        // Company Admin
-        Route::group(['prefix' => 'admin', 'middleware' => [CompanyAdminMiddleware::class]], function () {
-            Route::get('/', [CompanyAdminController::class, 'index'])->name('name.PERMISSION.view_company_portal');
-            Route::get('/members', [CompanyAdminController::class, 'members'])->name('name.PERMISSION.view_company_members');
-            Route::get('/cargos', [CompanyAdminController::class, 'cargos'])->name('name.PERMISSION.view_company_cargos');
-            Route::get('/charters', [CompanyAdminController::class, 'charters'])->name('name.PERMISSION.view_company_charters');
-            Route::get('/sales', [CompanyAdminController::class, 'sales'])->name('name.PERMISSION.view_company_sales');
-            Route::get('/ratings', [CompanyAdminController::class, 'ratings'])->name('name.PERMISSION.view_company_ratings');
-        });
-        // Notification
-        Route::group(['prefix' => 'notifications'], function () {
-            Route::get('/', [NotificationsController::class, 'index'])->name('name.PERMISSION.view_notifications');
-            Route::post('/read', [NotificationsController::class, 'update'])->name('name.PERMISSION.read_notifications');
-            Route::post('/read-all', [NotificationsController::class, 'update_all'])->name('name.PERMISSION.read_notifications');
-            Route::post('/delete', [NotificationsController::class, 'destroy'])->name('name.PERMISSION.delete_notifications');
+            // Vessel & Charter
+            Route::group(['prefix' => 'vesselcharter'], function () {
+                Route::get('/', [VesselCharterController::class, 'index'])->name('name.PERMISSION.view_self_vessel_for_charter');
+                Route::post('store', [VesselCharterController::class, 'store'])->name('name.PERMISSION.create_vessel_for_charter');
+                Route::post('update', [VesselCharterController::class, 'update'])->name('name.PERMISSION.update_vessel_for_charter');
+                Route::post('delete', [VesselCharterController::class, 'destroy'])->name('name.PERMISSION.delete_vessel_for_charter');
+                Route::post('delete/image', [VesselCharterController::class, 'delete_image'])->name('name.PERMISSION.delete_vessel_for_charter');
+            });
+            // Sales & Purchase
+            Route::group(['prefix' => 'salespurchase'], function () {
+                Route::get('/', [SalesPurchaseController::class, 'index'])->name('name.PERMISSION.view_self_vessel_for_sale');
+                Route::post('store', [SalesPurchaseController::class, 'store'])->name('name.PERMISSION.create_vessel_for_sale');
+                Route::post('update', [SalesPurchaseController::class, 'update'])->name('name.PERMISSION.update_vessel_for_sale');
+                Route::post('delete', [SalesPurchaseController::class, 'destroy'])->name('name.PERMISSION.delete_vessel_for_sale');
+                Route::post('delete/image', [SalesPurchaseController::class, 'delete_image'])->name('name.PERMISSION.delete_vessel_for_sale');
+            });
+            // Search
+            Route::group(['prefix' => 'search'], function () {
+                // User
+                Route::group(['prefix' => 'user'], function () {
+                    Route::post('/', [UserController::class, 'search'])->name('name.PERMISSION.search_user');
+                });
+                // User
+                Route::group(['prefix' => 'chat'], function () {
+                    Route::post('/', [ChatController::class, 'search'])->name('name.PERMISSION.search_chat');
+                    Route::post('item', [ChatController::class, 'getItemDetails'])->name('name.PERMISSION.search_chat');
+                });
+            });
+            // Vessel Types
+            Route::group(['prefix' => 'vessels'], function () {
+                Route::get('/', [VesselsController::class, 'index'])->name('name.PERMISSION.view_vessel_types');
+            });
+            // Company Admin
+            Route::group(['prefix' => 'admin', 'middleware' => [CompanyAdminMiddleware::class]], function () {
+                Route::get('/', [CompanyAdminController::class, 'index'])->name('name.PERMISSION.view_company_portal');
+                Route::get('/members', [CompanyAdminController::class, 'members'])->name('name.PERMISSION.view_company_members');
+                Route::get('/cargos', [CompanyAdminController::class, 'cargos'])->name('name.PERMISSION.view_company_cargos');
+                Route::get('/charters', [CompanyAdminController::class, 'charters'])->name('name.PERMISSION.view_company_charters');
+                Route::get('/sales', [CompanyAdminController::class, 'sales'])->name('name.PERMISSION.view_company_sales');
+                Route::get('/ratings', [CompanyAdminController::class, 'ratings'])->name('name.PERMISSION.view_company_ratings');
+            });
+            // Notification
+            Route::group(['prefix' => 'notifications'], function () {
+                Route::get('/', [NotificationsController::class, 'index'])->name('name.PERMISSION.view_notifications');
+                Route::post('/read', [NotificationsController::class, 'update'])->name('name.PERMISSION.read_notifications');
+                Route::post('/read-all', [NotificationsController::class, 'update_all'])->name('name.PERMISSION.read_notifications');
+                Route::post('/delete', [NotificationsController::class, 'destroy'])->name('name.PERMISSION.delete_notifications');
+            });
         });
     });
 

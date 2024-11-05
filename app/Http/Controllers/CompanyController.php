@@ -143,8 +143,6 @@ class CompanyController extends Controller
         try {
             $user = auth()->user();
 
-            DB::beginTransaction();
-
             $rules = [
                 'company_name' => 'required|max:255',
                 'company_email' => 'required|max:255|email|unique:companies,company_email',
@@ -158,7 +156,7 @@ class CompanyController extends Controller
                 'country_id' => 'required|max:255',
                 'zip_postal_code' => 'required|max:255',
                 'business_type_ids' => 'required|max:255',
-                'documents_id' => 'required',
+                'documents_id' => 'required|array|min:1|max:5',
                 'facebook_link' => 'max:255',
                 'instagram_link' => 'max:255',
                 'linkedin_link' => 'max:255',
@@ -199,7 +197,24 @@ class CompanyController extends Controller
             ];
 
             $files_names = [];
+            DB::beginTransaction();
             try {
+                // company creation
+                $created = Company::create($company_details);
+                AdminCompanyRequest::create([
+                    'company_id' => $created->id,
+                    'requestee_id' => $user->id,
+                    'request_type_id' => 1,
+                    'request_status_id' => 1,
+                ]);
+                foreach (explode(',', $request->get('business_type_ids')) as $bId) {
+                    CompanyHasBusiness::firstOrCreate([
+                        'company_id' => $created->id,
+                        'business_type_id' => $bId,
+                    ]);
+                }
+
+                // doc submittion
                 if ($request->has('documents_id') && !empty($request->get('documents_id'))) {
                     $files = $request->input('documents_id');
                     if (is_array($files) && count($files)) {
@@ -211,7 +226,11 @@ class CompanyController extends Controller
 
                         $maxFileSize = 5 * 1024 * 1024; // 5 MB
 
-                        foreach ($files as $file) {
+                        foreach ($files as $payload) {
+                            $type = $payload['type'];
+                            $file = $payload['data'];
+
+
                             if (preg_match("/data:application\/(.*?);base64,/", $file, $file_extension)) {
                                 $extension = $file_extension[1];
                                 if (array_key_exists($extension, $allowedExtensions)) {
@@ -227,7 +246,7 @@ class CompanyController extends Controller
                                     $uuidFile = Str::uuid();
                                     $fileName = $uuidFile . '.' . $allowedExtensions[$extension];
 
-                                    $filePath = "/company_docs/" . $fileName;
+                                    $filePath = "/company_docs/" . $created->id . '/' . $fileName;
                                     $stored = Storage::disk('private')->put($filePath, $fileContent);
                                     if ($stored) {
                                         $files_names[] = $filePath;
@@ -238,7 +257,7 @@ class CompanyController extends Controller
                                     throw new Exception('Invalid file format. Allowed types are DOCX, XLSX, or PDF.');
                                 }
                             } else {
-                                throw new Exception('Invalid file format.');
+                                throw new Exception('Invalid file format. Allowed types are DOCX, XLSX, or PDF.');
                             }
                         }
                         if (!empty($files_names)) {
@@ -252,26 +271,15 @@ class CompanyController extends Controller
                     return Helper::apiResponse(false, 'Verification documents are required');
                 }
 
-                $created = Company::create($company_details);
-                AdminCompanyRequest::create([
-                    'company_id' => $created->id,
-                    'requestee_id' => $user->id,
-                    'request_type_id' => 1,
-                    'request_status_id' => 1,
-                ]);
-                foreach (explode(',', $request->get('business_type_ids')) as $bId) {
-                    CompanyHasBusiness::firstOrCreate([
-                        'company_id' => $created->id,
-                        'business_type_id' => $bId,
-                    ]);
-                }
+
+                // user attach
                 $user->update([
                     'company_id' => $created->id
                 ]);
 
                 DB::commit();
 
-                return Helper::apiResponse(true, 'Your company registration request has been submitted. Our team will review it within 24 hours and get back to you soon.', [], 200);
+                return Helper::apiResponse(true, 'Your company registration request has been submitted. Our team will review it and get back to you soon.', [], 200);
             } catch (Exception $e) {
                 DB::rollBack();
 
@@ -416,7 +424,7 @@ class CompanyController extends Controller
                 return Helper::apiResponse(false, 'Sorry, your account is already attached to a company. Please remove before trying. For further details, please contact Ship Search.');
             }
 
-            $user_company_request = UserCompanyRequest::where([
+            $user_company_request = AdminCompanyRequest::where([
                 ['requestee_id', $user->id],
                 ['request_status_id', 1],
             ])->first();
@@ -440,11 +448,11 @@ class CompanyController extends Controller
             if (empty($company)) return Helper::apiResponse(false, 'Sorry, the requested company doesn\'t exist.');
             else if ($company->is_active == 0 || $company->status == 0)  return Helper::apiResponse(false, 'Sorry, the requested company status is inactive.');
 
-            UserCompanyRequest::create([
+            AdminCompanyRequest::create([
                 'company_id' => $company->id,
                 'requestee_id' => $user->id,
-                'request_type_id' => 1,
-                'request_status_id' => 1,
+                'request_type_id' => 5, // JOIN
+                'request_status_id' => 1, // PENDING
             ]);
 
             // event trigger
@@ -461,7 +469,7 @@ class CompanyController extends Controller
 
             DB::commit();
 
-            return Helper::apiResponse(true, 'Your company request has been submitted.', [], 200);
+            return Helper::apiResponse(true, 'Your company join request has been submitted.', [], 200);
         } catch (Throwable $th) {
             return Helper::apiResponse(false, $th->getMessage());
         }
