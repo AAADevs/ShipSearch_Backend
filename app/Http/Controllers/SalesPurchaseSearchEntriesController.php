@@ -37,7 +37,7 @@ class SalesPurchaseSearchEntriesController extends Controller
             'built_year',
             'price',
             'price_unit_id',
-            'company_id'
+            // 'company_id'
         ],
         'user_basic_trial' => [
             'id',
