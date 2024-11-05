@@ -39,7 +39,8 @@ class Helper
             'success' => $success,
             'message' => $message,
             'data' => $data,
-            'status_code' => $status_code
+            'status_code' => $status_code,
+            'ss_gu_' => request()->session()->get('guest_user_id')
         ], $success == true ? 200 : $status_code);
     }
 
@@ -293,21 +294,21 @@ class Helper
     }
 
     public static function calculateAgeForHumans($start, $end)
-{
-    try {
-        $diff = $start->diff($end);
-        $totalDays = (int)$start->diff($end)->format('%a');
-        if ($totalDays > 0) {
-            return $totalDays . ($totalDays == 1 ? ' day' : ' days');
-        } elseif ($diff->h || $diff->i) {
-            return sprintf("%'.02d:%'.02d", $diff->h, $diff->i);
-        } else {
-            return '00';
+    {
+        try {
+            $diff = $start->diff($end);
+            $totalDays = (int)$start->diff($end)->format('%a');
+            if ($totalDays > 0) {
+                return $totalDays . ($totalDays == 1 ? ' day' : ' days');
+            } elseif ($diff->h || $diff->i) {
+                return sprintf("%'.02d:%'.02d", $diff->h, $diff->i);
+            } else {
+                return '00';
+            }
+        } catch (Throwable $th) {
+            return self::apiResponse(false, $th->getMessage());
         }
-    } catch (Throwable $th) {
-        return self::apiResponse(false, $th->getMessage());
     }
-}
 
     public static function getMatchedUsersForCargoSearch($cargo)
     {
