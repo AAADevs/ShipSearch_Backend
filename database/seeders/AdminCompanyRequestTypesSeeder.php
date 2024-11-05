@@ -40,6 +40,12 @@ class AdminCompanyRequestTypesSeeder extends Seeder
                 'created_at' => now(),
                 'updated_at' => now()
             ],
+            [
+                'id' => 5,
+                'name' => 'Join',
+                'created_at' => now(),
+                'updated_at' => now()
+            ],
         ]);
         DB::statement('SET FOREIGN_KEY_CHECKS=1;');
     }
