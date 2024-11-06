@@ -28,9 +28,15 @@ use App\Http\Middleware\PermissionMiddleware;
 use App\Http\Middleware\StripeMiddleware;
 use App\Http\Middleware\UserActivityMiddleware;
 use App\Http\Resources\UserResource;
+use App\Models\CargoSearchEntries;
 use App\Models\Company;
 use App\Models\Role;
+use App\Models\SalesPurchaseSearchEntries;
+use App\Models\SearchHasCountry;
+use App\Models\SearchHasPort;
+use App\Models\SearchHasRegion;
 use App\Models\User;
+use App\Models\VesselCharterSearchEntries;
 use Carbon\Carbon;
 use Ichtrojan\Otp\Otp;
 use Illuminate\Support\Facades\Route;
@@ -79,6 +85,7 @@ Route::group(['prefix' => 'v1', 'middleware' => [PermissionMiddleware::class, Gu
         Route::group(['prefix' => 'user'], function () {
             Route::get('/', [UserController::class, 'index'])->name('name.PERMISSION.view_profile');
             Route::post('/', [UserController::class, 'update'])->name('name.PERMISSION.update_profile');
+            Route::post('/update-contact', [UserController::class, 'update_contact_details'])->name('name.PERMISSION.update_profile');
             Route::post('/update-profile-image', [UserController::class, 'updateCurrentProfileImage'])->name('name.PERMISSION.update_profile_image');
             Route::post('/update-credentials', [UserController::class, 'updateCredentials'])->name('name.PERMISSION.update_password');
         });

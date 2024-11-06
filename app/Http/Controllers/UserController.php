@@ -16,6 +16,7 @@ use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rules\Password;
 use Throwable;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 
 class UserController extends Controller
 {
@@ -87,6 +88,16 @@ class UserController extends Controller
                 'phone_country_name' => 'required|max:255',
             ];
 
+            if (!$request->user()->email_verified_at) {
+                $rules['email'] =  [
+                    'required',
+                    'string',
+                    'email',
+                    'max:255',
+                    Rule::unique('users')->ignore($request->user()->id),
+                ];
+            }
+
             // if request has password
             if ($request->has('password') && !empty($request->get('password'))) {
                 $rules['password'] = ['required', 'confirmed', Password::defaults()];
@@ -114,6 +125,10 @@ class UserController extends Controller
                 'phone_format' => $request->get('phone_format'),
                 'phone_country_name' => $request->get('phone_country_name'),
             ];
+
+            if (!$request->user()->email_verified_at) {
+                $user_details['email'] =  $request->get('email');
+            }
 
             // adding password to user details
             if ($request->has('password') && !empty($request->get('password'))) {
@@ -145,6 +160,56 @@ class UserController extends Controller
                 } else {
                     return Helper::apiResponse(false, 'Invalid image(s). Allowed types only PNG, JPEG or JPG.');
                 }
+            }
+
+            // updating user
+            $request->user()->update($user_details);
+            DB::commit();
+            return Helper::apiResponse(true, 'Profile updated successfully!', new UserResource(request()->user()), 200);
+        } catch (Throwable $th) {
+            DB::rollBack();
+            return Helper::apiResponse(false, $th->getMessage());
+        }
+    }
+
+    /**
+     * Update the specified resource in storage.
+     */
+    public function update_contact_details(Request $request)
+    {
+        if ($request->user()->email_verified_at) {
+            return Helper::apiResponse(false, 'Your email is already verified.');
+        }
+
+        DB::beginTransaction();
+        try {
+            // validation rules
+            $rules = [
+                'email' => [
+                    'required',
+                    'string',
+                    'email',
+                    'max:255',
+                    Rule::unique('users')->ignore($request->user()->id),
+                ],
+                'password' => ['required', 'confirmed', Password::defaults()]
+            ];
+
+            // checking validations
+            $validator = Validator::make($request->all(), $rules);
+            if ($validator->fails()) {
+                return Helper::apiResponse(false, $validator->getMessageBag()->first());
+            }
+
+            // creating user details array
+            $user_details = [];
+
+            if (Hash::check($request->get('password'), $request->user()->password)) {
+                if (!$request->user()->email_verified_at) {
+                    $user_details['email'] =  $request->get('email');
+                }
+            } else {
+                return Helper::apiResponse(false,  "Your password is invalid.");
             }
 
             // updating user

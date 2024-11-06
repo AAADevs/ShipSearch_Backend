@@ -11,3 +11,4 @@ use Illuminate\Support\Facades\Schedule;
 Schedule::command('cron:verify-companies')->everyMinute();
 Schedule::command('auth:clear-resets')->everyFifteenMinutes();
 Schedule::command('otp:clean')->daily();
+Schedule::command('app:clear-guest-searches-command')->everyFifteenMinutes();
