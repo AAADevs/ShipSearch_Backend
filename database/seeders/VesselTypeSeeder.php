@@ -18,81 +18,123 @@ class VesselTypeSeeder extends Seeder
         DB::table('vessel_types')->insert([
             [
                 'id' => 1,
-                'name' => 'Fishing Boat',
+                'name' => 'Bulk',
                 'status' => 1,
                 'created_at' => now(),
                 'updated_at' => now()
             ],
             [
                 'id' => 2,
-                'name' => 'Hopper Dredger',
+                'name' => 'Chemical Tanker',
                 'status' => 1,
                 'created_at' => now(),
                 'updated_at' => now()
             ],
             [
                 'id' => 3,
-                'name' => 'MPP',
+                'name' => 'Container Ship',
                 'status' => 1,
                 'created_at' => now(),
                 'updated_at' => now()
             ],
             [
                 'id' => 4,
-                'name' => 'Oba',
+                'name' => 'Fishing Boats',
                 'status' => 1,
                 'created_at' => now(),
                 'updated_at' => now()
             ],
             [
                 'id' => 5,
-                'name' => 'Other',
+                'name' => 'General Cargo',
                 'status' => 1,
                 'created_at' => now(),
                 'updated_at' => now()
             ],
             [
                 'id' => 6,
-                'name' => 'Passenger Boat',
+                'name' => 'Hopper Dredger',
                 'status' => 1,
                 'created_at' => now(),
                 'updated_at' => now()
             ],
             [
                 'id' => 7,
-                'name' => 'Reefer',
+                'name' => 'LNG Ship',
                 'status' => 1,
                 'created_at' => now(),
                 'updated_at' => now()
             ],
             [
                 'id' => 8,
-                'name' => 'RoRo',
+                'name' => 'Livestock Ship',
                 'status' => 1,
                 'created_at' => now(),
                 'updated_at' => now()
             ],
             [
                 'id' => 9,
-                'name' => 'RoLo',
+                'name' => 'MPP/TWN',
                 'status' => 1,
                 'created_at' => now(),
                 'updated_at' => now()
             ],
             [
                 'id' => 10,
-                'name' => 'Tankers',
+                'name' => 'OBA/Barge',
                 'status' => 1,
                 'created_at' => now(),
                 'updated_at' => now()
             ],
             [
                 'id' => 11,
+                'name' => 'Passenger Boat',
+                'status' => 1,
+                'created_at' => now(),
+                'updated_at' => now()
+            ],
+            [
+                'id' => 12,
+                'name' => 'Reefer',
+                'status' => 1,
+                'created_at' => now(),
+                'updated_at' => now()
+            ],
+            [
+                'id' => 13,
+                'name' => 'RoRo',
+                'status' => 1,
+                'created_at' => now(),
+                'updated_at' => now()
+            ],
+            [
+                'id' => 14,
+                'name' => 'RoLo',
+                'status' => 1,
+                'created_at' => now(),
+                'updated_at' => now()
+            ],
+            [
+                'id' => 15,
+                'name' => 'Tankers',
+                'status' => 1,
+                'created_at' => now(),
+                'updated_at' => now()
+            ],
+            [
+                'id' => 16,
                 'name' => 'Tug Boat',
                 'status' => 1,
                 'created_at' => now(),
                 'updated_at' => now()
             ],
+            [
+                'id' => 17,
+                'name' => 'Other',
+                'status' => 1,
+                'created_at' => now(),
+                'updated_at' => now()
+            ]
         ]);
         DB::statement('SET FOREIGN_KEY_CHECKS=1;');
     }
