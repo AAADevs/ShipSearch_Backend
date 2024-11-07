@@ -192,7 +192,7 @@ class UserController extends Controller
                     'max:255',
                     Rule::unique('users')->ignore($request->user()->id),
                 ],
-                'password' => ['required', 'confirmed', Password::defaults()]
+                // 'password' => ['required', 'confirmed', Password::defaults()]
             ];
 
             // checking validations
@@ -202,15 +202,9 @@ class UserController extends Controller
             }
 
             // creating user details array
-            $user_details = [];
-
-            if (Hash::check($request->get('password'), $request->user()->password)) {
-                if (!$request->user()->email_verified_at) {
-                    $user_details['email'] =  $request->get('email');
-                }
-            } else {
-                return Helper::apiResponse(false,  "Your password is invalid.");
-            }
+            $user_details = [
+                'email' => $request->get('email')
+            ];
 
             // updating user
             $request->user()->update($user_details);
