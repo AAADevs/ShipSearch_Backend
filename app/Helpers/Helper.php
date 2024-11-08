@@ -939,7 +939,10 @@ class Helper
         ];
 
         try {
-            if (isset($sub->stripe_price)) {
+            $expired_stripe_status = [
+                'incomplete_expired'
+            ];
+            if (isset($sub->stripe_price) && !in_array($sub->stripe_status, $expired_stripe_status)) {
                 $price = MemberShip::where('stripe_id', $sub->stripe_price)->first();
                 if (!empty($price)) {
                     $product = Subscription::where('stripe_id', $price->stripe_product_id)->first();
