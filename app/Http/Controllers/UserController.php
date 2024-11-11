@@ -201,6 +201,10 @@ class UserController extends Controller
                 return Helper::apiResponse(false, $validator->getMessageBag()->first());
             }
 
+            if ($request->user()->email == $request->get('email')) {
+                return Helper::apiResponse(false, 'The new email cannot be the same as the old email.');
+            }
+
             // creating user details array
             $user_details = [
                 'email' => $request->get('email')
@@ -209,7 +213,7 @@ class UserController extends Controller
             // updating user
             $request->user()->update($user_details);
             DB::commit();
-            return Helper::apiResponse(true, 'Profile updated successfully!', new UserResource(request()->user()), 200);
+            return Helper::apiResponse(true, 'Email updated successfully!', new UserResource(request()->user()), 200);
         } catch (Throwable $th) {
             DB::rollBack();
             return Helper::apiResponse(false, $th->getMessage());
@@ -288,7 +292,7 @@ class UserController extends Controller
             ]);
 
 
-            return Helper::apiResponse(true, 'OTP email varification successfull!', [], 200);
+            return Helper::apiResponse(true, 'OTP email verification successfull!', [], 200);
         } catch (Throwable $th) {
             return Helper::apiResponse(false, $th->getMessage());
         }

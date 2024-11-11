@@ -748,6 +748,7 @@ class CompanyController extends Controller
     public function create_company_ratings(Request $request)
     {
         try {
+            if (empty($request->user()->company_id)) return Helper::apiResponse(false, 'You must have a company to do this.');
             $rules = [
                 'company_id' => 'required|max:255',
                 'rating' => 'required|max:255'
@@ -787,6 +788,7 @@ class CompanyController extends Controller
     public function update_company_ratings(Request $request)
     {
         try {
+            if (empty($request->user()->company_id)) return Helper::apiResponse(false, 'You must have a company to do this.');
             $rules = [
                 'company_id' => 'required|max:255',
                 'rating' => 'required|max:255'
@@ -825,6 +827,7 @@ class CompanyController extends Controller
     public function delete_company_ratings(Request $request)
     {
         try {
+            if (empty($request->user()->company_id)) return Helper::apiResponse(false, 'You must have a company to do this.');
             $rules = [
                 'company_id' => 'required|max:255'
             ];
