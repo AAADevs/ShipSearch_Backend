@@ -48,6 +48,7 @@ class UserResource extends JsonResource
             'dial_code' => $this->dial_code,
             'phone_format' => $this->phone_format,
             'phone_country_name' => $this->phone_country_name,
+            'on_grace_period' => !empty($sub) ? $sub->onGracePeriod() : false
         ];
     }
 }
