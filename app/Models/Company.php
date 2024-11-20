@@ -40,6 +40,7 @@ class Company extends Model
         'linkedin_link',
         'twitter_link',
         'description',
+        'company_profile_image_url',
     ];
 
     public function verification()

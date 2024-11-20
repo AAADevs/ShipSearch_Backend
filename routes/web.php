@@ -155,6 +155,7 @@ Route::group(['prefix' => 'v1', 'middleware' => [PermissionMiddleware::class, Gu
                 Route::get('/charters', [CompanyAdminController::class, 'charters'])->name('name.PERMISSION.view_company_charters');
                 Route::get('/sales', [CompanyAdminController::class, 'sales'])->name('name.PERMISSION.view_company_sales');
                 Route::get('/ratings', [CompanyAdminController::class, 'ratings'])->name('name.PERMISSION.view_company_ratings');
+                Route::post('/update-company-profile-image', [CompanyAdminController::class, 'updateCompanyProfileImage'])->name('name.PERMISSION.update_company_profile_image');
             });
             // Notification
             Route::group(['prefix' => 'notifications'], function () {
