@@ -45,6 +45,7 @@ class VesselCharter extends Model
         'call_sign',
         'cargo_capacity',
         'gears',
+        'last_cargo',
         'grain_capacity',
         'grain_capacity_unit_id',
         'bale_capacity',
