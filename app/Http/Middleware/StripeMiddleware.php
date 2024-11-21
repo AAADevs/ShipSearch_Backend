@@ -86,7 +86,7 @@ class StripeMiddleware
                 'trialing'
             ];
 
-            if (!in_array($userSubscription->status, $allowed_subscription_statuses)) return Helper::apiResponse(false, $generalMessage, [
+            if (!in_array($userSubscription->stripe_status, $allowed_subscription_statuses)) return Helper::apiResponse(false, $generalMessage, [
                 'block_reason' => $noSubscriptionError
             ]);
         }
