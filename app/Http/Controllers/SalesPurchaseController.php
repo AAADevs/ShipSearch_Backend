@@ -478,7 +478,7 @@ class SalesPurchaseController extends Controller
                 'holds' => 'nullable|digits_between:1,2',
                 'hatch' => 'nullable|digits_between:1,2',
                 'cover_type' => 'nullable|max:10',
-                'price' => 'nullable|numeric|max:999999999',
+                'price' => 'nullable|between:0,999999999',
                 'price_unit_id' => 'nullable|digits_between:1,3',
                 'in_service' => 'nullable|boolean|nullable',
                 'additional_notes' => 'max:2000',
