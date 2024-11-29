@@ -1819,7 +1819,7 @@ class PortSeeder extends Seeder
       array('id' => '3526', 'region_id' => '4', 'country_id' => '83', 'name' => 'Uto', 'status' => '1', 'created_at' => now(), 'updated_at' => now()),
       array('id' => '3534', 'region_id' => '20', 'country_id' => '101', 'name' => 'Long Harbour', 'status' => '1', 'created_at' => now(), 'updated_at' => now()),
       array('id' => '3543', 'region_id' => '50', 'country_id' => '101', 'name' => 'Churchill', 'status' => '1', 'created_at' => now(), 'updated_at' => now()),
-      array('id' => '3549', 'region_id' => '45', 'country_id' => '101', 'name' => 'Botwood', 'status' => '1', 'created_at' => now(), 'updated_at' => now()),
+      array('id' => '3549', 'region_id' => '20', 'country_id' => '101', 'name' => 'Botwood', 'status' => '1', 'created_at' => now(), 'updated_at' => now()),
       array('id' => '3551', 'region_id' => '20', 'country_id' => '89', 'name' => 'Thorlakshofn', 'status' => '1', 'created_at' => now(), 'updated_at' => now()),
       array('id' => '3552', 'region_id' => '44', 'country_id' => '89', 'name' => 'Skagastrond', 'status' => '1', 'created_at' => now(), 'updated_at' => now()),
       array('id' => '3553', 'region_id' => '44', 'country_id' => '89', 'name' => 'Raufarhofn', 'status' => '1', 'created_at' => now(), 'updated_at' => now()),

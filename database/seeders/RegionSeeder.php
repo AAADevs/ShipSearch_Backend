@@ -59,7 +59,6 @@ class RegionSeeder extends Seeder
             array('id' => '42', 'name' => 'Norwegian Sea', 'status' => '1', 'created_at' => now(), 'updated_at' => now()),
             array('id' => '43', 'name' => 'Barentsz Sea', 'status' => '1', 'created_at' => now(), 'updated_at' => now()),
             array('id' => '44', 'name' => 'Greenland Sea', 'status' => '1', 'created_at' => now(), 'updated_at' => now()),
-            array('id' => '45', 'name' => 'Labrador Sea', 'status' => '1', 'created_at' => now(), 'updated_at' => now()),
             array('id' => '46', 'name' => 'Baffin Bay', 'status' => '1', 'created_at' => now(), 'updated_at' => now()),
             array('id' => '47', 'name' => 'White Sea', 'status' => '1', 'created_at' => now(), 'updated_at' => now()),
             array('id' => '50', 'name' => 'Hudson Bay', 'status' => '1', 'created_at' => now(), 'updated_at' => now()),

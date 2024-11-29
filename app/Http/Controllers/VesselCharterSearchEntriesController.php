@@ -222,7 +222,7 @@ class VesselCharterSearchEntriesController extends Controller
 
             $search_counts = VesselCharterSearchEntries::where('user_identifier', $this->user_identifier)->count();
 
-            if ($search_counts >= 10 && $this->USER_ROLE == 'guest') {
+            if ($search_counts >= 10) {
                 return Helper::apiResponse(false, 'Limit exceeded. Delete some searches to create a new one.');
             }
 
