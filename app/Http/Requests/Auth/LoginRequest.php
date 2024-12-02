@@ -57,7 +57,7 @@ class LoginRequest extends FormRequest
             // RATE LIMITING
             if (empty($ua_user)) {
                 throw ValidationException::withMessages([
-                    'email' => 'Your email or password is invalid.',
+                    'email' => 'These credentials do not match our records.',
                 ]);
             }
 

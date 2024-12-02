@@ -4,6 +4,7 @@ namespace App\Providers;
 
 use App\Models\CashierSubscription;
 use App\Models\Permission;
+use Illuminate\Auth\Middleware\RedirectIfAuthenticated;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
@@ -25,7 +26,7 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         ResetPassword::createUrlUsing(function (object $notifiable, string $token) {
-            return config('app.frontend_url')."/password-reset/$token?email={$notifiable->getEmailForPasswordReset()}";
+            return config('app.frontend_url') . "/password-reset/$token?email={$notifiable->getEmailForPasswordReset()}";
         });
 
         Cashier::useSubscriptionModel(CashierSubscription::class);
@@ -36,6 +37,12 @@ class AppServiceProvider extends ServiceProvider
                     return $user->hasPermission($permission->name);
                 });
             }
-        } catch (\Exception $e) {}
+        } catch (\Exception $e) {
+        }
+
+
+        RedirectIfAuthenticated::redirectUsing(function () {
+            return route('name.PERMISSION.view_profile');
+        });
     }
 }
