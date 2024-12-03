@@ -35,6 +35,7 @@ use App\Models\SalesPurchaseSearchEntries;
 use App\Models\SearchHasCountry;
 use App\Models\SearchHasPort;
 use App\Models\SearchHasRegion;
+use App\Models\Subscription;
 use App\Models\User;
 use App\Models\VesselCharterSearchEntries;
 use Carbon\Carbon;
@@ -45,6 +46,35 @@ use Illuminate\Http\Request;
 Route::get('/', function () {
     // return ['Laravel' => app()->version()];
     return Helper::apiResponse(true, 'Up & running... :)', null, 200);
+});
+
+Route::get('/refresh_role', function () {
+    $user = auth()->user();
+    if (empty($user)) return 'You must log in.';
+    if ($user->roles()->count()) return 'You already have a role.';
+
+    $user_subscription = $user->subscriptions()->first();
+    if (empty($user_subscription)) return 'You do not have a subscription.';
+
+    $user_subscription_product_id = $user_subscription->items()->first()->stripe_product;
+    if (empty($user_subscription_product_id)) return 'Unable to detect product.';
+
+    $product = Subscription::where('stripe_id', $user_subscription_product_id)->first();
+    if (empty($product)) return 'Product not found.';
+    $product_name = $product->name;
+
+    $sub_to_roles = [
+        'Sailor' => 'beginner_role',
+        'Officer' => 'intermediate_role',
+        'Captain' => 'advance_role',
+    ];
+    if (!array_key_exists($product_name, $sub_to_roles)) return 'Invalid product.';
+
+    $role = Role::where('name', $sub_to_roles[$product_name])->first();
+    if (empty($role)) return 'Role not found.';
+
+    $user->roles()->sync($role);
+    return 'Role attached!';
 });
 
 Route::group(['prefix' => 'v1', 'middleware' => [PermissionMiddleware::class, GuestSessionMiddleware::class]], function () {
@@ -70,7 +100,7 @@ Route::group(['prefix' => 'v1', 'middleware' => [PermissionMiddleware::class, Gu
         // Route::get('/__sync_user_role', function () {
         //     try {
         //         if (auth()->user()->roles()->count() == 0) {
-        //             $role = Role::where('name', 'user_basic')->first();
+        //             $role = Role::where('name', 'beginner_role')->first();
         //             if (empty($role))  return 'Role not found. Please run these seeders: RoleSeeder , PermissionSeeder , PermissionRoleSeeder';
         //             auth()->user()->roles()->attach($role);
         //             return 'Test role assigned without subscription dependency. Check user API for permission property';

@@ -20,5 +20,5 @@ yarn-error.log
 index.html
 .htaccess
 index.php
-composer.json
+# composer.json
 composer.lock

@@ -18,10 +18,11 @@ class RoleSeeder extends Seeder
         DB::table('role_user')->truncate();
         DB::table('roles')->truncate();
         $role_names = [
-            'user_basic_trial',
-            'user_basic',
-            'user_standard',
-            'user_premium',
+            'beginner_role',
+            'intermediate_role',
+            'advance_role',
+            'professional_role',
+            'expert_role',
         ];
         $roles = [];
         $created_at = now();

@@ -46,10 +46,11 @@ class CargoSearchEntriesController extends Controller
             'quantity_unit_id',
             // 'company_id'
         ],
-        'user_basic_trial' => [
+        'beginner_role' => [
             'id',
             'cargo_id',
             'cargo_type_id',
+            'created_at',
             'laycan_date_from',
             'laycan_date_to',
             'loading_region_ids',
@@ -58,43 +59,13 @@ class CargoSearchEntriesController extends Controller
             'discharge_region_ids',
             'discharge_country_ids',
             'discharge_port_ids',
-            'max_height',
-            'max_height_unit_id',
-            'max_loa',
-            'max_loa_unit_id',
-            'stowage_factor',
-            'stowage_factor_unit_id',
-            'commission',
             'quantity',
             'quantity_unit_id',
-            'gear_lifting_capacity',
-            'gear_lifting_capacity_unit_id',
-            'loading_rate',
-            'loading_rate_unit_id',
-            'dispatch_rate',
-            'dispatch_rate_unit_id',
-            'over_age',
-            'loading_equipment_required',
-            'discharge_equipment_required',
-            'combinable_cargo',
-            'hazmat',
-            'loading_equipment_notes',
-            'discharge_equipment_notes',
-            'notes',
-            'created_at',
-            'updated_at',
-            // 'posted_by_id',
-            'loading_rate_unit_id_time',
-            'dispatch_rate_unit_id_time',
-            'company_id'
         ],
-        'user_basic' => [
+        'intermediate_role' => [
             '*'
         ],
-        'user_standard' => [
-            '*'
-        ],
-        'user_premium' => [
+        'advance_role' => [
             '*'
         ],
     ];
