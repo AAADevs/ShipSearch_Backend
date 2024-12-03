@@ -88,7 +88,6 @@ class PermissionSeeder extends Seeder
             'view_contact_us',
             'view_privacy_policy',
             'view_terms_and_conditions',
-            // after applying middleware
             'test_sync_current_role',
             'request_company_verification',
             'search_user',
@@ -132,6 +131,9 @@ class PermissionSeeder extends Seeder
             'download_vessel_for_charter_searches',
             'email_vessel_for_sale_searches',
             'download_vessel_for_sale_searches',
+            'update_company_profile_image',
+            'view_tools_ais',
+            'view_rss',
         ];
         $permissions = [];
         $created_at = now();
