@@ -42,6 +42,7 @@ use Carbon\Carbon;
 use Ichtrojan\Otp\Otp;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Redis;
 
 Route::get('/', function () {
     // return ['Laravel' => app()->version()];
