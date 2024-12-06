@@ -142,13 +142,6 @@ Route::group(['prefix' => 'v1', 'middleware' => [PermissionMiddleware::class, Gu
 
         // Email Verified Group
         Route::middleware(['verified'])->group(function () {
-            // Cargo
-            Route::group(['prefix' => 'cargo'], function () {
-                Route::get('/', [CargoController::class, 'index'])->name('name.PERMISSION.view_self_cargo');
-                Route::post('store', [CargoController::class, 'store'])->name('name.PERMISSION.create_cargo');
-                Route::post('update', [CargoController::class, 'update'])->name('name.PERMISSION.update_cargo');
-                Route::post('delete', [CargoController::class, 'destroy'])->name('name.PERMISSION.delete_cargo');
-            });
             // Company
             Route::group(['prefix' => 'company'], function () {
                 Route::get('/', [CompanyController::class, 'index'])->name('name.PERMISSION.view_company');
@@ -164,6 +157,13 @@ Route::group(['prefix' => 'v1', 'middleware' => [PermissionMiddleware::class, Gu
                 Route::post('give-ratings', [CompanyController::class, 'create_company_ratings'])->name('name.PERMISSION.create_company_ratings');
                 Route::post('update-ratings', [CompanyController::class, 'update_company_ratings'])->name('name.PERMISSION.update_company_ratings');
                 Route::post('delete-ratings', [CompanyController::class, 'delete_company_ratings'])->name('name.PERMISSION.delete_company_ratings');
+            });
+            // Cargo
+            Route::group(['prefix' => 'cargo'], function () {
+                Route::get('/', [CargoController::class, 'index'])->name('name.PERMISSION.view_self_cargo');
+                Route::post('store', [CargoController::class, 'store'])->name('name.PERMISSION.create_cargo');
+                Route::post('update', [CargoController::class, 'update'])->name('name.PERMISSION.update_cargo');
+                Route::post('delete', [CargoController::class, 'destroy'])->name('name.PERMISSION.delete_cargo');
             });
             // Vessel & Charter
             Route::group(['prefix' => 'vesselcharter'], function () {
