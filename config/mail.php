@@ -37,6 +37,7 @@ return [
     'mailers' => [
 
         'smtp' => [
+            'scheme' => 'smtp',
             'transport' => 'smtp',
             'url' => env('MAIL_URL'),
             'host' => env('MAIL_HOST', '127.0.0.1'),

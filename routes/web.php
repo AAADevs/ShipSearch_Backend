@@ -30,6 +30,7 @@ use App\Http\Middleware\UserActivityMiddleware;
 use App\Http\Resources\UserResource;
 use App\Models\CargoSearchEntries;
 use App\Models\Company;
+use App\Models\ProductHasRole;
 use App\Models\Role;
 use App\Models\SalesPurchaseSearchEntries;
 use App\Models\SearchHasCountry;
@@ -42,8 +43,27 @@ use Carbon\Carbon;
 use Ichtrojan\Otp\Otp;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Redis;
 
 Route::get('/', function () {
+    // Redis::publish('shipsearch:test-channel1', json_encode([
+    //     'type' => 'new_message',
+    //     'body' => [
+    //         'message' => 'hi'
+    //     ]
+    // ]));
+    // Redis::publish('shipsearch:test-channel1', json_encode([
+    //     'type' => 'new_message',
+    //     'body' => [
+    //         'message' => 'hi'
+    //     ]
+    // ]));
+    // Redis::publish('shipsearch:test-channel1', json_encode([
+    //     'type' => 'new_message',
+    //     'body' => [
+    //         'message' => 'hi'
+    //     ]
+    // ]));
     // return ['Laravel' => app()->version()];
     return Helper::apiResponse(true, 'Up & running... :)', null, 200);
 });

@@ -25,77 +25,91 @@ class CargoTypesSeeder extends Seeder
             ],
             [
                 'id' => 2,
-                'name' => "Containers (20 ft.)",
+                'name' => "Containers (20ft.)",
                 'status' => 1,
                 'created_at' => now(),
                 'updated_at' => now()
             ],
             [
                 'id' => 3,
-                'name' => "Containers (40 ft)",
+                'name' => "Containers (20ft. HC)",
                 'status' => 1,
                 'created_at' => now(),
                 'updated_at' => now()
             ],
             [
                 'id' => 4,
-                'name' => "Livestock",
+                'name' => "Containers (40ft)",
                 'status' => 1,
                 'created_at' => now(),
                 'updated_at' => now()
             ],
             [
                 'id' => 5,
-                'name' => "LPG/LNG",
+                'name' => "Containers (40ft. HC)",
                 'status' => 1,
                 'created_at' => now(),
                 'updated_at' => now()
             ],
             [
                 'id' => 6,
-                'name' => "Other",
+                'name' => "Livestock",
                 'status' => 1,
                 'created_at' => now(),
                 'updated_at' => now()
             ],
             [
                 'id' => 7,
-                'name' => "Pallets",
+                'name' => "LPG/LNG",
                 'status' => 1,
                 'created_at' => now(),
                 'updated_at' => now()
             ],
             [
                 'id' => 8,
-                'name' => "Petroleum",
+                'name' => "Pallets",
                 'status' => 1,
                 'created_at' => now(),
                 'updated_at' => now()
             ],
             [
                 'id' => 9,
-                'name' => "Project",
+                'name' => "Petroleum/Oil",
                 'status' => 1,
                 'created_at' => now(),
                 'updated_at' => now()
             ],
             [
                 'id' => 10,
-                'name' => "Ro-Lo",
+                'name' => "Project",
                 'status' => 1,
                 'created_at' => now(),
                 'updated_at' => now()
             ],
             [
                 'id' => 11,
-                'name' => "Ro-Ro",
+                'name' => "Ro-Lo",
                 'status' => 1,
                 'created_at' => now(),
                 'updated_at' => now()
             ],
             [
                 'id' => 12,
+                'name' => "Ro-Ro",
+                'status' => 1,
+                'created_at' => now(),
+                'updated_at' => now()
+            ],
+            [
+                'id' => 13,
                 'name' => "Vehicles",
+                'status' => 1,
+                'created_at' => now(),
+                'updated_at' => now()
+            ],
+            [
+                'id' => 14,
+                'name' => "Other (Add details under Additional Notes)",
                 'status' => 1,
                 'created_at' => now(),
                 'updated_at' => now()

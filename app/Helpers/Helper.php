@@ -26,6 +26,7 @@ use App\Models\VesselCharterSearchEntries;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\URL;
 use Throwable;
@@ -67,6 +68,7 @@ class Helper
             $uid = $prefix . $padded;
             return $uid;
         } catch (Throwable $th) {
+            Log::error('Error: ' . $th->getMessage());
             dd($th->getMessage());
         }
     }
@@ -95,6 +97,7 @@ class Helper
                 ]);
             }
         } catch (Throwable $th) {
+            Log::error('Error: ' . $th->getMessage());
             dd($th->getMessage());
         }
     }
@@ -124,6 +127,7 @@ class Helper
                 ]);
             }
         } catch (Throwable $th) {
+            Log::error('Error: ' . $th->getMessage());
             dd($th->getMessage());
         }
     }
@@ -153,6 +157,7 @@ class Helper
                 ]);
             }
         } catch (Throwable $th) {
+            Log::error('Error: ' . $th->getMessage());
             dd($th->getMessage());
         }
     }
@@ -163,6 +168,7 @@ class Helper
 
             return 'OK';
         } catch (Throwable $th) {
+            Log::error('Error: ' . $th->getMessage());
             dd($th->getMessage());
         }
     }
@@ -289,6 +295,7 @@ class Helper
                 'tabUUID' => $tabUUIDForMessage
             ], 200);
         } catch (Throwable $th) {
+            Log::error('Error: ' . $th->getMessage());
             return self::apiResponse(false, $th->getMessage());
         }
     }
@@ -306,6 +313,7 @@ class Helper
                 return '00';
             }
         } catch (Throwable $th) {
+            Log::error('Error: ' . $th->getMessage());
             return self::apiResponse(false, $th->getMessage());
         }
     }
@@ -424,6 +432,7 @@ class Helper
             }
             return $matchedUsers;
         } catch (Throwable $th) {
+            Log::error('Error: ' . $th->getMessage());
             return [];
         }
     }
@@ -564,6 +573,7 @@ class Helper
             }
             return $matchedUsers;
         } catch (Throwable $th) {
+            Log::error('Error: ' . $th->getMessage());
             return [];
         }
     }
@@ -655,6 +665,7 @@ class Helper
             }
             return $matchedUsers;
         } catch (Throwable $th) {
+            Log::error('Error: ' . $th->getMessage());
             return [];
         }
     }
@@ -682,6 +693,7 @@ class Helper
             curl_close($curl);
             return json_decode($response, true);
         } catch (Throwable $th) {
+            Log::error('Error: ' . $th->getMessage());
             return [];
         }
     }
@@ -732,6 +744,7 @@ class Helper
             dd('Done', $first, $after, $remainingRequest);
             return Helper::apiResponse(true, 'OK', [], 200);
         } catch (Throwable $th) {
+            Log::error('Error: ' . $th->getMessage());
             return Helper::apiResponse(false, $th->getMessage());
         }
     }
@@ -805,6 +818,7 @@ class Helper
             }
             return self::apiResponse(true, 'Converted and dumpped', [], 200);
         } catch (Throwable $th) {
+            Log::error('Error: ' . $th->getMessage());
             return self::apiResponse(false, $th->getMessage());
         }
     }
@@ -904,6 +918,7 @@ class Helper
 
             return true;
         } catch (Throwable $th) {
+            Log::error('Error in mailer:' . $th->getMessage());
             return false;
         }
     }
@@ -969,6 +984,7 @@ class Helper
             }
             return $subscriptionDetails;
         } catch (Throwable $th) {
+            Log::error('Error: ' . $th->getMessage());
             return $subscriptionDetails;
         }
     }
@@ -1020,6 +1036,7 @@ class Helper
             }
             return $sub_object;
         } catch (Throwable $th) {
+            Log::error('Error: ' . $th->getMessage());
             return $sub_object;
         }
     }
@@ -1071,7 +1088,27 @@ class Helper
                 }
             }
         } catch (Throwable $th) {
+            Log::error('Error: ' . $th->getMessage());
             return $th->getMessage();
+        }
+    }
+
+    public static function handleRedisMessages($message)
+    {
+        try {
+            $payload = json_decode($message);
+            if (!empty($payload)) {
+                $type = $payload->type ?? null;
+                $body = $payload->body ?? null;
+                if ($type && $body) {
+                    if ($type == 'new_message') {
+                        $message = $body->message;
+                        // self::mailer('forgot-password-otp', ['user' => 'hassan'], 'hassan@crosswayconsulting.com');
+                    }
+                }
+            }
+        } catch (Throwable $th) {
+            Log::error('Error in handleRedisMessages:' . $th->getMessage());
         }
     }
 }
