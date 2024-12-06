@@ -367,8 +367,10 @@ class CargoController extends Controller
             } catch (Throwable $th) {
             }
 
+            $cargo = Cargo::where('cargo_id', $request->get('cargo_id'))->first();
             return Helper::apiResponse(true, 'Cargo updated successfully!', [
-                'cargo_id' => $request->get('cargo_id')
+                'cargo_id' => $request->get('cargo_id'),
+                'updated' => $cargo
             ], 200);
         } catch (Throwable $th) {
             return Helper::apiResponse(false, $th->getMessage());

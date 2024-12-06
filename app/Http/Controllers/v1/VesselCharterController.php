@@ -553,8 +553,10 @@ class VesselCharterController extends Controller
             } catch (Throwable $th) {
             }
 
+            $vessel_charter = VesselCharter::where('vessel_id', $request->get('vessel_id'))->first();
             return Helper::apiResponse(true, 'Vessel updated successfully!', [
-                'vessel_id' => $request->get('vessel_id')
+                'vessel_id' => $request->get('vessel_id'),
+                'updated' => $vessel_charter
             ], 200);
         } catch (Throwable $th) {
             return Helper::apiResponse(false, $th->getMessage());

@@ -557,8 +557,10 @@ class SalesPurchaseController extends Controller
             } catch (Throwable $th) {
             }
 
+            $vessel_sale = SalesPurchase::where('vessel_sale_id', $request->get('vessel_sale_id'))->first();
             return Helper::apiResponse(true, 'Sales & purchase updated successfully!', [
-                'vessel_sale_id' => $request->get('vessel_sale_id')
+                'vessel_sale_id' => $request->get('vessel_sale_id'),
+                'updated' => $vessel_sale
             ], 200);
         } catch (Throwable $th) {
             return Helper::apiResponse(false, $th->getMessage());
