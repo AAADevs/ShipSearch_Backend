@@ -98,6 +98,7 @@ class SalesPurchase extends Model
         'bunker_capacity_three_unit_id',
         'bunker_capacity_three_unit_gal_id',
         'company_id',
+        'bwts',
     ];
 
     public function getVesselTypeAttribute()
