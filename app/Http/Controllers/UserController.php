@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Events\UserEmailVerified;
 use App\Helpers\Helper;
 use App\Models\User;
 use App\Http\Controllers\Controller;
@@ -291,6 +292,7 @@ class UserController extends Controller
                 'email_verified_at' => now()
             ]);
 
+            event(new UserEmailVerified($user->id));
 
             return Helper::apiResponse(true, 'OTP email verification successfull!', [], 200);
         } catch (Throwable $th) {
