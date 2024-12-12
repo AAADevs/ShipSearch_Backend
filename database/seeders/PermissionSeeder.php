@@ -61,7 +61,7 @@ class PermissionSeeder extends Seeder
             'create_vessel_for_sale_search',
             'update_vessel_for_sale_search',
             'delete_vessel_for_sale_search',
-            'view_messanger',
+            'view_messenger',
             'search_chat',
             'send_message',
             'receive_message',
