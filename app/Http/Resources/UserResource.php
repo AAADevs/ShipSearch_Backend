@@ -36,6 +36,7 @@ class UserResource extends JsonResource
             'linkedin_link' => $this->linkedin_link,
             'twitter_link' => $this->twitter_link,
             'company' => null,
+            'company_id' => $this->company_id,
             // 'business' => $this->business,
             'email_verified_at' => $this->email_verified_at,
             'is_online' => $this->is_online,

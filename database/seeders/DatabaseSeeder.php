@@ -38,6 +38,7 @@ class DatabaseSeeder extends Seeder
             UserCompanyRequestTypesSeeder::class,
             UserCompanyRequestStatusSeeder::class,
             NotificationTypesSeeder::class,
+            FavouriteEntryTypeSeeder::class,
         ]);
     }
 }
