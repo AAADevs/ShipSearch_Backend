@@ -12,6 +12,7 @@ use App\Http\Controllers\CustomValidationController;
 use App\Http\Controllers\DirectoryController;
 use App\Http\Controllers\EarlyAccessController;
 use App\Http\Controllers\EventController;
+use App\Http\Controllers\FavouriteEntryController;
 use App\Http\Controllers\NotificationsController;
 use App\Http\Controllers\PortController;
 use App\Http\Controllers\RegionController;
@@ -180,6 +181,13 @@ Route::group(['prefix' => 'v1', 'middleware' => [PermissionMiddleware::class, Gu
                 Route::post('update', [SalesPurchaseController::class, 'update'])->name('name.PERMISSION.update_vessel_for_sale');
                 Route::post('delete', [SalesPurchaseController::class, 'destroy'])->name('name.PERMISSION.delete_vessel_for_sale');
                 Route::post('delete/image', [SalesPurchaseController::class, 'delete_image'])->name('name.PERMISSION.delete_vessel_for_sale');
+            });
+            // Auto Fill
+            Route::group(['prefix' => 'favourite'], function () {
+                Route::post('/', [FavouriteEntryController::class, 'index'])->name('name.PERMISSION.view_favorite_entries');
+                Route::post('/store', [FavouriteEntryController::class, 'store'])->name('name.PERMISSION.add_favorite_entries');
+                Route::post('/update', [FavouriteEntryController::class, 'update'])->name('name.PERMISSION.update_favorite_entries');
+                Route::post('/delete', [FavouriteEntryController::class, 'destroy'])->name('name.PERMISSION.delete_favorite_entries');
             });
             // Search
             Route::group(['prefix' => 'search'], function () {

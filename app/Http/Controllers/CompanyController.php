@@ -34,6 +34,8 @@ class CompanyController extends Controller
         try {
             $companyObject = [
                 'company' => [],
+                'create_request' => [],
+                'join_request' => [],
             ];
             $user = auth()->user();
             if ($user->company_id) {
@@ -68,6 +70,7 @@ class CompanyController extends Controller
                     $company->status = $company->status ? 'active' : 'inactive';
                     $companyObject['company'] = $company;
                 }
+                $create_request = AdminCompanyRequest::where('requestee_id', $user->id)->first();
             }
             return $companyObject;
         } catch (Throwable $th) {

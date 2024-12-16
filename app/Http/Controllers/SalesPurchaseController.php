@@ -8,6 +8,7 @@ use App\Events\SaleUpdatedEvent;
 use App\Helpers\Helper;
 use App\Models\SalesPurchase;
 use App\Http\Controllers\Controller;
+use App\Models\FavouriteEntry;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -209,6 +210,12 @@ class SalesPurchaseController extends Controller
                 return Helper::apiResponse(false, 'Unable to add new entry. Authentication error occured.');
             }
 
+            $isFav = $request->get('favourite');
+            if ($isFav == 1) {
+                $fav_counts = FavouriteEntry::where([['user_id', $posted_by_id], ['type', 3]])->count();
+                if ($fav_counts >= 10) return Helper::apiResponse(false, 'Unable to add to favourite. Limit exceeded.');
+            }
+
             $total_entries = SalesPurchase::count();
             $uuid = Helper::paddedStrGenerator('sale', $total_entries);
             $vessel_data = [
@@ -313,6 +320,14 @@ class SalesPurchaseController extends Controller
             }
 
             $created = SalesPurchase::create($vessel_data);
+
+            if ($isFav == 1) {
+                FavouriteEntry::create([
+                    'user_id' => $user->id,
+                    'type' => 3,
+                    'payload' => json_encode($created)
+                ]);
+            }
 
             // event trigger
             try {

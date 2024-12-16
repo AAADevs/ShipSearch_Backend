@@ -7,6 +7,7 @@ use App\Events\CargoDeletedEvent;
 use App\Events\CargoUpdatedEvent;
 use App\Helpers\Helper;
 use App\Http\Controllers\Controller;
+use App\Models\FavouriteEntry;
 use App\Models\v1\Cargo;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
@@ -177,6 +178,12 @@ class CargoController extends Controller
                 return Helper::apiResponse(false, 'Unable to add new cargo entry. Authentication error occured.');
             }
 
+            $isFav = $request->get('favourite');
+            if ($isFav == 1) {
+                $fav_counts = FavouriteEntry::where([['user_id', $posted_by_id], ['type', 1]])->count();
+                if ($fav_counts >= 10) return Helper::apiResponse(false, 'Unable to add to favourite. Limit exceeded.');
+            }
+
             $total_entries = Cargo::count();
             $uuid = Helper::paddedStrGenerator('cargo', $total_entries);
             $created = Cargo::create([
@@ -218,6 +225,14 @@ class CargoController extends Controller
                 'posted_by_id' => $posted_by_id,
                 'company_id' => $user->company_id
             ]);
+
+            if ($isFav == 1) {
+                FavouriteEntry::create([
+                    'user_id' => $user->id,
+                    'type' => 1,
+                    'payload' => json_encode($created)
+                ]);
+            }
 
             // event trigger
             try {
