@@ -430,7 +430,7 @@ class SalesPurchaseSearchEntriesController extends Controller
             }
 
 
-            $sales_purchase_search_result_exact = SalesPurchase::with(['company'])->select($this->QUERY_COLUMNS)->whereRaw($exact_search_query)->get();
+            $sales_purchase_search_result_exact = SalesPurchase::with(['company'])->select($this->QUERY_COLUMNS)->whereRaw($exact_search_query)->orderBy('created_at', 'ASC')->get();
 
             $exact_match_sales_purchase_ids = $sales_purchase_search_result_exact->pluck('id')->toArray();
 
@@ -440,7 +440,7 @@ class SalesPurchaseSearchEntriesController extends Controller
                 $sales_purchase_search_results_similar->whereNotIn('id', $exact_match_sales_purchase_ids);
             }
 
-            $sales_purchase_search_results_similar = $sales_purchase_search_results_similar->get();
+            $sales_purchase_search_results_similar = $sales_purchase_search_results_similar->orderBy('created_at', 'ASC')->get();
 
             // // Encryption START
             // $encrypter = new Encrypter(base64_decode('DluI9Xu78AHpgdSxsaLNCubUML80qMIiLpidC8CK47Q=') , 'AES-256-GCM');

@@ -475,7 +475,7 @@ class CargoSearchEntriesController extends Controller
                 $similar_search_query .= ' OR ' . '( laycan_date_to = "' . $cargo_search_entry->laycan_date_to . '" )';
             }
 
-            $cargo_search_results_exact = Cargo::with(['company'])->select($this->QUERY_COLUMNS)->whereRaw($exact_search_query)->orderBy('cargo_id', 'ASC')->get();
+            $cargo_search_results_exact = Cargo::with(['company'])->select($this->QUERY_COLUMNS)->whereRaw($exact_search_query)->orderBy('created_at', 'ASC')->get();
 
             $exact_match_cargo_ids = $cargo_search_results_exact->pluck('id')->toArray();
 
@@ -485,7 +485,7 @@ class CargoSearchEntriesController extends Controller
                 $cargo_search_results_similar->whereNotIn('id', $exact_match_cargo_ids);
             }
 
-            $cargo_search_results_similar = $cargo_search_results_similar->orderBy('cargo_id', 'ASC')->get();
+            $cargo_search_results_similar = $cargo_search_results_similar->orderBy('created_at', 'ASC')->get();
 
             // // Encryption START
             // $encrypter = new Encrypter(base64_decode('DluI9Xu78AHpgdSxsaLNCubUML80qMIiLpidC8CK47Q=') , 'AES-256-GCM');
