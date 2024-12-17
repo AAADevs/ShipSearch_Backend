@@ -88,7 +88,7 @@ class VesselCharterController extends Controller
     public function index()
     {
         try {
-            $list = auth()->user()->vesselcharters;
+            $list = auth()->user()->vesselcharters()->orderBy('created_at', 'DESC')->get();
             return Helper::apiResponse(true, 'Fetched!', [
                 'list' => $list
             ], 200);

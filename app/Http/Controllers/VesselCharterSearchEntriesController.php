@@ -526,7 +526,7 @@ class VesselCharterSearchEntriesController extends Controller
                 $similar_search_query .= ' OR ' . '( ' . $dwt_range_query . ' )';
             }
 
-            $vessel_charter_search_result_exact = VesselCharter::with(['company'])->select($this->QUERY_COLUMNS)->whereRaw($exact_search_query)->get();
+            $vessel_charter_search_result_exact = VesselCharter::with(['company'])->select($this->QUERY_COLUMNS)->whereRaw($exact_search_query)->orderBy('created_at', 'ASC')->get();
 
             $exact_match_vessel_charter_ids = $vessel_charter_search_result_exact->pluck('id')->toArray();
 
@@ -536,7 +536,7 @@ class VesselCharterSearchEntriesController extends Controller
                 $vessel_charter_search_results_similar->whereNotIn('id', $exact_match_vessel_charter_ids);
             }
 
-            $vessel_charter_search_results_similar = $vessel_charter_search_results_similar->get();
+            $vessel_charter_search_results_similar = $vessel_charter_search_results_similar->orderBy('created_at', 'ASC')->get();
 
             // // Encryption START
             // $encrypter = new Encrypter(base64_decode('DluI9Xu78AHpgdSxsaLNCubUML80qMIiLpidC8CK47Q=') , 'AES-256-GCM');

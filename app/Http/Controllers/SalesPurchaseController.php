@@ -79,7 +79,7 @@ class SalesPurchaseController extends Controller
     public function index()
     {
         try {
-            $list = auth()->user()->salespurchases;
+            $list = auth()->user()->salespurchases()->orderBy('created_at', 'DESC')->get();
             return Helper::apiResponse(true, 'Fetched!', [
                 'list' => $list
             ], 200);
