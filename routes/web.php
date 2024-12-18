@@ -149,6 +149,7 @@ Route::group(['prefix' => 'v1', 'middleware' => [PermissionMiddleware::class, Gu
                 Route::match(['GET', 'POST'], 'search', [CompanyController::class, 'search'])->name('name.PERMISSION.search_company');
                 // Route::post('verify', [CompanyController::class, 'request_verification'])->name('name.PERMISSION.request_company_verification');
                 Route::post('store', [CompanyController::class, 'store'])->name('name.PERMISSION.create_company');
+                Route::post('cancel-create-request', [CompanyController::class, 'cancelCreateRequest'])->name('name.PERMISSION.create_company');
                 Route::post('attach', [CompanyController::class, 'attach'])->name('name.PERMISSION.attach_company');
                 Route::post('update-documents', [CompanyController::class, 'updateDocs'])->name('name.PERMISSION.update_documents');
                 Route::get('requests', [CompanyController::class, 'get_all_requests'])->name('name.PERMISSION.view_all_requests');
