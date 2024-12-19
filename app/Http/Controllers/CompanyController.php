@@ -34,8 +34,6 @@ class CompanyController extends Controller
         try {
             $companyObject = [
                 'company' => [],
-                'create_request' => [],
-                'join_request' => [],
             ];
             $user = auth()->user();
             if ($user->company_id) {
@@ -69,8 +67,11 @@ class CompanyController extends Controller
                 if ($company) {
                     $company->status = $company->status ? 'active' : 'inactive';
                     $companyObject['company'] = $company;
+                    $company_request = AdminCompanyRequest::where([['company_id', $company->id], ['requestee_id', $user->id]])->with(['request_type', 'request_status'])->first();
+                    if ($company_request) {
+                        $companyObject['company']['company_request'] = $company_request;
+                    }
                 }
-                $create_request = AdminCompanyRequest::where('requestee_id', $user->id)->first();
             }
             return $companyObject;
         } catch (Throwable $th) {
@@ -247,7 +248,7 @@ class CompanyController extends Controller
                                     $filePath = "/company_docs/" . $created->id . '/' . $fileName;
                                     $stored = Storage::disk('private')->put($filePath, $fileContent);
                                     if ($stored) {
-                                        $files_names[] = $filePath;
+                                        $files_names[] = url($filePath);
                                     } else {
                                         throw new Exception('Failed to store the file.');
                                     }
@@ -658,7 +659,7 @@ class CompanyController extends Controller
             ])->first();
             if (empty($user_request)) return Helper::apiResponse(false, 'Unable to cancel request. Request not found.');
             if ($user_request->company_id == $user->company_id) {
-                Company::where([['id', $user->company_id], ['admin_id', $user->id]])->update([
+                Company::where([['id', $user_request->company_id], ['admin_id', $user_request->requestee_id]])->update([
                     'admin_id' => null,
                     'pending_verification' => 0,
                     'verification_due_date' => null,
@@ -672,7 +673,7 @@ class CompanyController extends Controller
                 'request_status_id' => 4,
                 'rejection_reason' => 'User cancelled.',
             ]);
-            return Helper::apiResponse(true, 'Request has been cancelled.', [], 200);
+            return Helper::apiResponse(true, 'Company registration request has been cancelled.', [], 200);
         } catch (Throwable $th) {
             return Helper::apiResponse(false, $th->getMessage());
         }
