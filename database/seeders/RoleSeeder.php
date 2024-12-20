@@ -14,28 +14,30 @@ class RoleSeeder extends Seeder
      */
     public function run(): void
     {
-        DB::statement('SET FOREIGN_KEY_CHECKS=0;');
-        DB::table('role_user')->truncate();
-        DB::table('roles')->truncate();
-        $role_names = [
-            'beginner_role',
-            'intermediate_role',
-            'advance_role',
-            'professional_role',
-            'expert_role',
-        ];
-        $roles = [];
-        $created_at = now();
-        $updated_at = $created_at;
-        foreach ($role_names as $name) {
-            $roles[] = [
-                'id' => Str::uuid(),
-                'name' => $name,
-                'created_at' => $created_at,
-                'updated_at' => $updated_at,
+        if ($this->command->confirm('Confirmation?')) {
+            DB::statement('SET FOREIGN_KEY_CHECKS=0;');
+            DB::table('role_user')->truncate();
+            DB::table('roles')->truncate();
+            $role_names = [
+                'beginner_role',
+                'intermediate_role',
+                'advance_role',
+                'professional_role',
+                'expert_role',
             ];
+            $roles = [];
+            $created_at = now();
+            $updated_at = $created_at;
+            foreach ($role_names as $name) {
+                $roles[] = [
+                    'id' => Str::uuid(),
+                    'name' => $name,
+                    'created_at' => $created_at,
+                    'updated_at' => $updated_at,
+                ];
+            }
+            DB::table('roles')->insert($roles);
+            DB::statement('SET FOREIGN_KEY_CHECKS=1;');
         }
-        DB::table('roles')->insert($roles);
-        DB::statement('SET FOREIGN_KEY_CHECKS=1;');
     }
 }

@@ -16,25 +16,27 @@ class PermissionRoleSeeder extends Seeder
      */
     public function run(): void
     {
-        DB::beginTransaction();
-        $permissions_all = Permission::all();
+        if ($this->command->confirm('Confirmation?')) {
+            DB::beginTransaction();
+            $permissions_all = Permission::all();
 
-        if ($permissions_all->isNotEmpty()) {
-            $currentTimestamp = now();
-            $syncData = [];
+            if ($permissions_all->isNotEmpty()) {
+                $currentTimestamp = now();
+                $syncData = [];
 
-            foreach ($permissions_all as $permission) {
-                $syncData[$permission->id] = [
-                    'created_at' => $currentTimestamp,
-                    'updated_at' => $currentTimestamp,
-                ];
+                foreach ($permissions_all as $permission) {
+                    $syncData[$permission->id] = [
+                        'created_at' => $currentTimestamp,
+                        'updated_at' => $currentTimestamp,
+                    ];
+                }
+
+                foreach (Role::all() as $role) {
+                    $role->permissions()->sync($syncData);
+                }
             }
 
-            foreach (Role::all() as $role) {
-                $role->permissions()->sync($syncData);
-            }
+            DB::commit();
         }
-
-        DB::commit();
     }
 }
