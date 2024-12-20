@@ -134,6 +134,14 @@ class PermissionSeeder extends Seeder
             'update_company_profile_image',
             'view_tools_ais',
             'view_rss',
+            'view_mailing_list',
+            'create_mailing_list',
+            'update_mailing_list',
+            'delete_mailing_list',
+            'name.PERMISSION.view_favorite_entries',
+            'name.PERMISSION.add_favorite_entries',
+            'name.PERMISSION.update_favorite_entries',
+            'name.PERMISSION.delete_favorite_entries',
         ];
         $permissions = [];
         $created_at = now();

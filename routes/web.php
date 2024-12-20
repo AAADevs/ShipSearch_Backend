@@ -13,6 +13,7 @@ use App\Http\Controllers\DirectoryController;
 use App\Http\Controllers\EarlyAccessController;
 use App\Http\Controllers\EventController;
 use App\Http\Controllers\FavouriteEntryController;
+use App\Http\Controllers\MailingListController;
 use App\Http\Controllers\NotificationsController;
 use App\Http\Controllers\PortController;
 use App\Http\Controllers\RegionController;
@@ -222,6 +223,13 @@ Route::group(['prefix' => 'v1', 'middleware' => [PermissionMiddleware::class, Gu
                 Route::post('/read', [NotificationsController::class, 'update'])->name('name.PERMISSION.read_notifications');
                 Route::post('/read-all', [NotificationsController::class, 'update_all'])->name('name.PERMISSION.read_notifications');
                 Route::post('/delete', [NotificationsController::class, 'destroy'])->name('name.PERMISSION.delete_notifications');
+            });
+            // Mailing list
+            Route::group(['prefix' => 'mailing'], function () {
+                Route::post('/', [MailingListController::class, 'index'])->name('name.PERMISSION.view_mailing_list');
+                Route::post('/store', [MailingListController::class, 'store'])->name('name.PERMISSION.create_mailing_list');
+                Route::post('/update', [MailingListController::class, 'update'])->name('name.PERMISSION.update_mailing_list');
+                Route::post('/delete', [MailingListController::class, 'destroy'])->name('name.PERMISSION.delete_mailing_list');
             });
         });
     });

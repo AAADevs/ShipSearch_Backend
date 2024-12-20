@@ -25,10 +25,6 @@ class PermissionMiddleware
                 'name.PERMISSION.update_profile_image',
                 'name.PERMISSION.update_password',
                 'name.PERMISSION.view_notifications',
-                'name.PERMISSION.view_favorite_entries',
-                'name.PERMISSION.add_favorite_entries',
-                'name.PERMISSION.update_favorite_entries',
-                'name.PERMISSION.delete_favorite_entries',
             ];
 
             $user = auth()->check() ? auth()->user() : null;
