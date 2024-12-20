@@ -28,9 +28,10 @@ class TestRedis extends Command
     public function handle()
     {
         $channel = $this->argument('channel');
-        Redis::subscribe([$channel], function ($message) use ($channel) {
-            echo "Channel: {$channel}, Message\n";
-            Helper::handleRedisMessages($message);
+        // ini_set("default_socket_timeout", -1);
+        Redis::subscribe(['shipsearch:test-channel1'], function ($message) use ($channel) {
+            echo "Channel: shipsearch:test-channel1, Message\n";
+            // Helper::handleRedisMessages($message);
         });
     }
 }
