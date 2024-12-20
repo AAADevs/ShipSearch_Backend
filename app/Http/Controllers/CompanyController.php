@@ -655,8 +655,7 @@ class CompanyController extends Controller
             $user_request = AdminCompanyRequest::where([
                 ['requestee_id', $user->id],
                 ['request_type_id', 1],
-                ['request_status_id', 1],
-            ])->first();
+            ])->whereIn('request_status_id', [1, 2])->first();
             if (empty($user_request)) return Helper::apiResponse(false, 'Unable to cancel request. Request not found.');
             if ($user_request->company_id == $user->company_id) {
                 Company::where([['id', $user_request->company_id], ['admin_id', $user_request->requestee_id]])->update([
