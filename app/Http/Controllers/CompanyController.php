@@ -83,7 +83,7 @@ class CompanyController extends Controller
     {
         try {
             $term = strip_tags(request()->get('term'));
-            $q = Company::where('status', 1)->with(['business:id,name', 'country'])->select();
+            $q = Company::where('is_active', 1)->with(['business:id,name', 'country'])->select();
 
             if (!empty($term)) {
                 $q->whereRaw('(
@@ -161,7 +161,7 @@ class CompanyController extends Controller
                 'country_id' => 'required|max:255',
                 'zip_postal_code' => 'required|max:255',
                 'business_type_ids' => 'required|max:255',
-                'documents_id' => 'required|array|min:1|max:5',
+                'documents' => 'required|array|min:1|max:5',
                 'facebook_link' => 'max:255',
                 'instagram_link' => 'max:255',
                 'linkedin_link' => 'max:255',
@@ -214,8 +214,8 @@ class CompanyController extends Controller
                 }
 
                 // doc submittion
-                if ($request->has('documents_id') && !empty($request->get('documents_id'))) {
-                    $files = $request->input('documents_id');
+                if ($request->has('documents') && !empty($request->get('documents'))) {
+                    $files = $request->input('documents');
                     if (is_array($files) && count($files)) {
                         $allowedExtensions = [
                             'vnd.openxmlformats-officedocument.wordprocessingml.document' => 'docx',
@@ -225,9 +225,7 @@ class CompanyController extends Controller
 
                         $maxFileSize = 5 * 1024 * 1024; // 5 MB
 
-                        foreach ($files as $payload) {
-                            $type = $payload['type'];
-                            $file = $payload['data'];
+                        foreach ($files as $type => $file) {
 
 
                             if (preg_match("/data:application\/(.*?);base64,/", $file, $file_extension)) {
@@ -243,13 +241,11 @@ class CompanyController extends Controller
                                     }
 
                                     $uuidFile = Str::uuid();
-                                    $fileName = $uuidFile . '.' . $allowedExtensions[$extension];
+                                    $fileName = $type . '.' . $allowedExtensions[$extension];
 
                                     $filePath = "/company_docs/" . $created->id . '/' . $fileName;
-                                    $stored = Storage::disk('private')->put($filePath, $fileContent);
-                                    if ($stored) {
-                                        $files_names[] = url($filePath);
-                                    } else {
+                                    $stored = Storage::disk('public')->put($filePath, $fileContent);
+                                    if (!$stored) {
                                         throw new Exception('Failed to store the file.');
                                     }
                                 } else {
@@ -259,6 +255,17 @@ class CompanyController extends Controller
                                 throw new Exception('Invalid file format. Allowed types are DOCX, XLSX, or PDF.');
                             }
                         }
+
+                        $companyId = $created->id;
+                        $directoryPath = "/company_docs/" . $companyId;
+                        // Get all files from the directory
+                        $files = Storage::disk('public')->files($directoryPath);
+                        foreach ($files as $file) {
+                            // Generate the file URL
+                            $fileUrl = url(Storage::disk('public')->url($file));  // Ensure you have a symlink from public/storage to storage/app/public
+                            $files_names[] = $fileUrl;
+                        }
+
                         if (!empty($files_names)) {
                             $company_details['document_links'] = implode(',', $files_names);
                             $company_details['verification_status'] = 2;
@@ -280,6 +287,7 @@ class CompanyController extends Controller
                     'requestee_id' => $user->id,
                     'request_type_id' => 1,
                     'request_status_id' => 1,
+                    'request_data' => json_encode($company_details),
                 ]);
 
                 $created->update($company_details);
@@ -290,11 +298,11 @@ class CompanyController extends Controller
             } catch (Exception $e) {
                 DB::rollBack();
 
-                if (!empty($files_names)) {
-                    foreach ($files_names as $file) {
-                        Storage::disk('private')->delete($file);
-                    }
-                }
+                // if (!empty($files_names)) {
+                //     foreach ($files_names as $file) {
+                //         Storage::disk('private')->delete($file);
+                //     }
+                // }
 
                 return Helper::apiResponse(false, $e->getMessage());
             }
@@ -312,7 +320,7 @@ class CompanyController extends Controller
             DB::beginTransaction();
 
             $rules = [
-                'documents_id' => 'required',
+                'documents' => 'required',
             ];
 
             $validator = Validator::make($request->all(), $rules);
@@ -336,9 +344,16 @@ class CompanyController extends Controller
             if (empty($company)) return Helper::apiResponse(false, 'Your request could not be completed. Company not found.');
 
             $files_names = [];
+            $files_types = [
+                'Company_Formation_Document',
+                'Company_Tax_Register',
+                'IMO_Registration',
+                'Trade_License',
+                'Others',
+            ];
             try {
-                if ($request->has('documents_id') && !empty($request->get('documents_id'))) {
-                    $files = $request->input('documents_id');
+                if ($request->has('documents') && !empty($request->get('documents'))) {
+                    $files = $request->input('documents');
                     if (is_array($files) && count($files)) {
                         $allowedExtensions = [
                             'vnd.openxmlformats-officedocument.wordprocessingml.document' => 'docx',
@@ -348,7 +363,7 @@ class CompanyController extends Controller
 
                         $maxFileSize = 5 * 1024 * 1024; // 5 MB
 
-                        foreach ($files as $file) {
+                        foreach ($files as $type => $file) {
                             if (preg_match("/data:application\/(.*?);base64,/", $file, $file_extension)) {
                                 $extension = $file_extension[1];
                                 if (array_key_exists($extension, $allowedExtensions)) {
@@ -362,13 +377,10 @@ class CompanyController extends Controller
                                     }
 
                                     $uuidFile = Str::uuid();
-                                    $fileName = $uuidFile . '.' . $allowedExtensions[$extension];
-
-                                    $filePath = "/company_docs/" . $fileName;
-                                    $stored = Storage::disk('private')->put($filePath, $fileContent);
-                                    if ($stored) {
-                                        $files_names[] = $filePath;
-                                    } else {
+                                    $fileName = $type . '.' . $allowedExtensions[$extension];
+                                    $filePath = "/company_docs/" . $company->id . '/' . $fileName;
+                                    $stored = Storage::disk('public')->put($filePath, $fileContent);
+                                    if (!$stored) {
                                         throw new Exception('Failed to store the file.');
                                     }
                                 } else {
@@ -378,19 +390,32 @@ class CompanyController extends Controller
                                 throw new Exception('Invalid file format.');
                             }
                         }
-                        if (!empty($files_names)) {
-                            $document_links_exploded = explode(',', $company->document_links);
-                            if (!empty($document_links_exploded) && is_array($document_links_exploded)) {
-                                foreach ($document_links_exploded as $dlink) {
-                                    $hasOldDocuments = Storage::disk('private')->exists($dlink);
 
-                                    if ($hasOldDocuments) {
-                                        Storage::disk('private')->delete($dlink);
-                                    }
-                                }
-                            }
-                            $company_request_details['document_links'] = implode(',', $files_names);
+                        $companyId = $company->id;
+                        $directoryPath = "/company_docs/" . $companyId;
+                        // Get all files from the directory
+                        $files = Storage::disk('public')->files($directoryPath);
+                        foreach ($files as $file) {
+                            // Generate the file URL
+                            $fileUrl = url(Storage::disk('public')->url($file));  // Ensure you have a symlink from public/storage to storage/app/public
+                            $files_names[] = $fileUrl;
                         }
+                        $company_request_details['document_links'] = implode(',', $files_names);
+
+
+                        // if (!empty($files_names)) {
+                        //     $document_links_exploded = explode(',', $company->document_links);
+                        //     if (!empty($document_links_exploded) && is_array($document_links_exploded)) {
+                        //         foreach ($document_links_exploded as $dlink) {
+                        //             $hasOldDocuments = Storage::disk('public')->exists($dlink);
+
+                        //             if ($hasOldDocuments) {
+                        //                 Storage::disk('public')->delete($dlink);
+                        //             }
+                        //         }
+                        //     }
+                        //     $company_request_details['document_links'] = implode(',', $files_names);
+                        // }
                     }
                 }
 
@@ -408,11 +433,11 @@ class CompanyController extends Controller
             } catch (Exception $e) {
                 DB::rollBack();
 
-                if (!empty($files_names)) {
-                    foreach ($files_names as $file) {
-                        Storage::disk('private')->delete($file);
-                    }
-                }
+                // if (!empty($files_names)) {
+                //     foreach ($files_names as $file) {
+                //         Storage::disk('private')->delete($file);
+                //     }
+                // }
 
                 return Helper::apiResponse(false, $e->getMessage());
             }
@@ -730,7 +755,7 @@ class CompanyController extends Controller
     public function request_verification(Request $request)
     {
         try {
-            if (!$request->has('documents_id')) {
+            if (!$request->has('documents')) {
                 return Helper::apiResponse(false, 'Company document format is invalid. Allowed types are DOCX , XLSX or PDF.');
             }
 
@@ -740,8 +765,8 @@ class CompanyController extends Controller
                         'verification_status' => 2
                     ];
                     // document validations
-                    if ($request->has('documents_id') && !empty($request->get('documents_id'))) {
-                        $files = $request->input('documents_id'); // image base64 encoded
+                    if ($request->has('documents') && !empty($request->get('documents'))) {
+                        $files = $request->input('documents'); // image base64 encoded
                         if (count($files)) {
                             // extension validation
                             $allowedExtensions = [

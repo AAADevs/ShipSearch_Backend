@@ -54,19 +54,6 @@ Route::get('/', function () {
     //         'message' => 'hi'
     //     ]
     // ]));
-    // Redis::publish('shipsearch:test-channel1', json_encode([
-    //     'type' => 'new_message',
-    //     'body' => [
-    //         'message' => 'hi'
-    //     ]
-    // ]));
-    // Redis::publish('shipsearch:test-channel1', json_encode([
-    //     'type' => 'new_message',
-    //     'body' => [
-    //         'message' => 'hi'
-    //     ]
-    // ]));
-    // return ['Laravel' => app()->version()];
     return Helper::apiResponse(true, 'Up & running... :)', null, 200);
 });
 
