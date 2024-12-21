@@ -26,6 +26,7 @@ use App\Models\VesselCharterSearchEntries;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\URL;
@@ -1109,6 +1110,38 @@ class Helper
             }
         } catch (Throwable $th) {
             Log::error('Error in handleRedisMessages:' . $th->getMessage());
+        }
+    }
+
+    public static function getReverbOnlineUsers()
+    {
+        try {
+            $appId = env('REVERB_APP_ID');
+            $channelName = 'presence-record_update_notifications';
+            $reverbHost = env('REVERB_HOST', 'localhost') . ':' . env('REVERB_PORT', '8080');
+
+            $response = Http::get("http://{$reverbHost}/apps/{$appId}/channels/{$channelName}/users");
+            $data = $response->json();
+            if (isset($data['users'])) {
+                $formatted = array_column($data['users'], 'id');
+                return [
+                    'online_user_ids' => $formatted,
+                    'total' => count($formatted),
+                    'success' => true
+                ];
+            }
+            return [
+                'online_user_ids' => [],
+                'total' => 0,
+                'success' => true,
+            ];
+        } catch (Throwable $th) {
+            return [
+                'online_user_ids' => [],
+                'total' => 0,
+                'success' => false,
+                'error' => $th->getMessage()
+            ];
         }
     }
 }
