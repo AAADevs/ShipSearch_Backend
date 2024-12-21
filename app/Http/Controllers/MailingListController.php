@@ -55,7 +55,7 @@ class MailingListController extends Controller
             if (!empty($mailingList) && count($mailingList) >= 5) return Helper::apiResponse(false, 'Unable to create mailing list. Limit exceeded.');
 
             $group_name = $request->get('group_name');
-            $group_list = (!empty($request->get('group_list')) && is_array($request->get('group_list'))) ? explode(',', $request->get('group_list')) : [];
+            $group_list = (!empty($request->get('group_list')) && is_array($request->get('group_list'))) ? implode(',', $request->get('group_list')) : null;
 
             MailingList::create([
                 'user_id' => $user->id,
@@ -95,7 +95,7 @@ class MailingListController extends Controller
             if (empty($mailingList)) return Helper::apiResponse(false, 'Unable to update mailing list. List not found.');
 
             $group_name = $request->get('group_name');
-            $group_list = (!empty($request->get('group_list')) && is_array($request->get('group_list'))) ? explode(',', $request->get('group_list')) : [];
+            $group_list = (!empty($request->get('group_list')) && is_array($request->get('group_list'))) ? implode(',', $request->get('group_list')) : null;
 
             $mailingList->update([
                 'group_name' => $group_name,
