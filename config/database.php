@@ -156,9 +156,7 @@ return [
             'password' => env('REDIS_PASSWORD'),
             'port' => env('REDIS_PORT', '6379'),
             'database' => env('REDIS_DB', '0'),
-            'timeout' => 60, // Set timeout
-            'retry_interval' => 100, // Retry after 100ms in case of failure
-            'read_write_timeout' => 60, // Set read-write timeout
+            'read_timeout' => -1,
         ],
 
         'cache' => [

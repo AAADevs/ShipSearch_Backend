@@ -45,15 +45,10 @@ use Carbon\Carbon;
 use Ichtrojan\Otp\Otp;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Redis;
 
 Route::get('/', function () {
-    // Redis::publish('shipsearch:test-channel1', json_encode([
-    //     'type' => 'new_message',
-    //     'body' => [
-    //         'message' => 'hi'
-    //     ]
-    // ]));
     return Helper::apiResponse(true, 'Up & running... :)', null, 200);
 });
 
