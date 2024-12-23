@@ -96,24 +96,6 @@ Route::group(['prefix' => 'v1', 'middleware' => [PermissionMiddleware::class, Gu
      */
 
     Route::group(['middleware' => ['auth:sanctum', UserActivityMiddleware::class, StripeMiddleware::class]], function () {
-        // business syncer
-        // Route::get('/__sync_user_businesses', function () {
-        //     Helper::syncUserBusinessTypes();
-        // });
-        // business syncer
-        // Route::get('/__sync_user_role', function () {
-        //     try {
-        //         if (auth()->user()->roles()->count() == 0) {
-        //             $role = Role::where('name', 'beginner_role')->first();
-        //             if (empty($role))  return 'Role not found. Please run these seeders: RoleSeeder , PermissionSeeder , PermissionRoleSeeder';
-        //             auth()->user()->roles()->attach($role);
-        //             return 'Test role assigned without subscription dependency. Check user API for permission property';
-        //         }
-        //         return 'You already have a role. Create a new user for reassigning';
-        //     } catch (Throwable $th) {
-        //         return $th->getMessage();
-        //     }
-        // })->name('name.PERMISSION.test_sync_current_role');
 
         // user
         Route::group(['prefix' => 'user'], function () {
