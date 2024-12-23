@@ -142,7 +142,7 @@ class VesselCharterSearchEntriesController extends Controller
                 'user_identifier' => 'required|max:255',
             ];
 
-            if ($request->get('vessel_type_id') == 4) {
+            if ($request->get('charter_type_id') == 4) {
                 $rules['discharge_region_ids'] = 'required|max:255|regex:/^[\d\s,]*$/|nullable';
             } else {
                 $rules['discharge_region_ids'] = 'max:255|regex:/^[\d\s,]*$/|nullable';
