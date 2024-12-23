@@ -23,7 +23,7 @@ class Chat extends Model
 
     public function scopeWithUser($q, $id)
     {
-        return $q->where('sender_id', $id)->orWhere('receiver_id', $id);
+        return $q->whereRaw("(`sender_id` = '{$id}' OR `receiver_id` = '{$id}')");
     }
 
     public function sender()

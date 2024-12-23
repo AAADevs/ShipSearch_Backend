@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Helpers\Helper;
 use App\Models\Event;
+use Exception;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Validator;
@@ -44,13 +45,6 @@ class EventController extends Controller
         }
     }
 
-    /**
-     * Show the form for creating a new resource.
-     */
-    public function create()
-    {
-        //
-    }
 
     /**
      * Store a newly created resource in storage.
@@ -68,8 +62,8 @@ class EventController extends Controller
                 'company_email' => 'max:255',
                 'company_phone' => 'max:255',
                 'company_website' => 'max:255',
-                // 'event_images' => 'required',
-                // 'logo_url' => 'required',
+                'event_images.*' => 'base64_image|base64_mime:png,jpg,jpeg',
+                'logo_url' => 'base64_image|base64_mime:png,jpg,jpeg',
             ];
 
             $validator = Validator::make($request->all(), $rules);
@@ -92,46 +86,16 @@ class EventController extends Controller
 
 
 
-            if ($request->has('event_images') && !empty($request->get('event_images'))) {
-                $images = $request->input('event_images'); // image base64 encoded
-                if (count($images)) {
-                    $images_names = [];
-                    $allowedExtensions = ['png', 'jpg', 'jpeg'];
-                    foreach ($images as $image) {
-                        $uuid = Str::uuid();
-                        preg_match("/data:image\/(.*?);/", $image, $image_extension); // extract the image extension
-                        if (array_key_exists(1, $image_extension) && in_array($image_extension[1], $allowedExtensions)) {
-                            $image = preg_replace('/data:image\/(.*?);base64,/', '', $image); // remove the type part
-                            $image = str_replace(' ', '+', $image);
-                            $imageName = 'event_image_' . $uuid . '.' . $image_extension[1]; //generating unique file name;
-                            Storage::disk('public')->put("/events/" . $imageName, base64_decode($image));
-                            $images_names[] = url('/storage/events/' . $imageName);
-                        } else {
-                            return Helper::apiResponse(false, 'Invalid image(s). Allowed types only PNG, JPEG or JPG.');
-                        }
-                    }
+            $allowedExtensions = ['png', 'jpg', 'jpeg'];
 
-                    if (!empty($images_names)) {
-                        $event_data['event_images'] = implode(',', $images_names);
-                    }
-                }
+            // Handle Event Images
+            if ($request->has('event_images')) {
+                $event_data['event_images'] = self::handleBase64Images($request->input('event_images'), 'event_image_', 'events', $allowedExtensions);
             }
 
-            if ($request->has('logo_url') && !empty($request->get('logo_url'))) {
-                $image = $request->input('logo_url'); // image base64 encoded
-                if (!empty($image)) {
-                    $allowedExtensions = ['png', 'jpg', 'jpeg'];
-                    preg_match("/data:image\/(.*?);/", $image, $image_extension); // extract the image extension
-                    if (array_key_exists(1, $image_extension) && in_array($image_extension[1], $allowedExtensions)) {
-                        $image = preg_replace('/data:image\/(.*?);base64,/', '', $image); // remove the type part
-                        $image = str_replace(' ', '+', $image);
-                        $imageName = 'event_logo_image_' . time() . '.' . $image_extension[1]; //generating unique file name;
-                        Storage::disk('public')->put("/events/" . $imageName, base64_decode($image));
-                        $event_data['logo_url'] = url('/storage/events/' . $imageName);
-                    } else {
-                        return Helper::apiResponse(false, 'Invalid Logo image. Allowed types only PNG, JPEG or JPG.');
-                    }
-                }
+            // Handle Logo URL
+            if ($request->has('logo_url')) {
+                $event_data['logo_url'] = self::handleBase64Image($request->input('logo_url'), 'event_logo_image_', 'events', $allowedExtensions);
             }
 
             $created = Event::create($event_data);
@@ -144,21 +108,6 @@ class EventController extends Controller
         }
     }
 
-    /**
-     * Display the specified resource.
-     */
-    public function show(Event $event)
-    {
-        //
-    }
-
-    /**
-     * Show the form for editing the specified resource.
-     */
-    public function edit(Event $event)
-    {
-        //
-    }
 
     /**
      * Update the specified resource in storage.
@@ -166,8 +115,9 @@ class EventController extends Controller
     public function update(Request $request, Event $event)
     {
         try {
+            // Validation Rules
             $rules = [
-                'id' => 'max:255',
+                'id' => 'required|exists:events,id|max:255',
                 'name' => 'max:255',
                 'start_datetime' => 'max:255',
                 'end_datetime' => 'max:255',
@@ -177,8 +127,8 @@ class EventController extends Controller
                 'company_email' => 'max:255',
                 'company_phone' => 'max:255',
                 'company_website' => 'max:255',
-                // 'event_images' => 'required',
-                // 'logo_url' => 'required',
+                'event_images.*' => 'base64_image|base64_mime:png,jpg,jpeg',
+                'logo_url' => 'base64_image|base64_mime:png,jpg,jpeg',
             ];
 
             $validator = Validator::make($request->all(), $rules);
@@ -187,6 +137,7 @@ class EventController extends Controller
                 return Helper::apiResponse(false, $validator->getMessageBag()->first());
             }
 
+            // Data preparation
             $event_data = [
                 'name' => $request->get('name'),
                 'start_datetime' => $request->get('start_datetime'),
@@ -199,53 +150,21 @@ class EventController extends Controller
                 'company_website' => $request->get('company_website'),
             ];
 
-            if (empty(Event::where('id', $request->get('id'))->first())) {
-                return Helper::apiResponse(false, 'Event not found!');
+            $allowedExtensions = ['png', 'jpg', 'jpeg'];
+
+            // Handle Event Images
+            if ($request->has('event_images')) {
+                $event_data['event_images'] = self::handleBase64Images($request->input('event_images'), 'event_image_', 'events', $allowedExtensions);
             }
 
-            if ($request->has('event_images') && !empty($request->get('event_images'))) {
-                $images = $request->input('event_images'); // image base64 encoded
-                if (count($images)) {
-                    $images_names = [];
-                    $allowedExtensions = ['png', 'jpg', 'jpeg'];
-                    foreach ($images as $image) {
-                        $uuid = Str::uuid();
-                        preg_match("/data:image\/(.*?);/", $image, $image_extension); // extract the image extension
-                        if (array_key_exists(1, $image_extension) && in_array($image_extension[1], $allowedExtensions)) {
-                            $image = preg_replace('/data:image\/(.*?);base64,/', '', $image); // remove the type part
-                            $image = str_replace(' ', '+', $image);
-                            $imageName = 'event_image_' . $uuid . '.' . $image_extension[1]; //generating unique file name;
-                            Storage::disk('public')->put("/events/" . $imageName, base64_decode($image));
-                            $images_names[] = url('/storage/events/' . $imageName);
-                        } else {
-                            return Helper::apiResponse(false, 'Invalid image(s). Allowed types only PNG, JPEG or JPG.');
-                        }
-                    }
-
-                    if (!empty($images_names)) {
-                        $event_data['event_images'] = implode(',', $images_names);
-                    }
-                }
+            // Handle Logo URL
+            if ($request->has('logo_url')) {
+                $event_data['logo_url'] = self::handleBase64Image($request->input('logo_url'), 'event_logo_image_', 'events', $allowedExtensions);
             }
 
-            if ($request->has('logo_url') && !empty($request->get('logo_url'))) {
-                $image = $request->input('logo_url'); // image base64 encoded
-                if (!empty($image)) {
-                    $allowedExtensions = ['png', 'jpg', 'jpeg'];
-                    preg_match("/data:image\/(.*?);/", $image, $image_extension); // extract the image extension
-                    if (array_key_exists(1, $image_extension) && in_array($image_extension[1], $allowedExtensions)) {
-                        $image = preg_replace('/data:image\/(.*?);base64,/', '', $image); // remove the type part
-                        $image = str_replace(' ', '+', $image);
-                        $imageName = 'event_logo_image_' . time() . '.' . $image_extension[1]; //generating unique file name;
-                        Storage::disk('public')->put("/events/" . $imageName, base64_decode($image));
-                        $event_data['logo_url'] = url('/storage/events/' . $imageName);
-                    } else {
-                        return Helper::apiResponse(false, 'Invalid Logo image. Allowed types only PNG, JPEG or JPG.');
-                    }
-                }
-            }
-
-            Event::where('id', $request->get('id'))->update($event_data);
+            // Update Event
+            $event = Event::findOrFail($request->get('id'));
+            $event->update($event_data);
 
             return Helper::apiResponse(true, 'Event Updated!', [], 200);
         } catch (Throwable $th) {
@@ -253,14 +172,16 @@ class EventController extends Controller
         }
     }
 
+
     /**
      * Remove the specified resource from storage.
      */
     public function destroy(Request $request)
     {
         try {
+            // Validation Rules
             $rules = [
-                'id' => 'required|max:255',
+                'id' => 'required|exists:events,id|max:255',
             ];
 
             $validator = Validator::make($request->all(), $rules);
@@ -269,32 +190,59 @@ class EventController extends Controller
                 return Helper::apiResponse(false, $validator->getMessageBag()->first());
             }
 
-            if (empty(Event::where('id', $request->get('id'))->first())) {
-                return Helper::apiResponse(false, 'Event not found!');
+            // Find the Event
+            $event = Event::findOrFail($request->get('id'));
+
+            // Delete Event Images
+            if (!empty($event->event_images)) {
+                $eventImages = explode(',', $event->event_images);
+                foreach ($eventImages as $image) {
+                    $imagePath = parse_url($image, PHP_URL_PATH); // Extract the file path from the URL
+                    Storage::disk('public')->delete(ltrim($imagePath, '/'));
+                }
             }
 
-            Event::where('id', $request->get('id'))->delete();
+            // Delete Logo Image
+            if (!empty($event->logo_url)) {
+                $logoPath = parse_url($event->logo_url, PHP_URL_PATH); // Extract the file path from the URL
+                Storage::disk('public')->delete(ltrim($logoPath, '/'));
+            }
 
-            return Helper::apiResponse(true, 'Event deleted!', [], 200);
+            // Delete the Event
+            $event->delete();
+
+            return Helper::apiResponse(true, 'Event deleted, including images!', [], 200);
         } catch (Throwable $th) {
             return Helper::apiResponse(false, $th->getMessage());
         }
     }
 
+
     public function upcoming(Request $request)
     {
         try {
-            $limit = 5;
-            $requestedLimit = $request->get('limit');
-            $events = Event::whereRaw('(DATE_FORMAT(start_datetime , "%Y-%m-%d %H:%i") > "' . now()->format('Y-m-d H:i') . '")')->orderBy('start_datetime', 'ASC');
-            if (intval($requestedLimit) != 0) {
-                if ($requestedLimit != -1) {
-                    $events->limit($requestedLimit);
-                }
-            } else {
-                $events->limit($limit);
+            // Default limit
+            $defaultLimit = 5;
+
+            // Validate request parameters
+            $validated = $request->validate([
+                'limit' => 'nullable|integer|min:-1',
+            ]);
+
+            // Get limit from request or set default
+            $limit = $validated['limit'] ?? $defaultLimit;
+
+            // Build the query for upcoming events
+            $eventsQuery = Event::where('start_datetime', '>', now()->format('Y-m-d H:i:s'))
+                ->orderBy('start_datetime', 'ASC');
+
+            // Apply limit, -1 means no limit
+            if ($limit != -1) {
+                $eventsQuery->limit($limit);
             }
-            $events = $events->get();
+
+            // Execute the query
+            $events = $eventsQuery->get();
 
             return Helper::apiResponse(true, 'Upcoming events fetched!', [
                 'events' => $events,
@@ -304,25 +252,48 @@ class EventController extends Controller
         }
     }
 
-    public function past(Request $request)
+    /**
+     * Helper function to handle multiple base64 images
+     */
+    public function handleBase64Images($images, $prefix, $path, $allowedExtensions)
     {
-        try {
-            $limit = 5;
-            $requestedLimit = $request->get('limit');
-            $events = Event::whereRaw('(DATE_FORMAT(start_datetime , "%Y-%m-%d %H:%i") <= "' . now()->format('Y-m-d H:i') . '")')->orderBy('start_datetime', 'DESC');
-            if (intval($requestedLimit) != 0) {
-                if ($requestedLimit != -1) {
-                    $events->limit($requestedLimit);
-                }
-            } else {
-                $events->limit($limit);
+        $imageUrls = [];
+        foreach ($images as $image) {
+            $imageUrl = self::handleBase64Image($image, $prefix, $path, $allowedExtensions);
+            if ($imageUrl) {
+                $imageUrls[] = $imageUrl;
             }
-            $events = $events->get();
-            return Helper::apiResponse(true, 'Past events fetched!', [
-                'events' => $events,
-            ], 200);
-        } catch (Throwable $th) {
-            return Helper::apiResponse(false, $th->getMessage());
         }
+        return implode(',', $imageUrls);
+    }
+
+    /**
+     * Helper function to handle single base64 image
+     */
+    public function handleBase64Image($base64Image, $prefix, $path, $allowedExtensions)
+    {
+        if (empty($base64Image)) {
+            return null;
+        }
+
+        preg_match("/data:image\/(.*?);/", $base64Image, $imageExtension); // Extract extension
+
+        if (!array_key_exists(1, $imageExtension) || !in_array($imageExtension[1], $allowedExtensions)) {
+            throw new Exception('Invalid image type. Allowed types: ' . implode(', ', $allowedExtensions));
+        }
+
+        // Decode and Save
+        $imageData = preg_replace('/data:image\/(.*?);base64,/', '', $base64Image);
+        $imageData = str_replace(' ', '+', $imageData);
+
+        if (!$imageData) {
+            throw new Exception('Invalid base64 image data.');
+        }
+
+        $uuid = Str::uuid();
+        $imageName = $prefix . $uuid . '.' . $imageExtension[1];
+        Storage::disk('public')->put("$path/$imageName", base64_decode($imageData));
+
+        return url("/storage/$path/$imageName");
     }
 }
