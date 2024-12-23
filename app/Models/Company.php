@@ -41,6 +41,10 @@ class Company extends Model
         'twitter_link',
         'description',
         'company_profile_image_url',
+        'country_code',
+        'dial_code',
+        'phone_format',
+        'phone_country_name',
     ];
 
     public function verification()
