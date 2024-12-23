@@ -213,6 +213,15 @@ Route::group(['prefix' => 'v1', 'middleware' => [PermissionMiddleware::class, Gu
                 Route::post('/update', [MailingListController::class, 'update'])->name('name.PERMISSION.update_mailing_list');
                 Route::post('/delete', [MailingListController::class, 'destroy'])->name('name.PERMISSION.delete_mailing_list');
             });
+            // Events
+            Route::group(['prefix' => 'events'], function () {
+                Route::post('/', [EventController::class, 'index'])->name('name.PERMISSION.view_events_details');
+                Route::post('/store', [EventController::class, 'store'])->name('name.PERMISSION.create_events');
+                Route::post('/update', [EventController::class, 'update'])->name('name.PERMISSION.update_events');
+                Route::post('/delete', [EventController::class, 'destroy'])->name('name.PERMISSION.delete_events');
+                Route::get('/upcoming', [EventController::class, 'upcoming'])->name('name.PERMISSION.view_events_details');
+                Route::get('/past', [EventController::class, 'past'])->name('name.PERMISSION.view_events_details');
+            });
         });
     });
 
@@ -291,14 +300,6 @@ Route::group(['prefix' => 'v1', 'middleware' => [PermissionMiddleware::class, Gu
     });
     Route::group(['prefix' => 'contactus', 'middleware' => ['throttle:3,1']], function () {
         Route::post('/message', [ContactUsController::class, 'store'])->name('name.PERMISSION.send_contactus_message');
-    });
-    Route::group(['prefix' => 'events'], function () {
-        Route::post('/', [EventController::class, 'index'])->name('name.PERMISSION.view_events_details');
-        Route::post('/store', [EventController::class, 'store'])->name('name.PERMISSION.create_events');
-        Route::post('/update', [EventController::class, 'update'])->name('name.PERMISSION.update_events');
-        Route::post('/delete', [EventController::class, 'destroy'])->name('name.PERMISSION.delete_events');
-        Route::get('/upcoming', [EventController::class, 'upcoming'])->name('name.PERMISSION.view_events_details');
-        Route::get('/past', [EventController::class, 'past'])->name('name.PERMISSION.view_events_details');
     });
 });
 

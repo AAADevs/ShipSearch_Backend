@@ -73,7 +73,7 @@ class ChatController extends Controller
         try {
             $search = strip_tags($request->term);
             $tagId = $request->get('tagId');
-            $q = Chat::whereRaw('(NOT FIND_IN_SET(' . $request->user_id . ',deleted_for) OR deleted_for IS NULL)')
+            $q = Chat::whereRaw('(NOT FIND_IN_SET("' . $request->user_id . '",deleted_for) OR deleted_for IS NULL)')
                 ->withUser($request->user_id)
                 ->with(['sender', 'receiver'])
                 ->select();
