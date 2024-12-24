@@ -23,7 +23,7 @@ class MailingListController extends Controller
 
             if (!empty($group_id)) $q->where('group_id', $group_id);
 
-            $mailingList = $q->where('user_id', $user->id)->orderBy('created_at', 'DESC')->get();
+            $mailingList = $q->where('user_id', $user->id)->orderBy('created_at', 'ASC')->get();
 
             return Helper::apiResponse(true, 'Fetched!', [
                 'mailingList' => $mailingList
@@ -52,19 +52,21 @@ class MailingListController extends Controller
 
             $mailingList = MailingList::where('user_id', $user->id)->get();
 
-            if (!empty($mailingList) && count($mailingList) >= 5) return Helper::apiResponse(false, 'Unable to create mailing list. Limit exceeded.');
+            if (!empty($mailingList) && count($mailingList) >= 5) return Helper::apiResponse(false, 'Sorry! You can only create upto 5 groups.');
 
             $group_name = $request->get('group_name');
             $group_list = (!empty($request->get('group_list')) && is_array($request->get('group_list'))) ? implode(',', $request->get('group_list')) : null;
 
-            MailingList::create([
+            $created = MailingList::create([
                 'user_id' => $user->id,
                 'group_id' => Str::uuid(),
                 'group_name' => $group_name,
                 'group_list' => $group_list,
             ]);
 
-            return Helper::apiResponse(true, 'Mailing list created successfully.', [], 200);
+            return Helper::apiResponse(true, 'Mailing list created successfully.', [
+                'created' => $created
+            ], 200);
         } catch (Throwable $th) {
             return Helper::apiResponse(false, $th->getMessage());
         }
@@ -102,7 +104,11 @@ class MailingListController extends Controller
                 'group_list' => $group_list,
             ]);
 
-            return Helper::apiResponse(true, 'Mailing list updated successfully.', [], 200);
+            $updated = MailingList::where([['user_id', $user->id], ['group_id', $group_id]])->first();
+
+            return Helper::apiResponse(true, 'Mailing list updated successfully.', [
+                'updated' => $updated
+            ], 200);
         } catch (Throwable $th) {
             return Helper::apiResponse(false, $th->getMessage());
         }
