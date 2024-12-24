@@ -19,6 +19,11 @@ class EventController extends Controller
     public function index()
     {
         try {
+            if (auth()->check()) {
+                return Helper::apiResponse(true, 'All events fetched!', [
+                    'events' => auth()->user()->events
+                ], 200);
+            }
             $q = Event::select();
             $search = strip_tags(request()->get('search'));
 
@@ -36,7 +41,7 @@ class EventController extends Controller
                 )');
             }
 
-            $events = $q->orderBy('start_datetime', 'DESC')->get();
+            $events = $q->orderBy('id', 'DESC')->get();
             return Helper::apiResponse(true, 'All events fetched!', [
                 'events' => $events
             ], 200);
@@ -62,8 +67,6 @@ class EventController extends Controller
                 'company_email' => 'max:255',
                 'company_phone' => 'max:255',
                 'company_website' => 'max:255',
-                'event_images.*' => 'base64_image|base64_mime:png,jpg,jpeg',
-                'logo_url' => 'base64_image|base64_mime:png,jpg,jpeg',
             ];
 
             $validator = Validator::make($request->all(), $rules);
@@ -82,6 +85,7 @@ class EventController extends Controller
                 'company_email' => $request->get('company_email'),
                 'company_phone' => $request->get('company_phone'),
                 'company_website' => $request->get('company_website'),
+                'user_id' => auth()->user()->id,
             ];
 
 
@@ -127,14 +131,20 @@ class EventController extends Controller
                 'company_email' => 'max:255',
                 'company_phone' => 'max:255',
                 'company_website' => 'max:255',
-                'event_images.*' => 'base64_image|base64_mime:png,jpg,jpeg',
-                'logo_url' => 'base64_image|base64_mime:png,jpg,jpeg',
             ];
 
             $validator = Validator::make($request->all(), $rules);
 
             if ($validator->fails()) {
                 return Helper::apiResponse(false, $validator->getMessageBag()->first());
+            }
+
+            $user = auth()->user();
+
+            // Find the Event
+            $event = Event::where([['user_id', $user->id], ['id', $request->get('id')]])->first();
+            if (empty($event)) {
+                return Helper::apiResponse(false, "Event not found.");
             }
 
             // Data preparation
@@ -189,9 +199,13 @@ class EventController extends Controller
             if ($validator->fails()) {
                 return Helper::apiResponse(false, $validator->getMessageBag()->first());
             }
+            $user = auth()->user();
 
             // Find the Event
-            $event = Event::findOrFail($request->get('id'));
+            $event = Event::where([['user_id', $user->id], ['id', $request->get('id')]])->first();
+            if (empty($event)) {
+                return Helper::apiResponse(false, "Event not found.");
+            }
 
             // Delete Event Images
             if (!empty($event->event_images)) {

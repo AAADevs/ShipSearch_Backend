@@ -20,5 +20,6 @@ class Event extends Model
         'company_website',
         'event_images',
         'logo_url',
+        'user_id',
     ];
 }
