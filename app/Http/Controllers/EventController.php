@@ -16,15 +16,13 @@ class EventController extends Controller
     /**
      * Display a listing of the resource.
      */
-    public function index()
+    public function index(Request $request)
     {
         try {
-            if (auth()->check()) {
-                return Helper::apiResponse(true, 'All events fetched!', [
-                    'events' => auth()->user()->events
-                ], 200);
-            }
             $q = Event::select();
+            if (auth()->check() && $request->get("user_only") == 1) {
+                $q->where("user_id", auth()->user()->id);
+            }
             $search = strip_tags(request()->get('search'));
 
             if (!empty($search)) {
