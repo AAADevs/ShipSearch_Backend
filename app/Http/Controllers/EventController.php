@@ -163,9 +163,28 @@ class EventController extends Controller
             $allowedExtensions = ['png', 'jpg', 'jpeg'];
 
             // Handle Event Images
-            if ($request->has('event_images')) {
-                $event_data['event_images'] = self::handleBase64Images($request->input('event_images'), 'event_image_', 'events', $allowedExtensions);
+            if ($request->has('event_images') && !empty($request->get('event_images'))) {
+                // Check if there are existing images
+                $existingImages = $event->event_images ? explode(',', $event->event_images) : [];
+
+                // Handle new images from the request (e.g., Base64 images)
+                $newImages = self::handleBase64Images($request->input('event_images'), 'event_image_', 'events', $allowedExtensions);
+
+                // Ensure $newImages is a string, or initialize it as an empty string
+                $newImages = is_string($newImages) ? $newImages : '';
+
+                // Split $newImages into an array, and merge it with $existingImages
+                $mergedImages = array_merge($existingImages, explode(",", $newImages));
+
+                // Remove any empty values that may have been introduced by the split (optional)
+                $mergedImages = array_filter($mergedImages, function ($value) {
+                    return !empty($value);
+                });
+
+                // Convert the array back into a string
+                $event_data['event_images'] = implode(",", $mergedImages);
             }
+
 
             // Handle Logo URL
             if ($request->has('logo_url')) {
@@ -309,5 +328,53 @@ class EventController extends Controller
         Storage::disk('public')->put("$path/$imageName", base64_decode($imageData));
 
         return url("/storage/$path/$imageName");
+    }
+
+    public function delete_image(Request $request)
+    {
+        try {
+            $image_name = $request->get('image_name');
+            $event_id = $request->get('event_id');
+            $user = auth()->user();
+
+            if (empty($image_name) || !is_array($image_name)) {
+                return Helper::apiResponse(false, 'Please provide images to delete!');
+            } else if (empty($event_id)) {
+                return Helper::apiResponse(false, 'Please provide event ID');
+            }
+            $event = Event::where([['user_id', $user->id], ['id', $request->get('event_id')]])->first();
+            if (empty($event)) {
+                return Helper::apiResponse(false, "Event not found.");
+            }
+
+            $default_path =  public_path() . '/storage/events/';
+
+            foreach ($image_name as $name) {
+                $full_path = $default_path . $name;
+                if (file_exists($full_path)) {
+                    unlink($full_path);
+                }
+            }
+
+            $event_existing_images = $event->event_images ? explode(',', $event->event_images) : [];
+            $updated_images = [];
+
+            foreach ($event_existing_images as $image) {
+                $image_ex_name = substr($image, strrpos($image, '/') + 1);
+                if (!in_array($image_ex_name, $image_name)) {
+                    $updated_images[] = url('/storage/events/' . $image_ex_name);
+                }
+            }
+
+            $event->update([
+                'event_images' => !empty($updated_images) ? implode(',', $updated_images) : null
+            ]);
+
+            return Helper::apiResponse(true, 'Image deleted successfully!', [
+                'image' => $image_name
+            ], 200);
+        } catch (Throwable $th) {
+            return Helper::apiResponse(false, $th->getMessage());
+        }
     }
 }
