@@ -56,15 +56,19 @@ class EventController extends Controller
     {
         try {
             $rules = [
-                'name' => 'max:255',
-                'start_datetime' => 'max:255',
+                'name' => 'required|max:255',
+                'start_datetime' => 'required|max:255',
                 'end_datetime' => 'max:255',
                 'location' => 'max:255',
                 'description' => 'max:6000',
-                'company_name' => 'max:255',
-                'company_email' => 'max:255',
-                'company_phone' => 'max:255',
-                'company_website' => 'max:255',
+                'company_name' => 'required|max:255',
+                'company_email' => 'required|max:255',
+                'company_phone' => 'required|max:255',
+                'company_website' => 'required|max:255',
+                'country_code' => 'required|max:255',
+                'dial_code' => 'required|max:255',
+                'phone_format' => 'required|max:255',
+                'phone_country_name' => 'required|max:255',
             ];
 
             $validator = Validator::make($request->all(), $rules);
@@ -84,6 +88,10 @@ class EventController extends Controller
                 'company_phone' => $request->get('company_phone'),
                 'company_website' => $request->get('company_website'),
                 'user_id' => auth()->user()->id,
+                'country_code' => $request->get('country_code'),
+                'dial_code' => $request->get('dial_code'),
+                'phone_format' => $request->get('phone_format'),
+                'phone_country_name' => $request->get('phone_country_name'),
             ];
 
 
@@ -120,15 +128,19 @@ class EventController extends Controller
             // Validation Rules
             $rules = [
                 'id' => 'required|exists:events,id|max:255',
-                'name' => 'max:255',
-                'start_datetime' => 'max:255',
+                'name' => 'required|max:255',
+                'start_datetime' => 'required|max:255',
                 'end_datetime' => 'max:255',
                 'location' => 'max:255',
                 'description' => 'max:6000',
-                'company_name' => 'max:255',
-                'company_email' => 'max:255',
-                'company_phone' => 'max:255',
-                'company_website' => 'max:255',
+                'company_name' => 'required|max:255',
+                'company_email' => 'required|max:255',
+                'company_phone' => 'required|max:255',
+                'company_website' => 'required|max:255',
+                'country_code' => 'required|max:255',
+                'dial_code' => 'required|max:255',
+                'phone_format' => 'required|max:255',
+                'phone_country_name' => 'required|max:255',
             ];
 
             $validator = Validator::make($request->all(), $rules);
@@ -156,6 +168,10 @@ class EventController extends Controller
                 'company_email' => $request->get('company_email'),
                 'company_phone' => $request->get('company_phone'),
                 'company_website' => $request->get('company_website'),
+                'country_code' => $request->get('country_code'),
+                'dial_code' => $request->get('dial_code'),
+                'phone_format' => $request->get('phone_format'),
+                'phone_country_name' => $request->get('phone_country_name'),
             ];
 
             $allowedExtensions = ['png', 'jpg', 'jpeg'];
@@ -242,7 +258,7 @@ class EventController extends Controller
             // Delete the Event
             $event->delete();
 
-            return Helper::apiResponse(true, 'Event deleted, including images!', [], 200);
+            return Helper::apiResponse(true, 'Event deleted successfully', [], 200);
         } catch (Throwable $th) {
             return Helper::apiResponse(false, $th->getMessage());
         }
