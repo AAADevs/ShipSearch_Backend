@@ -21,5 +21,9 @@ class Event extends Model
         'event_images',
         'logo_url',
         'user_id',
+        'country_code',
+        'dial_code',
+        'phone_format',
+        'phone_country_name',
     ];
 }
