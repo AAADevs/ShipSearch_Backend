@@ -16,15 +16,13 @@ class EventController extends Controller
     /**
      * Display a listing of the resource.
      */
-    public function index()
+    public function index(Request $request)
     {
         try {
-            if (auth()->check()) {
-                return Helper::apiResponse(true, 'All events fetched!', [
-                    'events' => auth()->user()->events
-                ], 200);
-            }
             $q = Event::select();
+            if (auth()->check() && $request->get("user_only") == 1) {
+                $q->where("user_id", auth()->user()->id);
+            }
             $search = strip_tags(request()->get('search'));
 
             if (!empty($search)) {
@@ -58,15 +56,19 @@ class EventController extends Controller
     {
         try {
             $rules = [
-                'name' => 'max:255',
-                'start_datetime' => 'max:255',
+                'name' => 'required|max:255',
+                'start_datetime' => 'required|max:255',
                 'end_datetime' => 'max:255',
                 'location' => 'max:255',
                 'description' => 'max:6000',
-                'company_name' => 'max:255',
-                'company_email' => 'max:255',
-                'company_phone' => 'max:255',
-                'company_website' => 'max:255',
+                'company_name' => 'required|max:255',
+                'company_email' => 'required|max:255',
+                'company_phone' => 'required|max:255',
+                'company_website' => 'required|max:255',
+                'country_code' => 'required|max:255',
+                'dial_code' => 'required|max:255',
+                'phone_format' => 'required|max:255',
+                'phone_country_name' => 'required|max:255',
             ];
 
             $validator = Validator::make($request->all(), $rules);
@@ -86,6 +88,10 @@ class EventController extends Controller
                 'company_phone' => $request->get('company_phone'),
                 'company_website' => $request->get('company_website'),
                 'user_id' => auth()->user()->id,
+                'country_code' => $request->get('country_code'),
+                'dial_code' => $request->get('dial_code'),
+                'phone_format' => $request->get('phone_format'),
+                'phone_country_name' => $request->get('phone_country_name'),
             ];
 
 
@@ -122,15 +128,19 @@ class EventController extends Controller
             // Validation Rules
             $rules = [
                 'id' => 'required|exists:events,id|max:255',
-                'name' => 'max:255',
-                'start_datetime' => 'max:255',
+                'name' => 'required|max:255',
+                'start_datetime' => 'required|max:255',
                 'end_datetime' => 'max:255',
                 'location' => 'max:255',
                 'description' => 'max:6000',
-                'company_name' => 'max:255',
-                'company_email' => 'max:255',
-                'company_phone' => 'max:255',
-                'company_website' => 'max:255',
+                'company_name' => 'required|max:255',
+                'company_email' => 'required|max:255',
+                'company_phone' => 'required|max:255',
+                'company_website' => 'required|max:255',
+                'country_code' => 'required|max:255',
+                'dial_code' => 'required|max:255',
+                'phone_format' => 'required|max:255',
+                'phone_country_name' => 'required|max:255',
             ];
 
             $validator = Validator::make($request->all(), $rules);
@@ -158,14 +168,37 @@ class EventController extends Controller
                 'company_email' => $request->get('company_email'),
                 'company_phone' => $request->get('company_phone'),
                 'company_website' => $request->get('company_website'),
+                'country_code' => $request->get('country_code'),
+                'dial_code' => $request->get('dial_code'),
+                'phone_format' => $request->get('phone_format'),
+                'phone_country_name' => $request->get('phone_country_name'),
             ];
 
             $allowedExtensions = ['png', 'jpg', 'jpeg'];
 
             // Handle Event Images
-            if ($request->has('event_images')) {
-                $event_data['event_images'] = self::handleBase64Images($request->input('event_images'), 'event_image_', 'events', $allowedExtensions);
+            if ($request->has('event_images') && !empty($request->get('event_images'))) {
+                // Check if there are existing images
+                $existingImages = $event->event_images ? explode(',', $event->event_images) : [];
+
+                // Handle new images from the request (e.g., Base64 images)
+                $newImages = self::handleBase64Images($request->input('event_images'), 'event_image_', 'events', $allowedExtensions);
+
+                // Ensure $newImages is a string, or initialize it as an empty string
+                $newImages = is_string($newImages) ? $newImages : '';
+
+                // Split $newImages into an array, and merge it with $existingImages
+                $mergedImages = array_merge($existingImages, explode(",", $newImages));
+
+                // Remove any empty values that may have been introduced by the split (optional)
+                $mergedImages = array_filter($mergedImages, function ($value) {
+                    return !empty($value);
+                });
+
+                // Convert the array back into a string
+                $event_data['event_images'] = implode(",", $mergedImages);
             }
+
 
             // Handle Logo URL
             if ($request->has('logo_url')) {
@@ -225,7 +258,7 @@ class EventController extends Controller
             // Delete the Event
             $event->delete();
 
-            return Helper::apiResponse(true, 'Event deleted, including images!', [], 200);
+            return Helper::apiResponse(true, 'Event deleted successfully', [], 200);
         } catch (Throwable $th) {
             return Helper::apiResponse(false, $th->getMessage());
         }
@@ -309,5 +342,53 @@ class EventController extends Controller
         Storage::disk('public')->put("$path/$imageName", base64_decode($imageData));
 
         return url("/storage/$path/$imageName");
+    }
+
+    public function delete_image(Request $request)
+    {
+        try {
+            $image_name = $request->get('image_name');
+            $event_id = $request->get('event_id');
+            $user = auth()->user();
+
+            if (empty($image_name) || !is_array($image_name)) {
+                return Helper::apiResponse(false, 'Please provide images to delete!');
+            } else if (empty($event_id)) {
+                return Helper::apiResponse(false, 'Please provide event ID');
+            }
+            $event = Event::where([['user_id', $user->id], ['id', $request->get('event_id')]])->first();
+            if (empty($event)) {
+                return Helper::apiResponse(false, "Event not found.");
+            }
+
+            $default_path =  public_path() . '/storage/events/';
+
+            foreach ($image_name as $name) {
+                $full_path = $default_path . $name;
+                if (file_exists($full_path)) {
+                    unlink($full_path);
+                }
+            }
+
+            $event_existing_images = $event->event_images ? explode(',', $event->event_images) : [];
+            $updated_images = [];
+
+            foreach ($event_existing_images as $image) {
+                $image_ex_name = substr($image, strrpos($image, '/') + 1);
+                if (!in_array($image_ex_name, $image_name)) {
+                    $updated_images[] = url('/storage/events/' . $image_ex_name);
+                }
+            }
+
+            $event->update([
+                'event_images' => !empty($updated_images) ? implode(',', $updated_images) : null
+            ]);
+
+            return Helper::apiResponse(true, 'Image deleted successfully!', [
+                'image' => $image_name
+            ], 200);
+        } catch (Throwable $th) {
+            return Helper::apiResponse(false, $th->getMessage());
+        }
     }
 }

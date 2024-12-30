@@ -241,6 +241,7 @@ Route::group(['prefix' => 'v1', 'middleware' => [PermissionMiddleware::class, Gu
                 Route::post('/delete', [EventController::class, 'destroy'])->name('name.PERMISSION.delete_events');
                 Route::get('/upcoming', [EventController::class, 'upcoming'])->name('name.PERMISSION.view_events_details');
                 Route::get('/past', [EventController::class, 'past'])->name('name.PERMISSION.view_events_details');
+                Route::post('/delete-image', [EventController::class, 'delete_image'])->name('name.PERMISSION.update_events');
             });
         });
     });
