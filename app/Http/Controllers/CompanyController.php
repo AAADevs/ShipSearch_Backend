@@ -67,7 +67,7 @@ class CompanyController extends Controller
                     'dial_code',
                     'phone_format',
                     'phone_country_name',
-                )->with(['verification:id,name', 'business:id,name'])->whereId($user->company_id)->first();
+                )->with(['verification:id,name', 'business:id,name', 'country:id,name'])->whereId($user->company_id)->first();
                 if ($company) {
                     $company->status = $company->status ? 'active' : 'inactive';
                     $companyObject['company'] = $company;
@@ -75,6 +75,46 @@ class CompanyController extends Controller
                     if ($company_request) {
                         $companyObject['company']['company_request'] = $company_request;
                     }
+                }
+            }
+            if (empty($companyObject['company'])) {
+                $company_join_request = AdminCompanyRequest::where([['requestee_id', $user->id]])->with(['request_type', 'request_status'])->first();
+                if (!empty($company_join_request)) {
+                    $company = Company::select(
+                        'id',
+                        'company_name',
+                        'company_email',
+                        'company_website',
+                        'company_contacts',
+                        'company_address',
+                        'company_additional_contact_number',
+                        'created_at',
+                        'fax_number',
+                        'city',
+                        'state_province',
+                        'country_id',
+                        'zip_postal_code',
+                        'pending_verification',
+                        'verification_due_date',
+                        'verification_status',
+                        'business_type_ids',
+                        'admin_id',
+                        'status',
+                        'facebook_link',
+                        'instagram_link',
+                        'linkedin_link',
+                        'twitter_link',
+                        'description',
+                        'company_profile_image_url',
+                        'country_code',
+                        'dial_code',
+                        'phone_format',
+                        'phone_country_name',
+                    )->with(['verification:id,name', 'business:id,name', 'country:id,name'])->where('id', $company_join_request->company_id)->first();
+                    if (!empty($company)) {
+                        $companyObject['company'] = $company;
+                    }
+                    $companyObject['company']['company_request'] = $company_join_request;
                 }
             }
             return $companyObject;
@@ -294,7 +334,9 @@ class CompanyController extends Controller
                     'company_id' => $created->id
                 ]);
 
-                AdminCompanyRequest::create([
+                AdminCompanyRequest::UpdateOrCreate([
+                    'requestee_id' => $user->id
+                ], [
                     'company_id' => $created->id,
                     'requestee_id' => $user->id,
                     'request_type_id' => 1,
@@ -492,11 +534,15 @@ class CompanyController extends Controller
             if (empty($company)) return Helper::apiResponse(false, 'Sorry, the requested company doesn\'t exist.');
             else if ($company->is_active == 0 || $company->status == 0)  return Helper::apiResponse(false, 'Sorry, the requested company status is inactive.');
 
-            AdminCompanyRequest::create([
-                'company_id' => $company->id,
+            AdminCompanyRequest::UpdateOrCreate([
                 'requestee_id' => $user->id,
+            ], [
+                'company_id' => $company->id,
                 'request_type_id' => 5, // JOIN
                 'request_status_id' => 1, // PENDING
+                'approved_by_id' => null,
+                'approved_at' => null,
+                'rejection_reason' => null,
             ]);
 
             // event trigger
@@ -538,10 +584,10 @@ class CompanyController extends Controller
 
             $request_id = $request->get('request_id');
 
-            $join_request = UserCompanyRequest::where([
+            $join_request = AdminCompanyRequest::where([
                 ['id', $request_id],
                 ['company_id', $user->company_id],
-                ['request_type_id', 1],
+                ['request_type_id', 5],
                 ['request_status_id', 1],
             ])->first();
             if (empty($join_request)) return Helper::apiResponse(false, 'Unable to approve request. Request not found');
@@ -598,10 +644,10 @@ class CompanyController extends Controller
             $request_id = $request->get('request_id');
             $request_rejection_reason = $request->get('rejection_reason');
 
-            $join_request = UserCompanyRequest::where([
+            $join_request = AdminCompanyRequest::where([
                 ['id', $request_id],
                 ['company_id', $user->company_id],
-                ['request_type_id', 1],
+                ['request_type_id', 5],
                 ['request_status_id', 1],
             ])->first();
             if (empty($join_request)) return Helper::apiResponse(false, 'Unable to reject request. Request not found');
@@ -643,20 +689,11 @@ class CompanyController extends Controller
         try {
             $user = auth()->user();
 
-            $rules = [
-                'request_id' => 'required|max:255',
-            ];
-
-            $validator = Validator::make($request->all(), $rules);
-            if ($validator->fails()) return Helper::apiResponse(false, $validator->getMessageBag()->first());
-
-            $request_id = $request->get('request_id');
-
-            $join_request = UserCompanyRequest::where([
-                ['id', $request_id],
+            $join_request = AdminCompanyRequest::where([
                 ['requestee_id', $user->id],
-                ['request_type_id', 1],
-                ['request_status_id', 1],
+                ['request_type_id', 5],
+                ['request_status_id', '!=', 3],
+                ['request_status_id', '!=', 4],
             ])->first();
             if (empty($join_request)) return Helper::apiResponse(false, 'Unable to cancel request. Request not found');
 
@@ -665,7 +702,7 @@ class CompanyController extends Controller
 
             $join_request->update([
                 'request_status_id' => 4,
-                'rejection_reason' => 'User cancelled'
+                'rejection_reason' => 'User cancelled.'
             ]);
 
             try {
@@ -695,7 +732,7 @@ class CompanyController extends Controller
             ])->whereIn('request_status_id', [1, 2])->first();
             if (empty($user_request)) return Helper::apiResponse(false, 'Unable to cancel request. Request not found.');
             if ($user_request->company_id == $user->company_id) {
-                Company::where([['id', $user_request->company_id], ['admin_id', $user_request->requestee_id]])->update([
+                $company = Company::where([['id', $user_request->company_id], ['admin_id', $user_request->requestee_id]])->update([
                     'admin_id' => null,
                     'pending_verification' => 0,
                     'verification_due_date' => null,
@@ -706,8 +743,10 @@ class CompanyController extends Controller
                 ]);
             }
             $user_request->update([
-                'request_status_id' => 4,
                 'rejection_reason' => 'User cancelled.',
+                'request_status_id' => 4, // REJECTED
+                'approved_by_id' => null,
+                'approved_at' => null,
             ]);
             return Helper::apiResponse(true, 'Company registration request has been cancelled.', [], 200);
         } catch (Throwable $th) {
@@ -720,26 +759,11 @@ class CompanyController extends Controller
         try {
             $user = auth()->user();
             $requests = [
-                'admin' => null,
                 'user' => null,
             ];
 
-            $admin_requests = AdminCompanyRequest::with(['request_type:id,name', 'request_status:id,name', 'company:id,company_name,company_email,company_website,admin_id', 'requestee:id,name,last_name,email,phone_number'])->where([
-                ['requestee_id', $user->id]
-            ])->select(
-                'id',
-                'company_id',
-                'requestee_id',
-                'request_type_id',
-                'request_status_id',
-                'request_data',
-                'created_at',
-                'rejection_reason',
-            )->get();
-
-            $user_requests = UserCompanyRequest::with(['request_type:id,name', 'company:id,company_name,company_email,company_website,admin_id', 'request_status:id,name', 'requestee:id,name,last_name,email,phone_number'])
-                ->where('requestee_id', $user->id)
-                ->orWhere('company_id', $user->company_id)
+            $user_requests = AdminCompanyRequest::with(['request_type:id,name', 'company:id,company_name,company_email,company_website,admin_id', 'request_status:id,name', 'requestee:id,name,last_name,email,phone_number'])
+                ->where([['requestee_id', $user->id], ['company_id', $user->company_id], ['request_status_id', '!=', 3]])
                 ->select(
                     'id',
                     'company_id',
@@ -752,7 +776,6 @@ class CompanyController extends Controller
                 )->get();
 
             $requests = [
-                'admin' => $admin_requests,
                 'user' => $user_requests,
             ];
 
