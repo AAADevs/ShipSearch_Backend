@@ -1,6 +1,7 @@
 <?php
 
 use App\Events\CargoAddedEvent;
+use App\Events\RejectCompanyRequestEvent;
 use App\Helpers\Helper;
 use App\Http\Controllers\CargoSearchEntriesController;
 use App\Http\Controllers\ChatController;
