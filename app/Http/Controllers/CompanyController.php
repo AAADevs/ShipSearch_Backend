@@ -127,7 +127,7 @@ class CompanyController extends Controller
     {
         try {
             $term = strip_tags(request()->get('term'));
-            $q = Company::where('is_active', 1)->with(['business:id,name', 'country'])->select();
+            $q = Company::where([['is_active', 1], ['status', 1]])->with(['business:id,name', 'country'])->select();
 
             if (!empty($term)) {
                 $q->whereRaw('(
@@ -194,15 +194,42 @@ class CompanyController extends Controller
 
             $rules = [
                 'company_name' => 'required|max:255',
-                'company_email' => 'required|max:255|email|unique:companies,company_email',
-                'company_website' => 'required|max:255|unique:companies,company_website',
+                'company_email' => [
+                    'required',
+                    'max:255',
+                    'email',
+                    function ($attribute, $value, $fail) use ($request) {
+                        $exists = Company::where('company_email', $value)
+                            ->where('country_id', $request->input('country_id'))
+                            ->where('verification_status', '!=', 4)
+                            ->exists();
+
+                        if ($exists) {
+                            $fail('The company email has already been taken for this country.');
+                        }
+                    },
+                ],
+                'company_website' => [
+                    'required',
+                    'max:255',
+                    function ($attribute, $value, $fail) use ($request) {
+                        $exists = Company::where('company_website', $value)
+                            ->where('country_id', $request->input('country_id'))
+                            ->where('verification_status', '!=', 4)
+                            ->exists();
+
+                        if ($exists) {
+                            $fail('The company website has already been taken for this country.');
+                        }
+                    },
+                ],
+                'country_id' => 'required|max:255',
                 'company_contacts' => 'required|max:255',
                 'company_address' => 'required|max:255',
                 'company_additional_contact_number' => 'required|max:255',
                 'fax_number' => 'required|max:255',
                 'city' => 'required|max:255',
                 'state_province' => 'required|max:255',
-                'country_id' => 'required|max:255',
                 'zip_postal_code' => 'required|max:255',
                 'business_type_ids' => 'required|max:255',
                 'documents' => 'required|array|min:1|max:5',
@@ -218,9 +245,12 @@ class CompanyController extends Controller
             ];
 
             $validator = Validator::make($request->all(), $rules);
-            if ($validator->fails()) return Helper::apiResponse(false, $validator->getMessageBag()->first());
 
-            $user_company = Company::where([['admin_id', $user->id]])->first();
+            if ($validator->fails()) {
+                return Helper::apiResponse(false, $validator->getMessageBag()->first());
+            }
+
+            $user_company = Company::where([['admin_id', $user->id], ['verification_status', '!=', 4]])->first();
             if (!empty($user_company)) {
                 return Helper::apiResponse(false, 'Sorry, we currently allow only one company per user. For further details, please contact Ship Search.');
             }
@@ -342,11 +372,24 @@ class CompanyController extends Controller
                     'request_type_id' => 1,
                     'request_status_id' => 1,
                     'request_data' => json_encode($company_details),
+                    'rejection_reason' => null,
                 ]);
 
                 $created->update($company_details);
 
                 DB::commit();
+
+                try {
+                    $usersIDSForEvent = [
+                        ['user_id' => $user->id]
+                    ];
+                    Helper::createNotifications($usersIDSForEvent, 'Request Submitted', 'Your company registration request has been submitted.', 1, $user->id);
+                    event(new NewCompanyRequestEvent([
+                        'name' => ucfirst($user->name) . ' ' . $user->last_name,
+                        'email' => $user->email,
+                    ], $usersIDSForEvent));
+                } catch (Throwable $th) {
+                }
 
                 return Helper::apiResponse(true, 'Your company registration request has been submitted. Our team will review it and get back to you soon.', [], 200);
             } catch (Exception $e) {
@@ -505,9 +548,12 @@ class CompanyController extends Controller
         try {
             $user = auth()->user();
 
-            $user_company = Company::whereId($user->company_id)->first();
-            if (!empty($user_company)) {
-                return Helper::apiResponse(false, 'Sorry, your account is already attached to a company. Please remove before trying. For further details, please contact Ship Search.');
+            $companyExist = Company::whereRaw('( admin_id = "' . $user->id . '" OR id = "' . $user->company_id . '" )')
+                ->where('verification_status', '!=', 4)
+                ->first();
+
+            if (!empty($companyExist)) {
+                return Helper::apiResponse(false, 'You are already the admin of a company. Please remove your existing company association before proceeding.');
             }
 
             $user_company_request = AdminCompanyRequest::where([
@@ -534,6 +580,36 @@ class CompanyController extends Controller
             if (empty($company)) return Helper::apiResponse(false, 'Sorry, the requested company doesn\'t exist.');
             else if ($company->is_active == 0 || $company->status == 0)  return Helper::apiResponse(false, 'Sorry, the requested company status is inactive.');
 
+            // IF THE EMAIL CONTAINS VALID COMPANY DOMAIN THAN NO REQUEST IS CREATED
+            $companyDomain = Helper::extractRootDomainFromURL($company->company_website);
+            $emailDomain = Helper::extractRootDomainFromEmail($user->email);
+            if (stripos($emailDomain, $companyDomain) !== false) {
+                $user->update([
+                    'company_id' => $company->id
+                ]);
+                AdminCompanyRequest::where('requestee_id', $user->id)->delete();
+                DB::commit();
+                // event trigger
+                try {
+                    $usersIDSForEvent = [
+                        ['user_id' => $user->id],
+                        ['user_id' => $company->admin_id]
+                    ];
+                    Helper::createNotifications($usersIDSForEvent, 'Request Approved', (ucfirst($user->name) . ' ' . $user->last_name) . ' company join request has been approved.', 1, $user->id);
+                    event(new ApprovedCompanyRequestEvent([
+                        'name' => ucfirst($user->name) . ' ' . $user->last_name,
+                        'email' => $user->email,
+                    ], $usersIDSForEvent));
+                } catch (Throwable $th) {
+                }
+                return Helper::apiResponse(true, 'Your company join request has been approved.', [], 200);
+            }
+
+            $user->update([
+                'company_id' => null
+            ]);
+
+            // CREATE JOING REQUEST
             AdminCompanyRequest::UpdateOrCreate([
                 'requestee_id' => $user->id,
             ], [
@@ -550,6 +626,7 @@ class CompanyController extends Controller
                 $usersIDSForEvent = [
                     ['user_id' => $company->admin_id]
                 ];
+                Helper::createNotifications($usersIDSForEvent, 'Request Created', (ucfirst($user->name) . ' ' . $user->last_name) . ' company join request has been submitted.', 1, $user->id);
                 event(new NewCompanyRequestEvent([
                     'name' => ucfirst($user->name) . ' ' . $user->last_name,
                     'email' => $user->email,
@@ -610,6 +687,7 @@ class CompanyController extends Controller
                 $usersIDSForEvent = [
                     ['user_id' => $join_request->requestee_id]
                 ];
+                Helper::createNotifications($usersIDSForEvent, 'Request Approved', 'Your company join request has been approved.', 1, $user->id);
                 event(new ApprovedCompanyRequestEvent([
                     'name' => ucfirst($user->name) . ' ' . $user->last_name,
                     'email' => $user->email,
@@ -630,7 +708,7 @@ class CompanyController extends Controller
 
             $rules = [
                 'request_id' => 'required|max:255',
-                'rejection_reason' => 'max:255',
+                'rejection_reason' => 'required|max:255',
             ];
 
             $validator = Validator::make($request->all(), $rules);
@@ -671,6 +749,7 @@ class CompanyController extends Controller
                 $usersIDSForEvent = [
                     ['user_id' => $join_request->requestee_id]
                 ];
+                Helper::createNotifications($usersIDSForEvent, 'Request Rejected', 'Your company join request has been rejected.', 1, $user->id);
                 event(new RejectCompanyRequestEvent([
                     'name' => ucfirst($user->name) . ' ' . $user->last_name,
                     'email' => $user->email,
@@ -709,6 +788,7 @@ class CompanyController extends Controller
                 $usersIDSForEvent = [
                     ['user_id' => $company->admin_id]
                 ];
+                Helper::createNotifications($usersIDSForEvent, 'Request Cancelled', (ucfirst($user->name) . ' ' . $user->last_name) . ' company join request has been cancelled.', 1, $user->id);
                 event(new CanceledCompanyRequestEvent([
                     'name' => ucfirst($user->name) . ' ' . $user->last_name,
                     'email' => $user->email,
@@ -748,6 +828,18 @@ class CompanyController extends Controller
                 'approved_by_id' => null,
                 'approved_at' => null,
             ]);
+
+            try {
+                $usersIDSForEvent = [
+                    ['user_id' => $user->id]
+                ];
+                Helper::createNotifications($usersIDSForEvent, 'Request Cancelled', 'Your company registration request has been cancelled.', 1, $user->id);
+                event(new CanceledCompanyRequestEvent([
+                    'name' => ucfirst($user->name) . ' ' . $user->last_name,
+                    'email' => $user->email,
+                ], $usersIDSForEvent));
+            } catch (Throwable $th) {
+            }
             return Helper::apiResponse(true, 'Company registration request has been cancelled.', [], 200);
         } catch (Throwable $th) {
             return Helper::apiResponse(false, $th->getMessage());
@@ -763,7 +855,10 @@ class CompanyController extends Controller
             ];
 
             $user_requests = AdminCompanyRequest::with(['request_type:id,name', 'company:id,company_name,company_email,company_website,admin_id', 'request_status:id,name', 'requestee:id,name,last_name,email,phone_number'])
-                ->where([['requestee_id', $user->id], ['company_id', $user->company_id], ['request_status_id', '!=', 3]])
+                ->where([['company_id', $user->company_id], ['request_type_id', 5]])
+                ->whereHas('company', function ($q) use ($user) {
+                    $q->where('admin_id', $user->id);
+                })
                 ->select(
                     'id',
                     'company_id',
