@@ -52,43 +52,6 @@ use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Redis;
 
 Route::get('/', function () {
-    MailerShipSearchQueueJob::dispatch();
-    MailerShipSearchQueueJob::dispatch();
-    MailerShipSearchQueueJob::dispatch();
-    MailerShipSearchQueueJob::dispatch();
-    MailerShipSearchQueueJob::dispatch();
-    MailerShipSearchQueueJob::dispatch();
-    MailerShipSearchQueueJob::dispatch();
-    MailerShipSearchQueueJob::dispatch();
-    MailerShipSearchQueueJob::dispatch();
-    MailerShipSearchQueueJob::dispatch();
-    MailerShipSearchQueueJob::dispatch();
-    MailerShipSearchQueueJob::dispatch();
-    MailerShipSearchQueueJob::dispatch();
-    MailerShipSearchQueueJob::dispatch();
-    MailerShipSearchQueueJob::dispatch();
-    MailerShipSearchQueueJob::dispatch();
-    MailerShipSearchQueueJob::dispatch();
-    MailerShipSearchQueueJob::dispatch();
-    MailerShipSearchQueueJob::dispatch();
-    MailerShipSearchQueueJob::dispatch();
-    MailerShipSearchQueueJob::dispatch();
-    MailerShipSearchQueueJob::dispatch();
-    MailerShipSearchQueueJob::dispatch();
-    MailerShipSearchQueueJob::dispatch();
-    MailerShipSearchQueueJob::dispatch();
-    MailerShipSearchQueueJob::dispatch();
-    MailerShipSearchQueueJob::dispatch();
-    MailerShipSearchQueueJob::dispatch();
-    MailerShipSearchQueueJob::dispatch();
-    MailerShipSearchQueueJob::dispatch();
-    MailerShipSearchQueueJob::dispatch();
-    MailerShipSearchQueueJob::dispatch();
-    MailerShipSearchQueueJob::dispatch();
-    MailerShipSearchQueueJob::dispatch();
-    MailerShipSearchQueueJob::dispatch();
-    MailerShipSearchQueueJob::dispatch();
-    MailerShipSearchQueueJob::dispatch();
     return Helper::apiResponse(true, 'Up & running... :)', null, 200);
 });
 
@@ -243,6 +206,12 @@ Route::group(['prefix' => 'v1', 'middleware' => [PermissionMiddleware::class, Gu
                 Route::get('/upcoming', [EventController::class, 'upcoming'])->name('name.PERMISSION.view_events_details');
                 Route::get('/past', [EventController::class, 'past'])->name('name.PERMISSION.view_events_details');
                 Route::post('/delete-image', [EventController::class, 'delete_image'])->name('name.PERMISSION.update_events');
+            });
+            // Exports
+            Route::group(['prefix' => 'export'], function () {
+                Route::post('/cargo', [CargoController::class, 'export'])->name('name.PERMISSION.export_cargo');
+                Route::post('/charter', [VesselCharterController::class, 'export'])->name('name.PERMISSION.export_charter');
+                Route::post('/vessel-for-sale', [SalesPurchaseController::class, 'export'])->name('name.PERMISSION.export_vessel_for_sale');
             });
         });
     });
