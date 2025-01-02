@@ -44,7 +44,7 @@ class RejectCompanyRequestEvent implements ShouldBroadcastNow
             'type' => 'company_request',
             'message' => 'Company - Request Rejected',
             'data' => $this->payload,
-            'broadCasterID' => auth()->user()->id,
+            'broadCasterID' => 6,
             'for' => $this->userIDS
         ];
     }

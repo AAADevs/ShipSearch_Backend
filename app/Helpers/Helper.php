@@ -1057,7 +1057,7 @@ class Helper
         return $role;
     }
 
-    public static function createNotifications($userIdPayload = [], $title = '', $description = [], $type_id = 1)
+    public static function createNotifications($userIdPayload = [], $title = '', $description = [], $type_id = 1, $aUserId = null)
     {
         try {
             $NType = NotificationTypes::where('id', $type_id)->first();
@@ -1067,7 +1067,7 @@ class Helper
                 3 => 'Charter',
                 4 => 'Vessel For Sale',
             ];
-            $desc = "Description not available.";
+            $desc = $description;
 
             if (array_key_exists($type_id, $format_for)) {
                 $desc = "A {$NType->type} has been {$description['action']} by {$description['broker']} from {$description['company']}";
@@ -1075,9 +1075,12 @@ class Helper
 
             if (empty($userIdPayload)) return false;
             $unique_user_ids = array_unique(array_column($userIdPayload, 'user_id'));
-            $aUser = auth()->user();
+            if (!$aUserId && auth()->check()) {
+                $aUser = auth()->user();
+                $aUserId = $aUser->id;
+            }
             foreach ($unique_user_ids as $uID) {
-                if ($aUser->id != $uID) {
+                if ($aUserId != $uID) {
                     Notification::create([
                         'notification_type_id' => $type_id,
                         'user_id' => $uID,
@@ -1143,5 +1146,36 @@ class Helper
                 'error' => $th->getMessage()
             ];
         }
+    }
+
+    /**
+     * Extract the root domain from a website URL (e.g., 'https://www.example.com').
+     */
+    public static function extractRootDomainFromURL($url)
+    {
+        // Ensure the URL always has a protocol for consistent parsing
+        if (!preg_match('/^https?:\/\//i', $url)) {
+            $url = 'http://' . $url; // Add a default protocol if missing
+        }
+
+        // Remove protocol (http or https) and 'www.'
+        $url = preg_replace('/https?:\/\/(www\.)?/i', '', $url);
+
+        // Extract the main domain using regex
+        preg_match('/([a-z0-9-]+\.[a-z]{2,}(\.[a-z]{2,})?)$/i', $url, $matches);
+
+        return $matches[1] ?? $url;
+    }
+
+    /**
+     * Extract the domain from an email address (e.g., 'user@example.com').
+     */
+    public static function extractRootDomainFromEmail($email)
+    {
+        // Get the part after '@' in the email
+        $emailDomain = substr(strrchr($email, '@'), 1);
+
+        // Use the same logic as for URL to extract root domain
+        return self::extractRootDomainFromURL($emailDomain);
     }
 }
