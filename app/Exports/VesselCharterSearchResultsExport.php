@@ -26,177 +26,58 @@ class VesselCharterSearchResultsExport implements FromArray, WithEvents, ShouldA
     public function extractColumnData($data)
     {
         try {
-            $grain_capacity_unit_id = [
-                '1' => 'CBM'
-            ];
-            $bale_capacity_unit_id = [
-                '1' => 'CBM'
-            ];
-            $ifo_consumption_empty_unit_id = [
-                '1' => 'MT/day',
-                '2' => 'MT/hour',
-            ];
-            $ifo_consumption_laden_unit_id = [
-                '1' => 'MT/day',
-                '2' => 'MT/hour',
-            ];
-            $ifo_consumption_port_unit_id = [
-                '1' => 'MT/day',
-                '2' => 'MT/hour',
-            ];
-            $mgo_consumption_empty_unit_id = [
-                '1' => 'MT/day',
-                '2' => 'MT/hour',
-            ];
-            $mgo_consumption_laden_unit_id = [
-                '1' => 'MT/day',
-                '2' => 'MT/hour',
-            ];
-            $mgo_consumption_port_unit_id = [
-                '1' => 'MT/day',
-                '2' => 'MT/hour',
-            ];
-            $dwt_unit_id = [
-                '1' => 'MT',
-            ];
-            $dwcc_unit_id = [
-                '1' => 'MT',
-            ];
-            $speed_ballast_unit_id = [
-                '1' => 'Nm/H',
-                '2' => 'mph',
-                '3' => 'Km/h',
-            ];
-            $speed_laden_unit_id = [
-                '1' => 'Nm/H',
-                '2' => 'mph',
-                '3' => 'Km/h',
-            ];
-            $gross_tonnage_unit_id = [
-                '1' => 'MT',
-            ];
-            $net_tonnage_unit_id = [
-                '1' => 'MT',
-            ];
-            $loa_max_unit_id = [
-                '1' => 'Meters',
-                '2' => 'Feets',
-            ];
-            $beam_max_unit_id = [
-                '1' => 'Meters',
-                '2' => 'Feets',
-            ];
-            $summer_draft_unit_id = [
-                '1' => 'Meters',
-                '2' => 'Feets',
-            ];
-            $fresh_water_draft_unit_id = [
-                '1' => 'Meters',
-                '2' => 'Feets',
-            ];
-            $container_capacity_20_ft_unit_id = [
-                '1' => 'Lbs',
-                '2' => 'Ltr',
-                '3' => 'KGs',
-            ];
-            $container_capacity_40_ft_unit_id = [
-                '1' => 'Lbs',
-                '2' => 'Ltr',
-                '3' => 'KGs',
-            ];
-            $container_capacity_40_hc_unit_id = [
-                '1' => 'Lbs',
-                '2' => 'Ltr',
-                '3' => 'KGs',
-            ];
-            $container_capacity_reefer_unit_id = [
-                '1' => 'Lbs',
-                '2' => 'Ltr',
-                '3' => 'KGs',
-            ];
-            $cargo_capacity_unit_id = [
-                '1' => 'MT',
-                '2' => 'CBM',
-                '3' => 'Lbs',
-                '4' => 'Kgs',
-                '6' => 'Litres',
-                '7' => 'Meter',
-            ];
 
             $results = [];
             foreach ($data as $e) {
                 // dd(Helper::calculateAgeForHumans(Carbon::now() ,Carbon::parse($e->created_at)));
                 $results[] = [
-                    'VID' => $e->vessel_id,
+                    'V-ID' => $e->vessel_id,
                     'Age' => !empty($e->created_at) ? Helper::calculateAgeForHumans(Carbon::now(), Carbon::parse($e->created_at)) : 'N/A',
-                    'Vessel Name' => $e->vessel_name,
+                    'Vessel Name' => isset($e->vessel_name) ? $e->vessel_name : 'N/A',
                     'Vessel Type' => !empty($e->vessel_type) ? collect($e->vessel_type)->pluck('name')->implode(',') : 'N/A',
                     'Charter Type' => !empty($e->charter_type) ? collect($e->charter_type)->pluck('name')->implode(',') : 'N/A',
-                    'Laycan Date From' => $e->laycan_date_from,
-                    'Laycan Date To' => $e->laycan_date_to,
+                    'Laycan Date From' => isset($e->laycan_date_from) ? $e->laycan_date_from : 'N/A',
+                    'Laycan Date To' => isset($e->laycan_date_to) ? $e->laycan_date_to : 'N/A',
                     'Loading Regions' => !empty($e->loading_regions) ? collect($e->loading_regions)->pluck('name')->implode(',') : 'Any',
                     'Loading Countries' => !empty($e->loading_countries) ? collect($e->loading_countries)->pluck('name')->implode(',') : 'Any',
                     'Loading Ports' => !empty($e->loading_ports) ? collect($e->loading_ports)->pluck('name')->implode(',') : 'Any',
                     'Discharge Regions' => !empty($e->discharge_regions) ? collect($e->discharge_regions)->pluck('name')->implode(',') : 'Any',
                     'Discharge Countries' => !empty($e->discharge_countries) ? collect($e->discharge_countries)->pluck('name')->implode(',') : 'Any',
                     'Discharge Ports' => !empty($e->discharge_ports) ? collect($e->discharge_ports)->pluck('name')->implode(',') : 'Any',
-                    'Built Year' => $e->built_year,
-                    'Imo Number' => $e->imo_number,
-                    'Call Sign' => $e->call_sign,
-                    'Cargo Capacity' => $e->cargo_capacity,
-                    'Cargo Capacity Unit' => (array_key_exists($e->cargo_capacity_unit_id, $cargo_capacity_unit_id) ? $cargo_capacity_unit_id[$e->cargo_capacity_unit_id] : 'N/A'),
-                    'Gears' => $e->gears,
-                    'Last Cargo' => $e->last_cargo,
-                    'Grain Capacity' => $e->grain_capacity,
-                    'Grain Capacity  ' => (array_key_exists($e->grain_capacity_unit_id, $grain_capacity_unit_id) ? $grain_capacity_unit_id[$e->grain_capacity_unit_id] : 'N/A'),
-                    'Bale Capacity' => $e->bale_capacity,
-                    'Bale Capacity Unit' => (array_key_exists($e->bale_capacity_unit_id, $bale_capacity_unit_id) ? $bale_capacity_unit_id[$e->bale_capacity_unit_id] : 'N/A'),
-                    'Lane Meters' => $e->lane_meters,
-                    'Ifo Consumption Empty' => $e->ifo_consumption_empty,
-                    'Ifo Consumption Empty Unit' => (array_key_exists($e->ifo_consumption_empty_unit_id, $ifo_consumption_empty_unit_id) ? $ifo_consumption_empty_unit_id[$e->ifo_consumption_empty_unit_id] : 'N/A'),
-                    'Ifo Consumption Laden' => $e->ifo_consumption_laden,
-                    'Ifo Consumption Laden Unit' => (array_key_exists($e->ifo_consumption_laden_unit_id, $ifo_consumption_laden_unit_id) ? $ifo_consumption_laden_unit_id[$e->ifo_consumption_laden_unit_id] : 'N/A'),
-                    'Ifo Consumption Port' => $e->ifo_consumption_port,
-                    'Ifo Consumption Port Unit' => (array_key_exists($e->ifo_consumption_port_unit_id, $ifo_consumption_port_unit_id) ? $ifo_consumption_port_unit_id[$e->ifo_consumption_port_unit_id] : 'N/A'),
-                    'Mgo Consumption Empty' => $e->mgo_consumption_empty,
-                    'Mgo Consumption Empty Unit' => (array_key_exists($e->mgo_consumption_empty_unit_id, $mgo_consumption_empty_unit_id) ? $mgo_consumption_empty_unit_id[$e->mgo_consumption_empty_unit_id] : 'N/A'),
-                    'Mgo Consumption Laden' => $e->mgo_consumption_laden,
-                    'Mgo Consumption Laden Unit' => (array_key_exists($e->mgo_consumption_laden_unit_id, $mgo_consumption_laden_unit_id) ? $mgo_consumption_laden_unit_id[$e->mgo_consumption_laden_unit_id] : 'N/A'),
-                    'Mgo Consumption Port' => $e->mgo_consumption_port,
-                    'Mgo Consumption Port Unit' => (array_key_exists($e->mgo_consumption_port_unit_id, $mgo_consumption_port_unit_id) ? $mgo_consumption_port_unit_id[$e->mgo_consumption_port_unit_id] : 'N/A'),
-                    'Classed By' => $e->classed_by,
-                    'P And I Club' => $e->p_and_i_club,
-                    'DWT' => $e->dwt,
-                    'DWT Unit' => (array_key_exists($e->dwt_unit_id, $dwt_unit_id) ? $dwt_unit_id[$e->dwt_unit_id] : 'N/A'),
-                    'DWCC' => $e->dwcc,
-                    'DWCC Unit' => (array_key_exists($e->dwcc_unit_id, $dwcc_unit_id) ? $dwcc_unit_id[$e->dwcc_unit_id] : 'N/A'),
-                    'Speed Ballast' => $e->speed_ballast,
-                    'Speed Ballast Unit' => (array_key_exists($e->speed_ballast_unit_id, $speed_ballast_unit_id) ? $speed_ballast_unit_id[$e->speed_ballast_unit_id] : 'N/A'),
-                    'Speed Laden' => $e->speed_laden,
-                    'Speed Laden Unit' => (array_key_exists($e->speed_laden_unit_id, $speed_laden_unit_id) ? $speed_laden_unit_id[$e->speed_laden_unit_id] : 'N/A'),
-                    'Gross Tonnage' => $e->gross_tonnage,
-                    'Gross Tonnage Unit' => (array_key_exists($e->gross_tonnage_unit_id, $gross_tonnage_unit_id) ? $gross_tonnage_unit_id[$e->gross_tonnage_unit_id] : 'N/A'),
-                    'Net Tonnage' => $e->net_tonnage,
-                    'Net Tonnage Unit' => (array_key_exists($e->net_tonnage_unit_id, $net_tonnage_unit_id) ? $net_tonnage_unit_id[$e->net_tonnage_unit_id] : 'N/A'),
-                    'Loa Max' => $e->loa_max,
-                    'Loa Max Unit' => (array_key_exists($e->loa_max_unit_id, $loa_max_unit_id) ? $loa_max_unit_id[$e->loa_max_unit_id] : 'N/A'),
-                    'Beam Max' => $e->beam_max,
-                    'Beam Max Unit' => (array_key_exists($e->beam_max_unit_id, $beam_max_unit_id) ? $beam_max_unit_id[$e->beam_max_unit_id] : 'N/A'),
-                    'Summer Draft' => $e->summer_draft,
-                    'Summer Draft Unit' => (array_key_exists($e->summer_draft_unit_id, $summer_draft_unit_id) ? $summer_draft_unit_id[$e->summer_draft_unit_id] : 'N/A'),
-                    'Fresh Water Draft' => $e->fresh_water_draft,
-                    'Fresh Water Draft Unit' => (array_key_exists($e->fresh_water_draft_unit_id, $fresh_water_draft_unit_id) ? $fresh_water_draft_unit_id[$e->fresh_water_draft_unit_id] : 'N/A'),
-                    'Container Capacity 20 Ft' => $e->container_capacity_20_ft,
-                    'Container Capacity 20 Ft Unit' => (array_key_exists($e->container_capacity_20_ft_unit_id, $container_capacity_20_ft_unit_id) ? $container_capacity_20_ft_unit_id[$e->container_capacity_20_ft_unit_id] : 'N/A'),
-                    'Container Capacity 40 Ft' => $e->container_capacity_40_ft,
-                    'Container Capacity 40 Ft Unit' => (array_key_exists($e->container_capacity_40_ft_unit_id, $container_capacity_40_ft_unit_id) ? $container_capacity_40_ft_unit_id[$e->container_capacity_40_ft_unit_id] : 'N/A'),
-                    'Container Capacity 40 Hc' => $e->container_capacity_40_hc,
-                    'Container Capacity 40 Hc Unit' => (array_key_exists($e->container_capacity_40_hc_unit_id, $container_capacity_40_hc_unit_id) ? $container_capacity_40_hc_unit_id[$e->container_capacity_40_hc_unit_id] : 'N/A'),
-                    'Container Capacity Reefer' => $e->container_capacity_reefer,
-                    'Container Capacity Reefer Unit' => (array_key_exists($e->container_capacity_reefer_unit_id, $container_capacity_reefer_unit_id) ? $container_capacity_reefer_unit_id[$e->container_capacity_reefer_unit_id] : 'N/A'),
-                    'Additional Notes' => $e->additional_notes,
+                    'Built Year' => isset($e->built_year) ? $e->built_year : 'N/A',
+                    'IMO Number' => isset($e->imo_number) ? $e->imo_number : 'N/A',
+                    'Call Sign' => isset($e->call_sign) ? $e->call_sign : 'N/A',
+                    'Cargo Capacity' => isset($e->cargo_capacity) ? $e->cargo_capacity : 'N/A',
+                    'Gears' => isset($e->gears) ? $e->gears : 'N/A',
+                    'Last Cargo' => isset($e->last_cargo) ? $e->last_cargo : 'N/A',
+                    'Grain Capacity (CBM)' => isset($e->grain_capacity) ? $e->grain_capacity : 'N/A',
+                    'Bale Capacity (CBM)' => isset($e->bale_capacity) ? $e->bale_capacity : 'N/A',
+                    'Lane Meters' => isset($e->lane_meters) ? $e->lane_meters : 'N/A',
+                    'IFO Consumption Empty' => isset($e->ifo_consumption_empty) ? ($e->ifo_consumption_empty . ' ' . (array_key_exists($e->ifo_consumption_empty_unit_id, config('units.days_units')) ? config('units.days_units')[$e->ifo_consumption_empty_unit_id] : 'N/A')) : 'N/A',
+                    'IFO Consumption Laden' =>  isset($e->ifo_consumption_laden) ? ($e->ifo_consumption_laden . ' ' . (array_key_exists($e->ifo_consumption_laden_unit_id, config('units.days_units')) ? config('units.days_units')[$e->ifo_consumption_laden_unit_id] : 'N/A')) : 'N/A',
+                    'IFO Consumption Port' =>  isset($e->ifo_consumption_port) ? ($e->ifo_consumption_port . ' ' . (array_key_exists($e->ifo_consumption_port_unit_id, config('units.days_units')) ? config('units.days_units')[$e->ifo_consumption_port_unit_id] : 'N/A')) : 'N/A',
+                    'MGO Consumption Empty' => isset($e->mgo_consumption_empty) ? ($e->mgo_consumption_empty . ' ' . (array_key_exists($e->mgo_consumption_empty_unit_id, config('units.days_units')) ? config('units.days_units')[$e->mgo_consumption_empty_unit_id] : 'N/A')) : 'N/A',
+                    'MGO Consumption Laden' => isset($e->mgo_consumption_laden) ? ($e->mgo_consumption_laden . ' ' . (array_key_exists($e->mgo_consumption_laden_unit_id, config('units.days_units')) ? config('units.days_units')[$e->mgo_consumption_laden_unit_id] : 'N/A')) : 'N/A',
+                    'MGO Consumption Port' => isset($e->mgo_consumption_port) ? ($e->mgo_consumption_port . ' ' . (array_key_exists($e->mgo_consumption_port_unit_id, config('units.days_units')) ? config('units.days_units')[$e->mgo_consumption_port_unit_id] : 'N/A')) : 'N/A',
+                    'Classed By' => isset($e->classed_by) ? $e->classed_by : 'N/A',
+                    'P&I Club' => isset($e->p_and_i_club) ? $e->p_and_i_club : 'N/A',
+                    'DWT (MT)' => isset($e->dwt) ? $e->dwt : 'N/A',
+                    'DWCC (MT)' => isset($e->dwcc) ? $e->dwcc : 'N/A',
+                    'Speed Ballast' => isset($e->speed_ballast) ? ($e->speed_ballast . ' ' . (array_key_exists($e->speed_ballast_unit_id, config('units.speed_units')) ? config('units.speed_units')[$e->speed_ballast_unit_id] : 'N/A')) : 'N/A',
+                    'Speed Laden' => isset($e->speed_laden) ? ($e->speed_laden . ' ' . (array_key_exists($e->speed_laden_unit_id, config('units.speed_units')) ? config('units.speed_units')[$e->speed_laden_unit_id] : 'N/A')) : 'N/A',
+                    'Gross Tonnage (MT)' => isset($e->gross_tonnage) ? $e->gross_tonnage : 'N/A',
+                    'Net Tonnage (MT)' => isset($e->net_tonnage) ? $e->net_tonnage : 'N/A',
+                    'LOA Max' => isset($e->loa_max) ? ($e->loa_max . ' ' . (array_key_exists($e->loa_max_unit_id, config('units.max_units')) ? config('units.max_units')[$e->loa_max_unit_id] : 'N/A')) : 'N/A',
+                    'Beam Max' =>  isset($e->beam_max) ? ($e->beam_max . ' ' . (array_key_exists($e->beam_max_unit_id, config('units.max_units')) ? config('units.max_units')[$e->beam_max_unit_id] : 'N/A')) : 'N/A',
+                    'Summer Draft' => isset($e->summer_draft) ? ($e->summer_draft . ' ' . (array_key_exists($e->summer_draft_unit_id, config('units.max_units')) ? config('units.max_units')[$e->summer_draft_unit_id] : 'N/A')) : 'N/A',
+                    'Fresh Water Draft' => isset($e->fresh_water_draft) ? ($e->fresh_water_draft . ' ' . (array_key_exists($e->fresh_water_draft_unit_id, config('units.max_units')) ? config('units.max_units')[$e->fresh_water_draft_unit_id] : 'N/A')) : 'N/A',
+                    'Container Capacity 20 Ft' => isset($e->container_capacity_20_ft) ? ($e->container_capacity_20_ft . ' ' . (array_key_exists($e->container_capacity_20_ft_unit_id, config('units.container_units')) ? config('units.container_units')[$e->container_capacity_20_ft_unit_id] : 'N/A')) : 'N/A',
+                    'Container Capacity 40 Ft' => isset($e->container_capacity_40_ft) ? ($e->container_capacity_40_ft . ' ' . (array_key_exists($e->container_capacity_40_ft_unit_id, config('units.container_units')) ? config('units.container_units')[$e->container_capacity_40_ft_unit_id] : 'N/A')) : 'N/A',
+                    'Container Capacity 40 Hc' => isset($e->container_capacity_40_hc) ? ($e->container_capacity_40_hc . ' ' . (array_key_exists($e->container_capacity_40_hc_unit_id, config('units.container_units')) ? config('units.container_units')[$e->container_capacity_40_hc_unit_id] : 'N/A')) : 'N/A',
+                    'Container Capacity Reefer' => isset($e->container_capacity_reefer) ? ($e->container_capacity_reefer . ' ' . (array_key_exists($e->container_capacity_reefer_unit_id, config('units.container_units')) ? config('units.container_units')[$e->container_capacity_reefer_unit_id] : 'N/A')) : 'N/A',
+                    'Additional Notes' => isset($e->additional_notes) ? $e->additional_notes : 'N/A',
                     'Created At' => Carbon::parse($e->created_at)->format('Y-m-d H:i'),
-                    'Posted By' => !empty($e->posted_by) ? ucfirst($e->posted_by->first_name . ' ' . $e->posted_by->last_name) : 'N/A',
+                    'Posted By' => !empty($e->posted_by) ? ucfirst($e->posted_by->name . ' ' . $e->posted_by->last_name) : 'N/A',
                 ];
             }
             return $results;
@@ -250,7 +131,7 @@ class VesselCharterSearchResultsExport implements FromArray, WithEvents, ShouldA
         }
 
         $header = [
-            'VID',
+            'V-ID',
             'Age',
             'Vessel Name',
             'Vessel Type',
@@ -264,59 +145,36 @@ class VesselCharterSearchResultsExport implements FromArray, WithEvents, ShouldA
             'Discharge Countries',
             'Discharge Ports',
             'Built Year',
-            'Imo Number',
+            'IMO Number',
             'Call Sign',
             'Cargo Capacity',
-            'Cargo Capacity Unit',
             'Gears',
             'Last Cargo',
-            'Grain Capacity',
-            'Grain Capacity  ',
-            'Bale Capacity',
-            'Bale Capacity Unit',
+            'Grain Capacity (CBM)',
+            'Bale Capacity (CBM)',
             'Lane Meters',
-            'Ifo Consumption Empty',
-            'Ifo Consumption Empty Unit',
-            'Ifo Consumption Laden',
-            'Ifo Consumption Laden Unit',
-            'Ifo Consumption Port',
-            'Ifo Consumption Port Unit',
-            'Mgo Consumption Empty',
-            'Mgo Consumption Empty Unit',
-            'Mgo Consumption Laden',
-            'Mgo Consumption Laden Unit',
-            'Mgo Consumption Port',
-            'Mgo Consumption Port Unit',
+            'IFO Consumption Empty',
+            'IFO Consumption Laden',
+            'IFO Consumption Port',
+            'MGO Consumption Empty',
+            'MGO Consumption Laden',
+            'MGO Consumption Port',
             'Classed By',
-            'P And I Club',
-            'Dwt',
-            'Dwt Unit',
-            'Dwcc',
-            'Dwcc Unit',
+            'P&I Club',
+            'DWT (MT)',
+            'DWCC (MT)',
             'Speed Ballast',
-            'Speed Ballast Unit',
             'Speed Laden',
-            'Speed Laden Unit',
-            'Gross Tonnage',
-            'Gross Tonnage Unit',
-            'Net Tonnage',
-            'Net Tonnage Unit',
-            'Loa Max',
-            'Loa Max Unit',
+            'Gross Tonnage (MT)',
+            'Net Tonnage (MT)',
+            'LOA Max',
             'Beam Max',
-            'Beam Max Unit',
             'Summer Draft',
-            'Summer Draft Unit',
             'Fresh Water Draft',
-            'Fresh Water Draft Unit',
             'Container Capacity 20 Ft',
-            'Container Capacity 20 Ft Unit',
             'Container Capacity 40 Ft',
-            'Container Capacity 40 Ft Unit',
             'Container Capacity 40 Hc',
-            'Container Capacity 40 Hc Unit',
             'Container Capacity Reefer',
-            'Container Capacity Reefer Unit',
             'Additional Notes',
             'Created At',
             'Posted By',
@@ -355,7 +213,7 @@ class VesselCharterSearchResultsExport implements FromArray, WithEvents, ShouldA
                         $event->sheet->getStyle($row)->getFont()->setBold(true);
                         $event->sheet->getStyle($row)->getFill()->applyFromArray(['fillType' => 'solid', 'rotation' => 0, 'color' => ['rgb' => 'D9D9D9'],]);
                     }
-                    if (in_array(strtok($cellValue, " "), ['ID', 'VID'])) {
+                    if (in_array(strtok($cellValue, " "), ['ID', 'V-ID'])) {
                         $event->sheet->getStyle($row)->getFont()->setBold(true);
                     }
                 }

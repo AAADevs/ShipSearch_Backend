@@ -17,6 +17,7 @@ class UserFilteredResource extends JsonResource
         return [
             'id' => $this->id,
             'first_name' => $this->name,
+            'name' => $this->name,
             'last_name' => $this->last_name,
             'company' => new CompanyFilteredResource($this->company),
             'is_online' => $this->is_online,

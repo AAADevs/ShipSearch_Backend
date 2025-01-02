@@ -25,6 +25,9 @@ class PermissionMiddleware
                 'name.PERMISSION.update_profile_image',
                 'name.PERMISSION.update_password',
                 'name.PERMISSION.view_notifications',
+                'name.PERMISSION.export_cargo',
+                'name.PERMISSION.export_charter',
+                'name.PERMISSION.export_vessel_for_sale',
             ];
 
             $user = auth()->check() ? auth()->user() : null;
