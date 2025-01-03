@@ -8,6 +8,7 @@ use App\Events\VesselUpdatedEvent;
 use App\Exports\CharterExport;
 use App\Helpers\Helper;
 use App\Http\Controllers\Controller;
+use App\Jobs\MailerShipSearchQueueJob;
 use App\Models\FavouriteEntry;
 use App\Models\v1\VesselCharter;
 use Carbon\Carbon;
@@ -197,19 +198,19 @@ class VesselCharterController extends Controller
 
             $posted_by_id = null;
 
-            // $userVesselCount = $user->vesselcharters()->count();
-            // if ($userVesselCount) {
-            //     if ($this->USER_ROLE == 'beginner_role') {
-            //         $userVesselMonthCount = $user->vesselcharters()->where(
-            //             'created_at',
-            //             '>=',
-            //             Carbon::now()->subMonth()->toDateTimeString()
-            //         )->count();
-            //         if ($userVesselMonthCount >= 10) {
-            //             return Helper::apiResponse(false, 'Sorry! your monthly add vessel for charter limit has been exceeded. For further details contact ShipSearch.');
-            //         }
-            //     }
-            // }
+            $userVesselCount = $user->vesselcharters()->count();
+            if ($userVesselCount) {
+                $userVesselMonthCount = $user->vesselcharters()->where(
+                    'created_at',
+                    '>=',
+                    Carbon::now()->subMonth()->toDateTimeString()
+                )->count();
+                if ($userVesselMonthCount >= 5 && $this->USER_ROLE == 'beginner_role') {
+                    return Helper::apiResponse(false, 'Sorry! your monthly add vessel for charter limit has been exceeded. For further details contact ShipSearch.');
+                } else if ($userVesselMonthCount >= 20 && $this->USER_ROLE == 'intermediate_role') {
+                    return Helper::apiResponse(false, 'Sorry! your monthly add vessel for charter limit has been exceeded. For further details contact ShipSearch.');
+                }
+            }
 
             if ($user) {
                 $posted_by_id = $user->id;
@@ -344,6 +345,12 @@ class VesselCharterController extends Controller
                 event(new VesselAddedEvent($created, $usersIDSForEvent));
             } catch (Throwable $th) {
             }
+
+            MailerShipSearchQueueJob::dispatch([
+                'username' => $user->name,
+                'useremail' => $user->email,
+                'record_type' => 'Charter'
+            ], 'UserAdded');
 
             return Helper::apiResponse(true, 'Vessel added successfully!', ['created' => $created], 200);
         } catch (Throwable $th) {
@@ -570,6 +577,12 @@ class VesselCharterController extends Controller
             } catch (Throwable $th) {
             }
 
+            $user = auth()->user();
+            MailerShipSearchQueueJob::dispatch([
+                'username' => $user->name,
+                'useremail' => $user->email,
+                'record_type' => 'Charter'
+            ], 'UserUpdated');
             $vessel_charter = VesselCharter::where('vessel_id', $request->get('vessel_id'))->first();
             return Helper::apiResponse(true, 'Vessel updated successfully!', [
                 'vessel_id' => $request->get('vessel_id'),
@@ -615,7 +628,12 @@ class VesselCharterController extends Controller
                 event(new VesselDeletedEvent($vessel_charter, $usersIDSForEvent));
             } catch (Throwable $th) {
             }
-
+            $user = auth()->user();
+            MailerShipSearchQueueJob::dispatch([
+                'username' => $user->name,
+                'useremail' => $user->email,
+                'record_type' => 'Charter'
+            ], 'UserDeleted');
             return Helper::apiResponse(true, 'Vessel deleted successfully!', [], 200);
         } catch (Throwable $th) {
             return Helper::apiResponse(false, $th->getMessage());

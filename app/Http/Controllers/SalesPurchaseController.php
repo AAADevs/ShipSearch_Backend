@@ -9,6 +9,7 @@ use App\Exports\VesselForSaleExport;
 use App\Helpers\Helper;
 use App\Models\SalesPurchase;
 use App\Http\Controllers\Controller;
+use App\Jobs\MailerShipSearchQueueJob;
 use App\Models\FavouriteEntry;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
@@ -192,19 +193,19 @@ class SalesPurchaseController extends Controller
 
             $posted_by_id = null;
 
-            // $userSalesCount = $user->salespurchases()->count();
-            // if ($userSalesCount) {
-            //     if ($this->USER_ROLE != 'beginner_role') {
-            //         $userSalesMonthCount = $user->salespurchases()->where(
-            //             'created_at',
-            //             '>=',
-            //             Carbon::now()->subMonth()->toDateTimeString()
-            //         )->count();
-            //         if ($userSalesMonthCount >= 10) {
-            //             return Helper::apiResponse(false, 'Sorry! your monthly add vessel for sale limit has been exceeded. For further details contact ShipSearch.');
-            //         }
-            //     }
-            // }
+            $userSalesCount = $user->salespurchases()->count();
+            if ($userSalesCount) {
+                $userSalesMonthCount = $user->salespurchases()->where(
+                    'created_at',
+                    '>=',
+                    Carbon::now()->subMonth()->toDateTimeString()
+                )->count();
+                if ($userSalesMonthCount >= 5 && $this->USER_ROLE != 'beginner_role') {
+                    return Helper::apiResponse(false, 'Sorry! your monthly add vessel for sale limit has been exceeded. For further details contact ShipSearch.');
+                } else if ($userSalesMonthCount >= 20 && $this->USER_ROLE != 'intermediate_role') {
+                    return Helper::apiResponse(false, 'Sorry! your monthly add vessel for sale limit has been exceeded. For further details contact ShipSearch.');
+                }
+            }
 
             if ($user) {
                 $posted_by_id = $user->id;
@@ -342,6 +343,12 @@ class SalesPurchaseController extends Controller
                 event(new SaleAddedEvent($created, $usersIDSForEvent));
             } catch (Throwable $th) {
             }
+
+            MailerShipSearchQueueJob::dispatch([
+                'username' => $user->name,
+                'useremail' => $user->email,
+                'record_type' => 'Vessel For Sale'
+            ], 'UserAdded');
 
             return Helper::apiResponse(true, 'Sales & purchase added successfully!', ['created' => $created], 200);
         } catch (Throwable $th) {
@@ -573,7 +580,12 @@ class SalesPurchaseController extends Controller
                 event(new SaleUpdatedEvent($vessel_sale, $usersIDSForEvent));
             } catch (Throwable $th) {
             }
-
+            $user = auth()->user();
+            MailerShipSearchQueueJob::dispatch([
+                'username' => $user->name,
+                'useremail' => $user->email,
+                'record_type' => 'Vessel For Sale'
+            ], 'UserUpdated');
             $vessel_sale = SalesPurchase::where('vessel_sale_id', $request->get('vessel_sale_id'))->first();
             return Helper::apiResponse(true, 'Sales & purchase updated successfully!', [
                 'vessel_sale_id' => $request->get('vessel_sale_id'),
@@ -619,7 +631,12 @@ class SalesPurchaseController extends Controller
                 event(new SaleDeletedEvent($vessel_sale, $usersIDSForEvent));
             } catch (Throwable $th) {
             }
-
+            $user = auth()->user();
+            MailerShipSearchQueueJob::dispatch([
+                'username' => $user->name,
+                'useremail' => $user->email,
+                'record_type' => 'Vessel For Sale'
+            ], 'UserDeleted');
             return Helper::apiResponse(true, 'Sales & purchase deleted successfully!', [], 200);
         } catch (Throwable $th) {
             return Helper::apiResponse(false, $th->getMessage());

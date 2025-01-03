@@ -6,6 +6,7 @@ use App\Helpers\Helper;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\LoginRequest;
 use App\Http\Resources\UserResource;
+use App\Jobs\MailerShipSearchQueueJob;
 use App\Models\UserConnections;
 use App\Models\UserDevices;
 use Illuminate\Http\Request;
@@ -51,6 +52,10 @@ class AuthenticatedSessionController extends Controller
             ]);
 
             $userResource = new UserResource(auth()->user());
+            MailerShipSearchQueueJob::dispatch([
+                'username' => auth()->user()->name,
+                'useremail' => auth()->user()->email,
+            ], 'AccountLoginFromNewDevice');
             return Helper::apiResponse(true, 'Logged in', [
                 'user' => $userResource,
                 'isOtherLoggedOut' => $isOtherLoggedOut
