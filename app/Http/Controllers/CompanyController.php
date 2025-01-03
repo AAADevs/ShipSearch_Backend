@@ -645,7 +645,18 @@ class CompanyController extends Controller
             MailerShipSearchQueueJob::dispatch([
                 'username' => ucfirst($user->name),
                 'useremail' => $user->email,
+                'company_name' => $company->company_name
             ], 'CompanyJoiningRequestToExistingCompany');
+
+            $company_admin = User::find($company->admin_id);
+            if ($company_admin) {
+                MailerShipSearchQueueJob::dispatch([
+                    'username' => ucfirst($company_admin->name),
+                    'useremail' => $company_admin->email,
+                    'requestee_name' => $user->name . ' ' . $user->last_name
+                ], 'UserJoiningRequestToExistingCompanyAdmin');
+            }
+
 
             return Helper::apiResponse(true, 'Your company join request has been submitted.', [], 200);
         } catch (Throwable $th) {
@@ -704,6 +715,15 @@ class CompanyController extends Controller
                     'email' => $user->email,
                 ], $usersIDSForEvent));
             } catch (Throwable $th) {
+            }
+
+            $company_admin = User::find($company->admin_id);
+            if ($company_admin) {
+                MailerShipSearchQueueJob::dispatch([
+                    'username' => ucfirst($company_admin->name),
+                    'useremail' => $company_admin->email,
+                    'requestee_name' => $requestee->name . ' ' . $requestee->last_name
+                ], 'UserAddedToExistingCompanyAdmin');
             }
 
             return Helper::apiResponse(true, 'Company join request approved');
@@ -767,6 +787,12 @@ class CompanyController extends Controller
                 ], $usersIDSForEvent));
             } catch (Throwable $th) {
             }
+
+            MailerShipSearchQueueJob::dispatch([
+                'username' => ucfirst($requestee->name),
+                'useremail' => $requestee->email,
+                'company_name' => $company->company_name
+            ], 'UserJoinRequestDeclinedToExistingCompanyAdmin');
 
             return Helper::apiResponse(true, 'Company join request rejected');
         } catch (Throwable $th) {

@@ -8,6 +8,7 @@ use App\Events\CargoUpdatedEvent;
 use App\Exports\CargoExport;
 use App\Helpers\Helper;
 use App\Http\Controllers\Controller;
+use App\Jobs\MailerShipSearchQueueJob;
 use App\Models\FavouriteEntry;
 use App\Models\v1\Cargo;
 use Carbon\Carbon;
@@ -158,21 +159,19 @@ class CargoController extends Controller
 
             $posted_by_id = null;
 
-            // $userCargosCount = $user->cargos()->count();
-            // if ($userCargosCount) {
-            //     if ($this->USER_ROLE == 'beginner_role') {
-            //         $userCargosMonthCount = $user->cargos()->where(
-            //             'created_at',
-            //             '>=',
-            //             Carbon::now()->subMonth()->toDateTimeString()
-            //         )->count();
-            //         if ($userCargosMonthCount >= 10) {
-            //             return Helper::apiResponse(false, 'Sorry! your monthly add cargo limit has been exceeded. For further details contact ShipSearch.');
-            //         }
-            //     }
-            // }
-
-
+            $userCargosCount = $user->cargos()->count();
+            if ($userCargosCount) {
+                $userCargosMonthCount = $user->cargos()->where(
+                    'created_at',
+                    '>=',
+                    Carbon::now()->subMonth()->toDateTimeString()
+                )->count();
+                if ($userCargosMonthCount >= 5 && $this->USER_ROLE == 'beginner_role') {
+                    return Helper::apiResponse(false, 'Sorry! your monthly add cargo limit has been exceeded. For further details contact ShipSearch.');
+                } else if ($userCargosMonthCount >= 20 && $this->USER_ROLE == 'intermediate_role') {
+                    return Helper::apiResponse(false, 'Sorry! your monthly add cargo limit has been exceeded. For further details contact ShipSearch.');
+                }
+            }
 
             if ($user) {
                 $posted_by_id = $user->id;
@@ -247,6 +246,12 @@ class CargoController extends Controller
                 event(new CargoAddedEvent($created, $usersIDSForEvent));
             } catch (Throwable $th) {
             }
+
+            MailerShipSearchQueueJob::dispatch([
+                'username' => $user->name,
+                'useremail' => $user->email,
+                'record_type' => 'Cargo'
+            ], 'UserAdded');
 
             return Helper::apiResponse(true, 'Cargo added successfully!', ['created' => $created], 200);
         } catch (Throwable $th) {
@@ -383,7 +388,12 @@ class CargoController extends Controller
                 event(new CargoUpdatedEvent($cargo, $usersIDSForEvent));
             } catch (Throwable $th) {
             }
-
+            $user = auth()->user();
+            MailerShipSearchQueueJob::dispatch([
+                'username' => $user->name,
+                'useremail' => $user->email,
+                'record_type' => 'Cargo'
+            ], 'UserUpdated');
             $cargo = Cargo::where('cargo_id', $request->get('cargo_id'))->first();
             return Helper::apiResponse(true, 'Cargo updated successfully!', [
                 'cargo_id' => $request->get('cargo_id'),
@@ -429,7 +439,12 @@ class CargoController extends Controller
                 event(new CargoDeletedEvent($cargo, $usersIDSForEvent));
             } catch (Throwable $th) {
             }
-
+            $user = auth()->user();
+            MailerShipSearchQueueJob::dispatch([
+                'username' => $user->name,
+                'useremail' => $user->email,
+                'record_type' => 'Cargo'
+            ], 'UserDeleted');
             return Helper::apiResponse(true, 'Cargo deleted successfully!', [], 200);
         } catch (Throwable $th) {
             return Helper::apiResponse(false, $th->getMessage());

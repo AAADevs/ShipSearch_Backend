@@ -88,7 +88,11 @@ class DirectoryController extends Controller
                 zip_postal_code,
                 verification_status,
                 business_type_ids,
-                description
+                description,
+                country_code,
+                dial_code,
+                phone_format,
+                phone_country_name
             ');
 
             $search = strip_tags(request()->get('q'));
