@@ -5,6 +5,7 @@ namespace App\Models;
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
 
 use App\Helpers\Helper;
+use App\Jobs\MailerShipSearchQueueJob;
 use App\Models\v1\Cargo;
 use App\Models\v1\VesselCharter;
 use App\Notifications\CustomResetPasswordNotification;
@@ -93,17 +94,7 @@ class User extends Authenticatable implements MustVerifyEmail
      */
     public function sendPasswordResetNotification($token)
     {
-        $this->notify(new CustomResetPasswordNotification($token, $this->name));
-    }
-
-    /**
-     * Send the password reset notification.
-     *
-     * @return void
-     */
-    public function sendEmailVerificationNotification()
-    {
-        // $this->notify(new CustomVerifyEmailNotification($this->name));  //pass the currently logged in user to the notification class
+        // $this->notify(new CustomResetPasswordNotification($token, $this->name));
         $frontendURL = 'https://staging.shipsearch.com';
         $domains = [
             'http://192.168.100.41:3000',
@@ -130,17 +121,78 @@ class User extends Authenticatable implements MustVerifyEmail
                 $frontendURL = $d;
             }
         }
-        $url = $frontendURL . "/verify-email?endpoint=" . urlencode(Helper::verificationUrl($this));
+
+        // $mailData = [
+        //     'brand_name' => 'Ship Search',
+        //     'reset_link' => $frontendURL . "/password-reset?email={$notifiable->getEmailForPasswordReset()}&rc={$this->token}",
+        //     'first_name' => $this->name
+        // ];
+        // return (new MailMessage)
+        //     ->markdown('mails.password-reset', $mailData)
+        //     ->subject('Ship Search Password Reset Request');
+
+        MailerShipSearchQueueJob::dispatch([
+            'username' => $this->name,
+            'useremail' => $this->email,
+            'reset_link' => $frontendURL . "/password-reset?" . http_build_query([
+                'email' => $this->email,
+                'rc' => $token
+            ])
+        ], 'ForgotPassword');
+        return true;
+    }
+
+    /**
+     * Send the password reset notification.
+     *
+     * @return void
+     */
+    public function sendEmailVerificationNotification()
+    {
+        // $this->notify(new CustomVerifyEmailNotification($this->name));  //pass the currently logged in user to the notification class
+        // $frontendURL = 'https://staging.shipsearch.com';
+        // $domains = [
+        //     'http://192.168.100.41:3000',
+        //     'http://10.94.0.37:3000',
+        //     'http://localhost:3000',
+        //     'http://localhost:8000',
+        //     'http://www.next.shipsearch.com',
+        //     'https://www.next.shipsearch.com',
+        //     'http://next.shipsearch.com',
+        //     'https://next.shipsearch.com',
+        //     'http://shipsearch.com',
+        //     'https://shipsearch.com',
+        //     'http://www.shipsearch.com',
+        //     'https://www.shipsearch.com',
+        //     'http://www.staging.shipsearch.com',
+        //     'https://www.staging.shipsearch.com',
+        //     'http://staging.shipsearch.com',
+        //     'https://staging.shipsearch.com',
+        // ];
+
+        // $url = request()->headers->get('origin');
+        // foreach ($domains as $d) {
+        //     if (strpos($url, $d) !== false) {
+        //         $frontendURL = $d;
+        //     }
+        // }
+        // $url = $frontendURL . "/verify-email?endpoint=" . urlencode(Helper::verificationUrl($this));
         $otp = (new Otp)->generate($this->email, 'numeric', 6, 5);
         if (!$otp->status) {
             return false;
         }
-        $mailData = [
-            'link' => $url,
-            'otp' => $otp->token,
-            'first_name' => $this->name
-        ];
-        return Helper::mailer('account-verification-email', $mailData, $this->email);
+        // $mailData = [
+        //     'link' => $url,
+        //     'otp' => $otp->token,
+        //     'first_name' => $this->name
+        // ];
+        // return Helper::mailer('account-verification-email', $mailData, $this->email);
+        MailerShipSearchQueueJob::dispatch([
+            'username' => $this->name,
+            'useremail' => $this->email,
+            'otp' => $otp->token
+        ], 'VerifyEmail');
+        return true;
     }
 
     public function company()

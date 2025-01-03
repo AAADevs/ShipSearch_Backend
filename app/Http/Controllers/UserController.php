@@ -7,6 +7,7 @@ use App\Helpers\Helper;
 use App\Models\User;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\UserResource;
+use App\Jobs\MailerShipSearchQueueJob;
 use App\Models\Company;
 use Ichtrojan\Otp\Otp;
 use Illuminate\Http\Request;
@@ -166,6 +167,10 @@ class UserController extends Controller
             // updating user
             $request->user()->update($user_details);
             DB::commit();
+            MailerShipSearchQueueJob::dispatch([
+                'username' => $request->user()->name,
+                'useremail' => $request->user()->email,
+            ], 'UserProfileUpdate');
             return Helper::apiResponse(true, 'Profile updated successfully!', new UserResource(request()->user()), 200);
         } catch (Throwable $th) {
             DB::rollBack();
@@ -214,6 +219,10 @@ class UserController extends Controller
             // updating user
             $request->user()->update($user_details);
             DB::commit();
+            MailerShipSearchQueueJob::dispatch([
+                'username' => $request->user()->name,
+                'useremail' => $request->user()->email,
+            ], 'UserProfileUpdate');
             return Helper::apiResponse(true, 'Email updated successfully!', new UserResource(request()->user()), 200);
         } catch (Throwable $th) {
             DB::rollBack();
@@ -285,7 +294,7 @@ class UserController extends Controller
 
             $validate_otp = (new Otp)->validate($request->email, $request->otp);
             if (!$validate_otp->status) {
-                return Helper::apiResponse(false, 'Invalid OTP', ['status' => $validate_otp->message], 422);
+                return Helper::apiResponse(false, 'Invalid or expired OTP. Please request a new one.', ['status' => $validate_otp->message], 422);
             }
 
             $user->update([
@@ -293,6 +302,10 @@ class UserController extends Controller
             ]);
 
             try {
+                MailerShipSearchQueueJob::dispatch([
+                    'username' => $user->name,
+                    'useremail' => $user->email,
+                ], 'EmailSuccessful');
                 event(new UserEmailVerified($user->id));
             } catch (Throwable $th) {
             }
@@ -334,6 +347,10 @@ class UserController extends Controller
                     return Helper::apiResponse(false, 'Invalid image(s). Allowed types only PNG, JPEG or JPG.');
                 }
             }
+            MailerShipSearchQueueJob::dispatch([
+                'username' => $request->user()->name,
+                'useremail' => $request->user()->email,
+            ], 'UserProfileUpdate');
             return Helper::apiResponse(true, 'Profile Image Updated Successfully!', [], 200);
         } catch (Throwable $th) {
             return Helper::apiResponse(false, $th->getMessage());
@@ -371,7 +388,10 @@ class UserController extends Controller
                 ->delete();
 
 
-
+            MailerShipSearchQueueJob::dispatch([
+                'username' => $request->user()->name,
+                'useremail' => $request->user()->email,
+            ], 'UserProfileUpdate');
             return Helper::apiResponse(true, 'Password Updated Successfully!', [], 200);
         } catch (Throwable $th) {
             return Helper::apiResponse(false, $th->getMessage());
