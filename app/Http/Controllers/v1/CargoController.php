@@ -462,49 +462,87 @@ class CargoController extends Controller
     {
         try {
             $user = auth()->user();
+
+            // Validation rules
             $rules = [
                 'listing' => 'required|max:255',
                 'file_type' => 'required|max:255',
                 'export_type' => 'required|max:255',
             ];
-            $validator = Validator::make($request->all(),  $rules);
-            if ($validator->fails()) return Helper::apiResponse(false, $validator->getMessageBag()->first());
-            $exportables = [
-                'latest',
-                'user',
-                'company'
-            ];
+            $validator = Validator::make($request->all(), $rules);
+
+            // Validation error response
+            if ($validator->fails()) {
+                return Helper::apiResponse(false, $validator->getMessageBag()->first());
+            }
+
+            // Supported export types
+            $exportables = ['latest', 'user', 'company'];
             $listing = $request->get('listing');
-            if (!in_array($listing, $exportables)) return Helper::apiResponse(false, 'Invalid listing type.');
+
+            // Check if listing is valid
+            if (!in_array($listing, $exportables)) {
+                return Helper::apiResponse(false, 'Invalid listing type.');
+            }
+
             $exportData = [];
+
+            // Handle different listing types
             if ($listing == 'latest') {
                 $request->merge(['limit' => 20]);
                 $exportData = self::updates($request)->getData()->data->updates;
             } else if ($listing == 'user') {
                 $exportData = self::index($request)->getData()->data->list;
             } else if ($listing == 'company') {
-                $exportData = $user->company->cargos;
+                $company = $user->company;
+
+                // Ensure the user has an associated company
+                if (!$company) {
+                    return Helper::apiResponse(false, 'No company associated with this user.');
+                }
+
+                $exportData = $company->cargos;
+
+                // Check if cargos are available
+                if (!$exportData || !$exportData->count()) {
+                    return Helper::apiResponse(false, 'Unable to export. Empty records.');
+                }
             }
 
-            if (!is_array($exportData) || !count($exportData)) return Helper::apiResponse(false, 'Unable to export. Empty records.');
+            // Check if export data is valid and not empty
+            if ((!is_array($exportData) || !count($exportData)) && $listing != 'company') {
+                return Helper::apiResponse(false, 'Unable to export. Empty records.');
+            }
 
+            // Prepare for file export
             $toExport = new CargoExport($exportData);
             $exportType = $request->get('export_type');
             $fileType = $request->get('file_type');
-            $fileName = 'cargo_export_' . now()->format('Y_m_d_H_i_s') . '.xlsx';
+
+            // Determine file extension
+            $fileName = 'cargo_export_' . now()->format('Y_m_d_H_i_s');
             $exportExtension = \Maatwebsite\Excel\Excel::XLSX;
+
             if ($fileType == 'csv') {
-                $fileName = 'cargo_export_' . now()->format('Y_m_d_H_i_s') . '.csv';
+                $fileName .= '.csv';
                 $exportExtension = \Maatwebsite\Excel\Excel::CSV;
+            } else {
+                $fileName .= '.xlsx';
             }
+
+            // Generate Excel download
             $excelGen = Excel::download($toExport, $fileName, $exportExtension);
+
+            // Handle export type: Download or Email
             if ($exportType == 'download') {
                 return $excelGen;
             } else if ($exportType == 'email') {
                 return Helper::apiResponse(false, 'Email export not available.');
             }
+
             return Helper::apiResponse(false, 'Unable to export.');
         } catch (Throwable $th) {
+            // Error handling
             return Helper::apiResponse(false, $th->getMessage());
         }
     }
