@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Auth;
 
 use App\Helpers\Helper;
 use App\Http\Controllers\Controller;
+use App\Jobs\MailerShipSearchQueueJob;
 use App\Models\User;
 use Ichtrojan\Otp\Otp;
 use Illuminate\Auth\Events\PasswordReset;
@@ -48,7 +49,11 @@ class NewPasswordController extends Controller
                 'is_reset_password_required' => 0
             ])->save();
             DB::table('sessions')->where('user_id', $user->id)->delete();
-
+            MailerShipSearchQueueJob::dispatch([
+                'username' => $user->name,
+                'useremail' => $user->email,
+                'url' => env('FRONTEND_URL', 'https://next.shipsearch.com') . '/login'
+            ], 'PasswordChanged');
             event(new PasswordReset($user));
             return Helper::apiResponse(true, 'Password reset successfull!', ['status' => ''], 200);
         } else {
@@ -70,6 +75,11 @@ class NewPasswordController extends Controller
                         'is_reset_password_required' => 0
                     ])->save();
                     DB::table('sessions')->where('user_id', $user->id)->delete();
+                    MailerShipSearchQueueJob::dispatch([
+                        'username' => $user->name,
+                        'useremail' => $user->email,
+                        'url' => env('FRONTEND_URL', 'https://next.shipsearch.com') . '/login'
+                    ], 'PasswordChanged');
                     event(new PasswordReset($user));
                 }
             );

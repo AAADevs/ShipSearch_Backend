@@ -10,6 +10,7 @@ use App\Helpers\Helper;
 use App\Models\Company;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\UserResource;
+use App\Jobs\MailerShipSearchQueueJob;
 use App\Models\AdminCompanyRequest;
 use App\Models\CompanyHasBusiness;
 use App\Models\CompanyRating;
@@ -391,6 +392,11 @@ class CompanyController extends Controller
                 } catch (Throwable $th) {
                 }
 
+                MailerShipSearchQueueJob::dispatch([
+                    'username' => $user->name,
+                    'useremail' => $user->email,
+                ], 'CompanyCreationRequest');
+
                 return Helper::apiResponse(true, 'Your company registration request has been submitted. Our team will review it and get back to you soon.', [], 200);
             } catch (Exception $e) {
                 DB::rollBack();
@@ -635,6 +641,11 @@ class CompanyController extends Controller
             }
 
             DB::commit();
+
+            MailerShipSearchQueueJob::dispatch([
+                'username' => ucfirst($user->name),
+                'useremail' => $user->email,
+            ], 'CompanyJoiningRequestToExistingCompany');
 
             return Helper::apiResponse(true, 'Your company join request has been submitted.', [], 200);
         } catch (Throwable $th) {
