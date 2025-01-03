@@ -854,7 +854,7 @@ class CompanyController extends Controller
                 'user' => null,
             ];
 
-            $user_requests = AdminCompanyRequest::with(['request_type:id,name', 'company:id,company_name,company_email,company_website,admin_id', 'request_status:id,name', 'requestee:id,name,last_name,email,phone_number'])
+            $user_requests = AdminCompanyRequest::with(['request_type:id,name', 'company:id,company_name,company_email,company_website,admin_id', 'request_status:id,name', 'requestee:id,name,last_name,email,phone_number,country_code,dial_code,phone_format,phone_country_name'])
                 ->where([['company_id', $user->company_id], ['request_type_id', 5]])
                 ->whereHas('company', function ($q) use ($user) {
                     $q->where('admin_id', $user->id);
