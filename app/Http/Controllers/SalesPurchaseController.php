@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Events\SaleAddedEvent;
 use App\Events\SaleDeletedEvent;
 use App\Events\SaleUpdatedEvent;
+use App\Exports\VesselForSaleExport;
 use App\Helpers\Helper;
 use App\Models\SalesPurchase;
 use App\Http\Controllers\Controller;
@@ -15,6 +16,7 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Validator;
 use Throwable;
 use Illuminate\Support\Str;
+use Maatwebsite\Excel\Facades\Excel;
 
 class SalesPurchaseController extends Controller
 {
@@ -690,6 +692,57 @@ class SalesPurchaseController extends Controller
             return Helper::apiResponse(true, 'Image deleted successfully!', [
                 'image' => $image_name
             ], 200);
+        } catch (Throwable $th) {
+            return Helper::apiResponse(false, $th->getMessage());
+        }
+    }
+
+    public function export(Request $request)
+    {
+        try {
+            $user = auth()->user();
+            $rules = [
+                'listing' => 'required|max:255',
+                'file_type' => 'required|max:255',
+                'export_type' => 'required|max:255',
+            ];
+            $validator = Validator::make($request->all(),  $rules);
+            if ($validator->fails()) return Helper::apiResponse(false, $validator->getMessageBag()->first());
+            $exportables = [
+                'latest',
+                'user',
+                'company'
+            ];
+            $listing = $request->get('listing');
+            if (!in_array($listing, $exportables)) return Helper::apiResponse(false, 'Invalid listing type.');
+            $exportData = [];
+            if ($listing == 'latest') {
+                $request->merge(['limit' => 20]);
+                $exportData = self::updates($request)->getData()->data->updates;
+            } else if ($listing == 'user') {
+                $exportData = self::index($request)->getData()->data->list;
+            } else if ($listing == 'company') {
+                $exportData = $user->company->cargos;
+            }
+
+            if (!is_array($exportData) || !count($exportData)) return Helper::apiResponse(false, 'Unable to export. Empty records.');
+
+            $toExport = new VesselForSaleExport($exportData);
+            $exportType = $request->get('export_type');
+            $fileType = $request->get('file_type');
+            $fileName = 'cargo_export_' . now()->format('Y_m_d_H_i_s') . '.xlsx';
+            $exportExtension = \Maatwebsite\Excel\Excel::XLSX;
+            if ($fileType == 'csv') {
+                $fileName = 'cargo_export_' . now()->format('Y_m_d_H_i_s') . '.csv';
+                $exportExtension = \Maatwebsite\Excel\Excel::CSV;
+            }
+            $excelGen = Excel::download($toExport, $fileName, $exportExtension);
+            if ($exportType == 'download') {
+                return $excelGen;
+            } else if ($exportType == 'email') {
+                return Helper::apiResponse(false, 'Email export not available.');
+            }
+            return Helper::apiResponse(false, 'Unable to export.');
         } catch (Throwable $th) {
             return Helper::apiResponse(false, $th->getMessage());
         }
