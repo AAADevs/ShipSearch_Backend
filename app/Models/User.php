@@ -145,7 +145,7 @@ class User extends Authenticatable implements MustVerifyEmail
 
     public function company()
     {
-        return $this->belongsTo(Company::class, 'company_id', 'id')->with(['verification'])->with('business');
+        return $this->belongsTo(Company::class, 'company_id', 'id')->with(['verification', 'business']);
     }
 
     // public function membership()
