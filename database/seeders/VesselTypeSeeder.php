@@ -25,98 +25,98 @@ class VesselTypeSeeder extends Seeder
             ],
             [
                 'id' => 2,
-                'name' => 'Chemical Tanker',
+                'name' => 'Tanker (Clean)',
                 'status' => 1,
                 'created_at' => now(),
                 'updated_at' => now()
             ],
             [
                 'id' => 3,
-                'name' => 'Container Ship',
+                'name' => 'Tanker (Dirty)',
                 'status' => 1,
                 'created_at' => now(),
                 'updated_at' => now()
             ],
             [
                 'id' => 4,
-                'name' => 'Fishing Boats',
+                'name' => 'Container Ship',
                 'status' => 1,
                 'created_at' => now(),
                 'updated_at' => now()
             ],
             [
                 'id' => 5,
-                'name' => 'General Cargo',
+                'name' => 'Fishing Boats',
                 'status' => 1,
                 'created_at' => now(),
                 'updated_at' => now()
             ],
             [
                 'id' => 6,
-                'name' => 'Hopper Dredger',
+                'name' => 'General Cargo',
                 'status' => 1,
                 'created_at' => now(),
                 'updated_at' => now()
             ],
             [
                 'id' => 7,
-                'name' => 'LNG Ship',
+                'name' => 'Hopper Dredger',
                 'status' => 1,
                 'created_at' => now(),
                 'updated_at' => now()
             ],
             [
                 'id' => 8,
-                'name' => 'Livestock Ship',
+                'name' => 'LNG Ship',
                 'status' => 1,
                 'created_at' => now(),
                 'updated_at' => now()
             ],
             [
                 'id' => 9,
-                'name' => 'MPP/TWN',
+                'name' => 'Livestock Ship',
                 'status' => 1,
                 'created_at' => now(),
                 'updated_at' => now()
             ],
             [
                 'id' => 10,
-                'name' => 'OBA/Barge',
+                'name' => 'MPP/TWN',
                 'status' => 1,
                 'created_at' => now(),
                 'updated_at' => now()
             ],
             [
                 'id' => 11,
-                'name' => 'Passenger Boat',
+                'name' => 'OBA/Barge',
                 'status' => 1,
                 'created_at' => now(),
                 'updated_at' => now()
             ],
             [
                 'id' => 12,
-                'name' => 'Reefer',
+                'name' => 'Passenger Boat',
                 'status' => 1,
                 'created_at' => now(),
                 'updated_at' => now()
             ],
             [
                 'id' => 13,
-                'name' => 'RoRo',
+                'name' => 'Reefer',
                 'status' => 1,
                 'created_at' => now(),
                 'updated_at' => now()
             ],
             [
                 'id' => 14,
-                'name' => 'RoLo',
+                'name' => 'RoRo',
                 'status' => 1,
                 'created_at' => now(),
                 'updated_at' => now()
             ],
             [
                 'id' => 15,
-                'name' => 'Tankers',
+                'name' => 'RoLo',
                 'status' => 1,
                 'created_at' => now(),
                 'updated_at' => now()
