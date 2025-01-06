@@ -9,6 +9,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Resources\UserResource;
 use App\Jobs\MailerShipSearchQueueJob;
 use App\Models\Company;
+use ElliotJReed\DisposableEmail\Email;
 use Ichtrojan\Otp\Otp;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -73,6 +74,10 @@ class UserController extends Controller
     {
         DB::beginTransaction();
         try {
+            // CHECKING DISPOSABLES
+            if (!empty($request->get('email')) && (new Email())->isDisposable($request->get('email'))) {
+                return Helper::apiResponse(false, 'This email address is not supported');
+            }
             // validation rules
             $rules = [
                 'first_name' => 'required|max:255',
@@ -94,7 +99,7 @@ class UserController extends Controller
                 $rules['email'] =  [
                     'required',
                     'string',
-                    'email',
+                    'email:rfc,dns',
                     'max:255',
                     Rule::unique('users')->ignore($request->user()->id),
                 ];
@@ -187,6 +192,11 @@ class UserController extends Controller
             return Helper::apiResponse(false, 'Your email is already verified.');
         }
 
+        // CHECKING DISPOSABLES
+        if (!empty($request->get('email')) && (new Email())->isDisposable($request->get('email'))) {
+            return Helper::apiResponse(false, 'This email address is not supported');
+        }
+
         DB::beginTransaction();
         try {
             // validation rules
@@ -194,7 +204,7 @@ class UserController extends Controller
                 'email' => [
                     'required',
                     'string',
-                    'email',
+                    'email:rfc,dns',
                     'max:255',
                     Rule::unique('users')->ignore($request->user()->id),
                 ],

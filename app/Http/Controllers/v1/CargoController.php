@@ -13,6 +13,7 @@ use App\Models\FavouriteEntry;
 use App\Models\v1\Cargo;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Validator;
 use Maatwebsite\Excel\Facades\Excel;
 use Throwable;
@@ -80,7 +81,11 @@ class CargoController extends Controller
     public function index()
     {
         try {
-            $list = auth()->user()->cargos()->orderBy('created_at', 'DESC')->get();
+            $list = auth()->user()->cargos()->selectRaw('
+            *,
+            IF(laycan_date_to < NOW() , 1 , 0) AS is_present_and_passed
+            ')
+                ->orderBy('created_at', 'DESC')->get();
             return Helper::apiResponse(true, 'Fetched!', [
                 'list' => $list
             ], 200);
@@ -107,7 +112,7 @@ class CargoController extends Controller
 
             if (empty($user->company_id)) {
                 return Helper::apiResponse(false, 'You must have a company to do this.');
-            }
+            } else if ($this->USER_ROLE != 'intermediate_role') return Helper::apiResponse(false, 'You must upgrade your plan to add records.');
 
             $rules = [
                 // 'cargo_id' => 'required',
@@ -160,18 +165,18 @@ class CargoController extends Controller
             $posted_by_id = null;
 
             $userCargosCount = $user->cargos()->count();
-            if ($userCargosCount) {
-                $userCargosMonthCount = $user->cargos()->where(
-                    'created_at',
-                    '>=',
-                    Carbon::now()->subMonth()->toDateTimeString()
-                )->count();
-                if ($userCargosMonthCount >= 5 && $this->USER_ROLE == 'beginner_role') {
-                    return Helper::apiResponse(false, 'Sorry! your monthly add cargo limit has been exceeded. For further details contact ShipSearch.');
-                } else if ($userCargosMonthCount >= 20 && $this->USER_ROLE == 'intermediate_role') {
-                    return Helper::apiResponse(false, 'Sorry! your monthly add cargo limit has been exceeded. For further details contact ShipSearch.');
-                }
-            }
+            // if ($userCargosCount) {
+            //     $userCargosMonthCount = $user->cargos()->where(
+            //         'created_at',
+            //         '>=',
+            //         Carbon::now()->subMonth()->toDateTimeString()
+            //     )->count();
+            //     if ($userCargosMonthCount >= 5 && $this->USER_ROLE == 'beginner_role') {
+            //         return Helper::apiResponse(false, 'Sorry! your monthly add cargo limit has been exceeded. For further details contact ShipSearch.');
+            //     } else if ($userCargosMonthCount >= 20 && $this->USER_ROLE == 'intermediate_role') {
+            //         return Helper::apiResponse(false, 'Sorry! your monthly add cargo limit has been exceeded. For further details contact ShipSearch.');
+            //     }
+            // }
 
             if ($user) {
                 $posted_by_id = $user->id;
@@ -456,7 +461,7 @@ class CargoController extends Controller
         try {
             $limit = 5;
             $requestedLimit = $request->get('limit');
-            $updates = Cargo::with(['company'])->select($this->QUERY_COLUMNS)->orderBy('created_at', 'desc');
+            $updates = Cargo::with(['company'])->select($this->QUERY_COLUMNS)->where('laycan_date_to', '>=', now())->orderBy('created_at', 'desc');
             if (intval($requestedLimit) != 0) {
                 if ($requestedLimit != -1) {
                     $updates->limit($requestedLimit);
@@ -552,6 +557,16 @@ class CargoController extends Controller
             if ($exportType == 'download') {
                 return $excelGen;
             } else if ($exportType == 'email') {
+                if (!empty($user->email)) {
+                    Mail::send([], [], function ($message) use ($user, $excelGen, $fileName) {
+                        $message->from('exports@shipsearch.com');
+                        $message->to($user->email);
+                        $message->subject('Ship Search | Export');
+                        $message->text('Your Searchsearch export is ready. Please see the attachment.');
+                        $message->attach($excelGen->getFile(), ['as' => $fileName]);
+                    });
+                    return Helper::apiResponse(true, 'Export email sent!', [], 200);
+                }
                 return Helper::apiResponse(false, 'Email export not available.');
             }
 

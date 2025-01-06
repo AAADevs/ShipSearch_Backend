@@ -119,6 +119,16 @@ class SalesPurchaseSearchEntriesController extends Controller
         try {
             // if ($this->USER_ROLE == 'guest') return Helper::apiResponse(false, 'Unable to process request. Guest API calls are blocked!');
 
+            if (!$this->user_identifier) {
+                $this->user_identifier = $request->get('user_identifier');
+            }
+
+            $search_counts = SalesPurchaseSearchEntries::where('user_identifier', $this->user_identifier)->count();
+
+            if ($search_counts >= 10 && $this->USER_ROLE != 'intermediate_role') {
+                return Helper::apiResponse(false, 'Limit exceeded. Delete some searches to create a new one.');
+            }
+
             $rules = [
                 'vessel_type_id' => 'required|max:255',
                 'region_ids' => 'required|max:255|regex:/^[\d\s,]*$/',
@@ -139,16 +149,6 @@ class SalesPurchaseSearchEntriesController extends Controller
             $validator = Validator::make($request->all(), $rules);
             if ($validator->fails()) {
                 return Helper::apiResponse(false, $validator->getMessageBag()->first());
-            }
-
-            if (!$this->user_identifier) {
-                $this->user_identifier = $request->get('user_identifier');
-            }
-
-            $search_counts = SalesPurchaseSearchEntries::where('user_identifier', $this->user_identifier)->count();
-
-            if ($search_counts >= 10) {
-                return Helper::apiResponse(false, 'Limit exceeded. Delete some searches to create a new one.');
             }
 
             $created = SalesPurchaseSearchEntries::create([
