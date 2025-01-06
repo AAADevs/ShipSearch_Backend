@@ -13,6 +13,7 @@ use App\Jobs\MailerShipSearchQueueJob;
 use App\Models\FavouriteEntry;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Validator;
 use Throwable;
@@ -109,7 +110,7 @@ class SalesPurchaseController extends Controller
 
             if (empty($user->company_id)) {
                 return Helper::apiResponse(false, 'You must have a company to do this.');
-            }
+            } else if ($this->USER_ROLE != 'intermediate_role') return Helper::apiResponse(false, 'You must upgrade your plan to add records.');
 
             $rules = [
                 // 'vessel_sale_id' => 'required',
@@ -194,18 +195,18 @@ class SalesPurchaseController extends Controller
             $posted_by_id = null;
 
             $userSalesCount = $user->salespurchases()->count();
-            if ($userSalesCount) {
-                $userSalesMonthCount = $user->salespurchases()->where(
-                    'created_at',
-                    '>=',
-                    Carbon::now()->subMonth()->toDateTimeString()
-                )->count();
-                if ($userSalesMonthCount >= 5 && $this->USER_ROLE != 'beginner_role') {
-                    return Helper::apiResponse(false, 'Sorry! your monthly add vessel for sale limit has been exceeded. For further details contact ShipSearch.');
-                } else if ($userSalesMonthCount >= 20 && $this->USER_ROLE != 'intermediate_role') {
-                    return Helper::apiResponse(false, 'Sorry! your monthly add vessel for sale limit has been exceeded. For further details contact ShipSearch.');
-                }
-            }
+            // if ($userSalesCount) {
+            //     $userSalesMonthCount = $user->salespurchases()->where(
+            //         'created_at',
+            //         '>=',
+            //         Carbon::now()->subMonth()->toDateTimeString()
+            //     )->count();
+            //     if ($userSalesMonthCount >= 5 && $this->USER_ROLE != 'beginner_role') {
+            //         return Helper::apiResponse(false, 'Sorry! your monthly add vessel for sale limit has been exceeded. For further details contact ShipSearch.');
+            //     } else if ($userSalesMonthCount >= 20 && $this->USER_ROLE != 'intermediate_role') {
+            //         return Helper::apiResponse(false, 'Sorry! your monthly add vessel for sale limit has been exceeded. For further details contact ShipSearch.');
+            //     }
+            // }
 
             if ($user) {
                 $posted_by_id = $user->id;
@@ -793,6 +794,16 @@ class SalesPurchaseController extends Controller
             if ($exportType == 'download') {
                 return $excelGen;
             } else if ($exportType == 'email') {
+                if (!empty($user->email)) {
+                    Mail::send([], [], function ($message) use ($user, $excelGen, $fileName) {
+                        $message->from('exports@shipsearch.com');
+                        $message->to($user->email);
+                        $message->subject('Ship Search | Export');
+                        $message->text('Your Searchsearch export is ready. Please see the attachment.');
+                        $message->attach($excelGen->getFile(), ['as' => $fileName]);
+                    });
+                    return Helper::apiResponse(true, 'Export email sent!', [], 200);
+                }
                 return Helper::apiResponse(false, 'Email export not available.');
             }
 

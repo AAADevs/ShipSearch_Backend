@@ -33,7 +33,10 @@ class CompanyAdminController extends Controller
     {
         try {
             $admin_company = $request->admin_company;
-            $listings = $admin_company->cargos;
+            $listings = $admin_company->cargos()->selectRaw('
+            *,
+            IF(laycan_date_to < NOW() , 1 , 0) AS is_present_and_passed
+            ')->orderBy('created_at', 'DESC')->get();
             return Helper::apiResponse(true, 'Company cargos fetched!', [
                 'cargos' => $listings
             ], 200);
@@ -46,7 +49,11 @@ class CompanyAdminController extends Controller
     {
         try {
             $admin_company = $request->admin_company;
-            $listings = $admin_company->charters;
+            $listings = $admin_company->charters()->selectRaw('
+             *,
+            IF(laycan_date_to < NOW() , 1 , 0) AS is_present_and_passed,
+            IF(DATE_ADD(laycan_date_from, INTERVAL 30 DAY) < NOW() , 1 , 0) AS is_not_present_and_passed
+            ')->orderBy('created_at', 'DESC')->get();
             return Helper::apiResponse(true, 'Company charters fetched!', [
                 'charters' => $listings
             ], 200);

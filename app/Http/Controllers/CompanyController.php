@@ -17,6 +17,7 @@ use App\Models\CompanyRating;
 use App\Models\User;
 use App\Models\UserCompanyRequest;
 use Carbon\Carbon;
+use ElliotJReed\DisposableEmail\Email;
 use Exception;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -193,12 +194,17 @@ class CompanyController extends Controller
         try {
             $user = auth()->user();
 
+            // CHECKING DISPOSABLES
+            if (!empty($request->get('company_email')) && (new Email())->isDisposable($request->get('company_email'))) {
+                return Helper::apiResponse(false, 'This email address is not supported');
+            }
+
             $rules = [
                 'company_name' => 'required|max:255',
                 'company_email' => [
                     'required',
                     'max:255',
-                    'email',
+                    'email:rfc,dns',
                     function ($attribute, $value, $fail) use ($request) {
                         $exists = Company::where('company_email', $value)
                             ->where('country_id', $request->input('country_id'))

@@ -13,6 +13,7 @@ use App\Models\FavouriteEntry;
 use App\Models\v1\VesselCharter;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Validator;
 use Throwable;
@@ -91,7 +92,11 @@ class VesselCharterController extends Controller
     public function index()
     {
         try {
-            $list = auth()->user()->vesselcharters()->orderBy('created_at', 'DESC')->get();
+            $list = auth()->user()->vesselcharters()->selectRaw('
+            *,
+            IF(laycan_date_to < NOW() , 1 , 0) AS is_present_and_passed,
+            IF(DATE_ADD(laycan_date_from, INTERVAL 30 DAY) < NOW() , 1 , 0) AS is_not_present_and_passed
+            ')->orderBy('created_at', 'DESC')->get();
             return Helper::apiResponse(true, 'Fetched!', [
                 'list' => $list
             ], 200);
@@ -118,7 +123,7 @@ class VesselCharterController extends Controller
 
             if (empty($user->company_id)) {
                 return Helper::apiResponse(false, 'You must have a company to do this.');
-            }
+            } else if ($this->USER_ROLE != 'intermediate_role') return Helper::apiResponse(false, 'You must upgrade your plan to add records.');
 
             $rules = [
                 // 'vessel_id' => 'required',
@@ -199,18 +204,18 @@ class VesselCharterController extends Controller
             $posted_by_id = null;
 
             $userVesselCount = $user->vesselcharters()->count();
-            if ($userVesselCount) {
-                $userVesselMonthCount = $user->vesselcharters()->where(
-                    'created_at',
-                    '>=',
-                    Carbon::now()->subMonth()->toDateTimeString()
-                )->count();
-                if ($userVesselMonthCount >= 5 && $this->USER_ROLE == 'beginner_role') {
-                    return Helper::apiResponse(false, 'Sorry! your monthly add vessel for charter limit has been exceeded. For further details contact ShipSearch.');
-                } else if ($userVesselMonthCount >= 20 && $this->USER_ROLE == 'intermediate_role') {
-                    return Helper::apiResponse(false, 'Sorry! your monthly add vessel for charter limit has been exceeded. For further details contact ShipSearch.');
-                }
-            }
+            // if ($userVesselCount) {
+            //     $userVesselMonthCount = $user->vesselcharters()->where(
+            //         'created_at',
+            //         '>=',
+            //         Carbon::now()->subMonth()->toDateTimeString()
+            //     )->count();
+            //     if ($userVesselMonthCount >= 5 && $this->USER_ROLE == 'beginner_role') {
+            //         return Helper::apiResponse(false, 'Sorry! your monthly add vessel for charter limit has been exceeded. For further details contact ShipSearch.');
+            //     } else if ($userVesselMonthCount >= 20 && $this->USER_ROLE == 'intermediate_role') {
+            //         return Helper::apiResponse(false, 'Sorry! your monthly add vessel for charter limit has been exceeded. For further details contact ShipSearch.');
+            //     }
+            // }
 
             if ($user) {
                 $posted_by_id = $user->id;
@@ -645,7 +650,10 @@ class VesselCharterController extends Controller
         try {
             $limit = 5;
             $requestedLimit = $request->get('limit');
-            $updates = VesselCharter::with(['company'])->select($this->QUERY_COLUMNS)->orderBy('created_at', 'desc');
+            $updates = VesselCharter::with(['company'])->select($this->QUERY_COLUMNS)
+                ->whereRaw('(  laycan_date_to >= "' . now() . '" )')
+                ->orWhereRaw('(  (laycan_date_to IS NULL  OR laycan_date_to = 0) AND DATE_ADD(laycan_date_from, INTERVAL 30 DAY) >= "' . now() . '")')
+                ->orderBy('created_at', 'desc');
             if (intval($requestedLimit) != 0) {
                 if ($requestedLimit != -1) {
                     $updates->limit($requestedLimit);
@@ -790,6 +798,16 @@ class VesselCharterController extends Controller
             if ($exportType == 'download') {
                 return $excelGen;
             } else if ($exportType == 'email') {
+                if (!empty($user->email)) {
+                    Mail::send([], [], function ($message) use ($user, $excelGen, $fileName) {
+                        $message->from('exports@shipsearch.com');
+                        $message->to($user->email);
+                        $message->subject('Ship Search | Export');
+                        $message->text('Your Searchsearch export is ready. Please see the attachment.');
+                        $message->attach($excelGen->getFile(), ['as' => $fileName]);
+                    });
+                    return Helper::apiResponse(true, 'Export email sent!', [], 200);
+                }
                 return Helper::apiResponse(false, 'Email export not available.');
             }
 
