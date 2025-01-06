@@ -25,27 +25,20 @@ class CharterTypeSeeder extends Seeder
             ],
             [
                 'id' => 2,
-                'name' => 'Bulk',
-                'status' => 1,
-                'created_at' => now(),
-                'updated_at' => now()
-            ],
-            [
-                'id' => 3,
                 'name' => 'COA',
                 'status' => 1,
                 'created_at' => now(),
                 'updated_at' => now()
             ],
             [
-                'id' => 4,
+                'id' => 3,
                 'name' => 'Time',
                 'status' => 1,
                 'created_at' => now(),
                 'updated_at' => now()
             ],
             [
-                'id' => 5,
+                'id' => 4,
                 'name' => 'Voyage',
                 'status' => 1,
                 'created_at' => now(),
