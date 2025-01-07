@@ -18,6 +18,11 @@ return [
     'https://staging.shipsearch.com',
     'http://10.94.0.34:3000',
     // DEV DOMAINS
+    'http://dev-web.shipsearch.com',
+    'http://dev-api.shipsearch.com',
+    'http://dev-payments.shipsearch.com',
+    'http://dev-socket.shipsearch.com',
+    'http://dev-admin.shipsearch.com',
     'https://dev-web.shipsearch.com',
     'https://dev-api.shipsearch.com',
     'https://dev-payments.shipsearch.com',
