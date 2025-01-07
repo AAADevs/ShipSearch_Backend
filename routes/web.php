@@ -71,8 +71,8 @@ Route::get('/refresh_role', function () {
     $product_name = $product->name;
 
     $sub_to_roles = [
-        'Sailor' => 'beginner_role',
-        'Officer' => 'intermediate_role',
+        'Silver' => 'beginner_role',
+        'Gold' => 'intermediate_role',
         'Captain' => 'advance_role',
     ];
     if (!array_key_exists($product_name, $sub_to_roles)) return 'Invalid product.';

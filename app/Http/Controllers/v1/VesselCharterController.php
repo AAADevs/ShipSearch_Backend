@@ -766,13 +766,13 @@ class VesselCharterController extends Controller
 
                 // Check if cargos are available
                 if (!$exportData || !$exportData->count()) {
-                    return Helper::apiResponse(false, 'Unable to export. Empty records.');
+                    return Helper::apiResponse(false, 'No records are available for export');
                 }
             }
 
             // Check if export data is valid and not empty
             if ((!is_array($exportData) || !count($exportData)) && $listing != 'company') {
-                return Helper::apiResponse(false, 'Unable to export. Empty records.');
+                return Helper::apiResponse(false, 'No records are available for export');
             }
 
             // Prepare for file export
