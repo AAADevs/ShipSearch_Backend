@@ -22,7 +22,7 @@ class MailerShipSearchQueueJob implements ShouldQueue
      */
     public function __construct(array $payload, string $type)
     {
-        $this->queue = app()->environment() == 'local' ? 'shipsearch_dev_mailer_queue' : 'shipsearch_mailer_queue';
+        $this->onQueue('shipsearch_mailer_queue');
         $this->payload = $payload;
         $this->type = $type;
     }
