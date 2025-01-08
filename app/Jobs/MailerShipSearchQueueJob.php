@@ -15,7 +15,6 @@ class MailerShipSearchQueueJob implements ShouldQueue
     public $failOnTimeout = true;
     public $payload;
     public $type;
-    public $queue;
 
     /**
      * Create a new job instance.
