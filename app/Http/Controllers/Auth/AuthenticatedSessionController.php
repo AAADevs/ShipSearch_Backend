@@ -30,7 +30,6 @@ class AuthenticatedSessionController extends Controller
                 // 'x_token' => session()->getId(),
             ]);
             $currentSessionId = $request->session()->getId();
-
             $isOtherLoggedOut = false;
             // device management
             $device_type = request()->get('device_type');
@@ -43,14 +42,12 @@ class AuthenticatedSessionController extends Controller
                 $userDevices->delete();
                 if ($count) $isOtherLoggedOut = true;
             }
-
             UserDevices::create([
                 'user_id' => $request->user()->id,
                 'device_ip' => request()->ip(),
                 'device_type' => request()->get('device_type'),
                 'device_session_id' => $currentSessionId,
             ]);
-
             $userResource = new UserResource(auth()->user());
             MailerShipSearchQueueJob::dispatch([
                 'username' => auth()->user()->name,
@@ -61,11 +58,6 @@ class AuthenticatedSessionController extends Controller
                 'isOtherLoggedOut' => $isOtherLoggedOut
             ], 200);
         } catch (Throwable $th) {
-            if (auth()->check()) {
-                Auth::guard('web')->logout();
-                request()->session()->invalidate();
-                request()->session()->regenerateToken();
-            }
             return Helper::apiResponse(false, $th->getMessage());
         }
     }
