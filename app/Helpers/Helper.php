@@ -42,7 +42,7 @@ class Helper
             'message' => $message,
             'data' => $data,
             'status_code' => $status_code,
-            'ss_gu_' => request()->session()->get('guest_user_id')
+            'ss_gu_' => session()->isStarted() ? request()->session()->get('guest_user_id') : null
         ], $success == true ? 200 : $status_code);
     }
 
