@@ -50,6 +50,7 @@ class LoginRequest extends FormRequest
     public function authenticate(): void
     {
         try {
+            $invalidCredsMessage = "Invalid username or password.";
             // $this->ensureIsNotRateLimited();
 
             $ua_user = User::where('email', request()->get('email'))->first();
@@ -57,7 +58,7 @@ class LoginRequest extends FormRequest
             // RATE LIMITING
             if (empty($ua_user)) {
                 throw ValidationException::withMessages([
-                    'email' => 'These credentials do not match our records.',
+                    'email' => $invalidCredsMessage,
                 ]);
             }
 
@@ -106,7 +107,7 @@ class LoginRequest extends FormRequest
                 $ua_user->update($failedDataUpdate);
 
                 throw ValidationException::withMessages([
-                    'email' => __('auth.failed'),
+                    'email' => $invalidCredsMessage,
                 ]);
             }
 
@@ -121,26 +122,10 @@ class LoginRequest extends FormRequest
             }
 
             if ($error_login) {
-                Auth::guard('web')->logout();
-
-                request()->session()->invalidate();
-
-                request()->session()->regenerateToken();
-
                 throw ValidationException::withMessages([
                     'email' => $error_login,
                 ]);
             }
-
-            // device management
-            // $device_type = request()->get('device_type');
-            // $userDevices = UserDevices::where([['user_id', request()->user()->id], ['device_type', $device_type]])->first();
-            // if (!empty($userDevices)) {
-            //     DB::table('sessions')
-            //         ->where('id', $userDevices->device_session_id)
-            //         ->delete();
-            //     $userDevices->delete();
-            // }
 
             RateLimiter::clear($this->throttleKey());
         } catch (Throwable $th) {

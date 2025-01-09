@@ -50,7 +50,8 @@ class UserResource extends JsonResource
             'phone_format' => $this->phone_format,
             'phone_country_name' => $this->phone_country_name,
             'on_grace_period' => !empty($sub) ? $sub->onGracePeriod() : false,
-            'credit_in_cents' => $this->hasStripeId() ? ($this->balance() ?? '$0.00') : '$0.00'
+            'credit_in_cents' => $this->hasStripeId() ? ($this->balance() ?? '$0.00') : '$0.00',
+            'company_name' => $this->company_name
         ];
     }
 }
