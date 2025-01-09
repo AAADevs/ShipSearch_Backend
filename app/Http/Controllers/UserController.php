@@ -93,6 +93,7 @@ class UserController extends Controller
                 'dial_code' => 'required|max:255',
                 'phone_format' => 'required|max:255',
                 'phone_country_name' => 'required|max:255',
+                'company_name' => 'max:255'
             ];
 
             if (!$request->user()->email_verified_at) {
@@ -131,6 +132,7 @@ class UserController extends Controller
                 'dial_code' => $request->get('dial_code'),
                 'phone_format' => $request->get('phone_format'),
                 'phone_country_name' => $request->get('phone_country_name'),
+                'company_name' => $request->get('company_name'),
             ];
 
             if (!$request->user()->email_verified_at) {
