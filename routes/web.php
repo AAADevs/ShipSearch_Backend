@@ -52,10 +52,6 @@ use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Redis;
 
 Route::get('/', function () {
-    MailerShipSearchQueueJob::dispatch([
-        'username' => 'Hassan',
-        'useremail' => 'hassan@crosswayconsulting.com'
-    ], 'Welcome');
     return Helper::apiResponse(true, 'Up & running... :)', null, 200);
 });
 
