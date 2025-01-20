@@ -48,6 +48,8 @@ return [
         'https://dev-payments.shipsearch.com',
         'https://dev-socket.shipsearch.com',
         'https://dev-admin.shipsearch.com',
+        'http://portal.shipsearch.com',
+        'https://portal.shipsearch.com',
     ],
 
     'allowed_origins_patterns' => [],
