@@ -51,9 +51,12 @@ class LoginRequest extends FormRequest
     {
         try {
             $invalidCredsMessage = "Invalid username or password.";
+            $InactiveCompanyMessageUser = "Your company status is inactive. Please contact your company admin.";
+            $InactiveCompanyMessageAdmin = "Your company status is inactive. Please contact ShipSearch support at support@shipsearch.com.";
+            $InactiveAccountMessage = "Your account is disabled. Please contact ShipSearch support at support@shipsearch.com.";
             // $this->ensureIsNotRateLimited();
 
-            $ua_user = User::where('email', request()->get('email'))->first();
+            $ua_user = User::where('email', request()->get('email'))->with(['company'])->first();
 
             // RATE LIMITING
             if (empty($ua_user)) {
@@ -62,6 +65,23 @@ class LoginRequest extends FormRequest
                 ]);
             }
 
+            // disabled account
+            if ($ua_user->is_active == 0) {
+                throw ValidationException::withMessages([
+                    'email' => $InactiveAccountMessage,
+                ]);
+            }
+
+            // company 
+            if (!empty($ua_user->company)) {
+                if ($ua_user->company->is_active == 0) {
+                    throw ValidationException::withMessages([
+                        'email' => $ua_user->company->admin_id == $ua_user->id ? $InactiveCompanyMessageAdmin : $InactiveCompanyMessageUser,
+                    ]);
+                }
+            }
+
+            // login attempts
             $is_reset_password_required = $ua_user->is_reset_password_required;
             $rate_limited = $ua_user->rate_limited;
             $retry_login_count = $ua_user->retry_login_count;
@@ -80,6 +100,7 @@ class LoginRequest extends FormRequest
                 }
             }
 
+            // invalid login
             if (!Auth::attempt($this->only('email', 'password'), $this->boolean('remember'))) {
                 RateLimiter::hit($this->throttleKey());
 
@@ -111,22 +132,15 @@ class LoginRequest extends FormRequest
                 ]);
             }
 
-            if (!empty(request()->user()->subscription('default'))) {
-                request()->user()->subscription('default')->syncStripeStatus();
+            // subscription
+            try {
+                if (!empty($ua_user->subscription('default'))) {
+                    $ua_user->subscription('default')->syncStripeStatus();
+                }
+            } catch (Throwable $th) {
             }
 
-            $error_login = null;
-
-            if (request()->user()->is_active == 0) {
-                $error_login = 'Your account is disabled. Please contact ship search administrator.';
-            }
-
-            if ($error_login) {
-                throw ValidationException::withMessages([
-                    'email' => $error_login,
-                ]);
-            }
-
+            // login success
             RateLimiter::clear($this->throttleKey());
         } catch (Throwable $th) {
             if (auth()->check()) {
