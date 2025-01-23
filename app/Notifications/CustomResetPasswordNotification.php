@@ -36,7 +36,7 @@ class CustomResetPasswordNotification extends Notification
      */
     public function toMail(object $notifiable): MailMessage
     {
-        $frontendURL = 'https://staging.shipsearch.com';
+        $frontendURL = 'https://portal.shipsearch.com';
         $domains = [
             'http://192.168.100.41:3000',
             'http://10.94.0.37:3000',
@@ -54,6 +54,10 @@ class CustomResetPasswordNotification extends Notification
             'https://www.staging.shipsearch.com',
             'http://staging.shipsearch.com',
             'https://staging.shipsearch.com',
+            'http://portal.shipsearch.com',
+            'https://portal.shipsearch.com',
+            'http://dev-web.shipsearch.com',
+            'https://dev-web.shipsearch.com',
         ];
 
         $url = request()->headers->get('origin');
