@@ -344,7 +344,7 @@ class VesselCharterController extends Controller
                 $usersIDSForEvent = Helper::getMatchedUsersForVesselSearch($created);
                 Helper::createNotifications($usersIDSForEvent, 'Charter Added', [
                     'action' => 'added',
-                    'broker' => $created->posted_by->name . ' ' . $created->posted_by->last_name,
+                    'broker' => '<strong>' . $created->posted_by->name . ' ' . $created->posted_by->last_name . '</strong>',
                     'company' => $created->company->company_name,
                 ], 3);
                 event(new VesselAddedEvent($created, $usersIDSForEvent));
@@ -575,7 +575,7 @@ class VesselCharterController extends Controller
                 $usersIDSForEvent = Helper::getMatchedUsersForVesselSearch($vessel_charter);
                 Helper::createNotifications($usersIDSForEvent, 'Charter Updated', [
                     'action' => 'updated',
-                    'broker' => $vessel_charter->posted_by->name . ' ' . $vessel_charter->posted_by->last_name,
+                    'broker' => '<strong>' . $vessel_charter->posted_by->name . ' ' . $vessel_charter->posted_by->last_name . '</strong>',
                     'company' => $vessel_charter->company->company_name,
                 ], 3);
                 event(new VesselUpdatedEvent($vessel_charter, $usersIDSForEvent));
@@ -627,7 +627,7 @@ class VesselCharterController extends Controller
                 $usersIDSForEvent = Helper::getMatchedUsersForVesselSearch($vessel_charter);
                 Helper::createNotifications($usersIDSForEvent, 'Charter Deleted', [
                     'action' => 'deleted',
-                    'broker' => $vessel_charter->posted_by->name . ' ' . $vessel_charter->posted_by->last_name,
+                    'broker' => '<strong>' . $vessel_charter->posted_by->name . ' ' . $vessel_charter->posted_by->last_name . '</strong>',
                     'company' => $vessel_charter->company->company_name,
                 ], 3);
                 event(new VesselDeletedEvent($vessel_charter, $usersIDSForEvent));
