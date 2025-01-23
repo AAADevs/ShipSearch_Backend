@@ -338,7 +338,7 @@ class SalesPurchaseController extends Controller
                 $usersIDSForEvent = Helper::getMatchedUsersForSalesSearch($created);
                 Helper::createNotifications($usersIDSForEvent, 'Vessel For Sale Added', [
                     'action' => 'added',
-                    'broker' => $created->posted_by->name . ' ' . $created->posted_by->last_name,
+                    'broker' => '<strong>' . $created->posted_by->name . ' ' . $created->posted_by->last_name . '</strong>',
                     'company' => $created->company->company_name,
                 ], 4);
                 event(new SaleAddedEvent($created, $usersIDSForEvent));
@@ -575,7 +575,7 @@ class SalesPurchaseController extends Controller
                 $usersIDSForEvent = Helper::getMatchedUsersForSalesSearch($vessel_sale);
                 Helper::createNotifications($usersIDSForEvent, 'Vessel For Sale Updated', [
                     'action' => 'updated',
-                    'broker' => $vessel_sale->posted_by->name . ' ' . $vessel_sale->posted_by->last_name,
+                    'broker' => '<strong>' . $vessel_sale->posted_by->name . ' ' . $vessel_sale->posted_by->last_name . '</strong>',
                     'company' => $vessel_sale->company->company_name,
                 ], 4);
                 event(new SaleUpdatedEvent($vessel_sale, $usersIDSForEvent));
@@ -626,7 +626,7 @@ class SalesPurchaseController extends Controller
                 $usersIDSForEvent = Helper::getMatchedUsersForSalesSearch($vessel_sale);
                 Helper::createNotifications($usersIDSForEvent, 'Vessel For Sale Deleted', [
                     'action' => 'deleted',
-                    'broker' => $vessel_sale->posted_by->name . ' ' . $vessel_sale->posted_by->last_name,
+                    'broker' => '<strong>' . $vessel_sale->posted_by->name . ' ' . $vessel_sale->posted_by->last_name . '</strong>',
                     'company' => $vessel_sale->company->company_name,
                 ], 4);
                 event(new SaleDeletedEvent($vessel_sale, $usersIDSForEvent));

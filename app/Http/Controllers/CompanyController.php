@@ -607,7 +607,7 @@ class CompanyController extends Controller
                         ['user_id' => $user->id],
                         ['user_id' => $company->admin_id]
                     ];
-                    Helper::createNotifications($usersIDSForEvent, 'Request Approved', (ucfirst($user->name) . ' ' . $user->last_name) . ' company join request has been approved.', 1, $user->id);
+                    Helper::createNotifications($usersIDSForEvent, 'Request Approved', '<strong>' . (ucfirst($user->name) . ' ' . $user->last_name) . '</strong> company join request has been approved.', 1, $user->id);
                     event(new ApprovedCompanyRequestEvent([
                         'name' => ucfirst($user->name) . ' ' . $user->last_name,
                         'email' => $user->email,
@@ -638,7 +638,7 @@ class CompanyController extends Controller
                 $usersIDSForEvent = [
                     ['user_id' => $company->admin_id]
                 ];
-                Helper::createNotifications($usersIDSForEvent, 'Request Created', (ucfirst($user->name) . ' ' . $user->last_name) . ' company join request has been submitted.', 1, $user->id);
+                Helper::createNotifications($usersIDSForEvent, 'Request Created', '<strong>' . (ucfirst($user->name) . ' ' . $user->last_name) . '</strong> company join request has been submitted.', 1, $user->id);
                 event(new NewCompanyRequestEvent([
                     'name' => ucfirst($user->name) . ' ' . $user->last_name,
                     'email' => $user->email,
@@ -831,7 +831,7 @@ class CompanyController extends Controller
                 $usersIDSForEvent = [
                     ['user_id' => $company->admin_id]
                 ];
-                Helper::createNotifications($usersIDSForEvent, 'Request Cancelled', (ucfirst($user->name) . ' ' . $user->last_name) . ' company join request has been cancelled.', 1, $user->id);
+                Helper::createNotifications($usersIDSForEvent, 'Request Cancelled', '<strong>' . (ucfirst($user->name) . ' ' . $user->last_name) . '</strong> company join request has been cancelled.', 1, $user->id);
                 event(new CanceledCompanyRequestEvent([
                     'name' => ucfirst($user->name) . ' ' . $user->last_name,
                     'email' => $user->email,
