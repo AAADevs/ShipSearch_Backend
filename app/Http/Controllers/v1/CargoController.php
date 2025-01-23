@@ -471,7 +471,8 @@ class CargoController extends Controller
             }
             $updates = $updates->get();
             return Helper::apiResponse(true, 'Cargo updates fetched!', [
-                'updates' => $updates
+                'updates' => $updates,
+                'count' => count($updates)
             ], 200);
         } catch (Throwable $th) {
             return Helper::apiResponse(false, $th->getMessage());
