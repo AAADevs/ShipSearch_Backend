@@ -345,11 +345,11 @@ class SalesPurchaseController extends Controller
             } catch (Throwable $th) {
             }
 
-            MailerShipSearchQueueJob::dispatch([
+            Helper::dispatchMailingJob([
                 'username' => $user->name,
                 'useremail' => $user->email,
                 'record_type' => 'Vessel For Sale'
-            ], 'UserAdded');
+            ], 'ListingAddedByUser');
 
             return Helper::apiResponse(true, 'Sales & purchase added successfully!', ['created' => $created], 200);
         } catch (Throwable $th) {
@@ -582,11 +582,11 @@ class SalesPurchaseController extends Controller
             } catch (Throwable $th) {
             }
             $user = auth()->user();
-            MailerShipSearchQueueJob::dispatch([
+            Helper::dispatchMailingJob([
                 'username' => $user->name,
                 'useremail' => $user->email,
                 'record_type' => 'Vessel For Sale'
-            ], 'UserUpdated');
+            ], 'ListingUpdatedByUser');
             $vessel_sale = SalesPurchase::where('vessel_sale_id', $request->get('vessel_sale_id'))->first();
             return Helper::apiResponse(true, 'Sales & purchase updated successfully!', [
                 'vessel_sale_id' => $request->get('vessel_sale_id'),
@@ -633,11 +633,11 @@ class SalesPurchaseController extends Controller
             } catch (Throwable $th) {
             }
             $user = auth()->user();
-            MailerShipSearchQueueJob::dispatch([
+            Helper::dispatchMailingJob([
                 'username' => $user->name,
                 'useremail' => $user->email,
                 'record_type' => 'Vessel For Sale'
-            ], 'UserDeleted');
+            ], 'ListingDeletedByUser');
             return Helper::apiResponse(true, 'Sales & purchase deleted successfully!', [], 200);
         } catch (Throwable $th) {
             return Helper::apiResponse(false, $th->getMessage());

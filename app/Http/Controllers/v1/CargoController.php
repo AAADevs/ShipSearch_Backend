@@ -252,11 +252,11 @@ class CargoController extends Controller
             } catch (Throwable $th) {
             }
 
-            MailerShipSearchQueueJob::dispatch([
+            Helper::dispatchMailingJob([
                 'username' => $user->name,
                 'useremail' => $user->email,
                 'record_type' => 'Cargo'
-            ], 'UserAdded');
+            ], 'ListingAddedByUser');
 
             return Helper::apiResponse(true, 'Cargo added successfully!', ['created' => $created], 200);
         } catch (Throwable $th) {
@@ -394,11 +394,11 @@ class CargoController extends Controller
             } catch (Throwable $th) {
             }
             $user = auth()->user();
-            MailerShipSearchQueueJob::dispatch([
+            Helper::dispatchMailingJob([
                 'username' => $user->name,
                 'useremail' => $user->email,
                 'record_type' => 'Cargo'
-            ], 'UserUpdated');
+            ], 'ListingUpdatedByUser');
             $cargo = Cargo::where('cargo_id', $request->get('cargo_id'))->first();
             return Helper::apiResponse(true, 'Cargo updated successfully!', [
                 'cargo_id' => $request->get('cargo_id'),
@@ -445,11 +445,11 @@ class CargoController extends Controller
             } catch (Throwable $th) {
             }
             $user = auth()->user();
-            MailerShipSearchQueueJob::dispatch([
+            Helper::dispatchMailingJob([
                 'username' => $user->name,
                 'useremail' => $user->email,
                 'record_type' => 'Cargo'
-            ], 'UserDeleted');
+            ], 'ListingDeletedByUser');
             return Helper::apiResponse(true, 'Cargo deleted successfully!', [], 200);
         } catch (Throwable $th) {
             return Helper::apiResponse(false, $th->getMessage());

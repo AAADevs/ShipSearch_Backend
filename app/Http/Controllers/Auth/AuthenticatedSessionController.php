@@ -49,7 +49,7 @@ class AuthenticatedSessionController extends Controller
                 'device_session_id' => $currentSessionId,
             ]);
             $userResource = new UserResource(auth()->user());
-            MailerShipSearchQueueJob::dispatch([
+            Helper::dispatchMailingJob([
                 'username' => auth()->user()->name,
                 'useremail' => auth()->user()->email,
             ], 'AccountLoginFromNewDevice');

@@ -351,11 +351,11 @@ class VesselCharterController extends Controller
             } catch (Throwable $th) {
             }
 
-            MailerShipSearchQueueJob::dispatch([
+            Helper::dispatchMailingJob([
                 'username' => $user->name,
                 'useremail' => $user->email,
                 'record_type' => 'Charter'
-            ], 'UserAdded');
+            ], 'ListingAddedByUser');
 
             return Helper::apiResponse(true, 'Vessel added successfully!', ['created' => $created], 200);
         } catch (Throwable $th) {
@@ -583,11 +583,11 @@ class VesselCharterController extends Controller
             }
 
             $user = auth()->user();
-            MailerShipSearchQueueJob::dispatch([
+            Helper::dispatchMailingJob([
                 'username' => $user->name,
                 'useremail' => $user->email,
                 'record_type' => 'Charter'
-            ], 'UserUpdated');
+            ], 'ListingUpdatedByUser');
             $vessel_charter = VesselCharter::where('vessel_id', $request->get('vessel_id'))->first();
             return Helper::apiResponse(true, 'Vessel updated successfully!', [
                 'vessel_id' => $request->get('vessel_id'),
@@ -634,11 +634,11 @@ class VesselCharterController extends Controller
             } catch (Throwable $th) {
             }
             $user = auth()->user();
-            MailerShipSearchQueueJob::dispatch([
+            Helper::dispatchMailingJob([
                 'username' => $user->name,
                 'useremail' => $user->email,
                 'record_type' => 'Charter'
-            ], 'UserDeleted');
+            ], 'ListingDeletedByUser');
             return Helper::apiResponse(true, 'Vessel deleted successfully!', [], 200);
         } catch (Throwable $th) {
             return Helper::apiResponse(false, $th->getMessage());

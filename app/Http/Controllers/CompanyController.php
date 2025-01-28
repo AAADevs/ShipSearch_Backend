@@ -398,10 +398,10 @@ class CompanyController extends Controller
                 } catch (Throwable $th) {
                 }
 
-                MailerShipSearchQueueJob::dispatch([
+                Helper::dispatchMailingJob([
                     'username' => $user->name,
                     'useremail' => $user->email,
-                ], 'CompanyCreationRequest');
+                ], 'CompanyCreationRequestCompanyAdmin');
 
                 return Helper::apiResponse(true, 'Your company registration request has been submitted. Our team will review it and get back to you soon.', [], 200);
             } catch (Exception $e) {
@@ -648,15 +648,15 @@ class CompanyController extends Controller
 
             DB::commit();
 
-            MailerShipSearchQueueJob::dispatch([
+            Helper::dispatchMailingJob([
                 'username' => ucfirst($user->name),
                 'useremail' => $user->email,
                 'company_name' => $company->company_name
-            ], 'CompanyJoiningRequestToExistingCompany');
+            ], 'CompanyJoiningRequestToExistingCompanyRequestee');
 
             $company_admin = User::find($company->admin_id);
             if ($company_admin) {
-                MailerShipSearchQueueJob::dispatch([
+                Helper::dispatchMailingJob([
                     'username' => ucfirst($company_admin->name),
                     'useremail' => $company_admin->email,
                     'requestee_name' => $user->name . ' ' . $user->last_name
@@ -725,7 +725,7 @@ class CompanyController extends Controller
 
             $company_admin = User::find($company->admin_id);
             if ($company_admin) {
-                MailerShipSearchQueueJob::dispatch([
+                Helper::dispatchMailingJob([
                     'username' => ucfirst($company_admin->name),
                     'useremail' => $company_admin->email,
                     'requestee_name' => $requestee->name . ' ' . $requestee->last_name
@@ -794,11 +794,11 @@ class CompanyController extends Controller
             } catch (Throwable $th) {
             }
 
-            MailerShipSearchQueueJob::dispatch([
+            Helper::dispatchMailingJob([
                 'username' => ucfirst($requestee->name),
                 'useremail' => $requestee->email,
                 'company_name' => $company->company_name
-            ], 'UserJoinRequestDeclinedToExistingCompanyAdmin');
+            ], 'UserJoinRequestDeclinedToExistingCompanyRequestee');
 
             return Helper::apiResponse(true, 'Company join request rejected');
         } catch (Throwable $th) {
