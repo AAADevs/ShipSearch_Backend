@@ -1238,7 +1238,7 @@ class Helper
 
             // Finally, dispatch the job with the modified payload.
             MailerShipSearchQueueJob::dispatch($newPayload);
-
+            Log::info('Dispatched mailer job tag: ' . $tag . ' | payload: ' . json_encode($newPayload) . ' at ' . now());
             return true;
         } catch (Throwable $th) {
             Log::error('Failed to send mail:  | Payload: ' . (json_encode($payload) ?? 'N/A') .

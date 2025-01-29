@@ -75,7 +75,7 @@ class UserController extends Controller
         DB::beginTransaction();
         try {
             // CHECKING DISPOSABLES
-            if (!empty($request->get('email')) && (new Email())->isDisposable($request->get('email'))) {
+            if (!empty($request->get('email')) && app()->environment() != 'local' && (new Email())->isDisposable($request->get('email'))) {
                 return Helper::apiResponse(false, 'This email address is not supported');
             }
             // validation rules
@@ -195,7 +195,7 @@ class UserController extends Controller
         }
 
         // CHECKING DISPOSABLES
-        if (!empty($request->get('email')) && (new Email())->isDisposable($request->get('email'))) {
+        if (!empty($request->get('email')) && app()->environment() != 'local' && (new Email())->isDisposable($request->get('email'))) {
             return Helper::apiResponse(false, 'This email address is not supported');
         }
 

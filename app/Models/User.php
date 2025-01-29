@@ -139,7 +139,7 @@ class User extends Authenticatable implements MustVerifyEmail
         Helper::dispatchMailingJob([
             'username' => $this->name,
             'useremail' => $this->email,
-            'reset_link' => $frontendURL . "/password-reset?" . http_build_query([
+            'resetlink' => $frontendURL . "/password-reset?" . http_build_query([
                 'email' => $this->email,
                 'rc' => $token
             ])

@@ -65,6 +65,12 @@ class VesselCharterController extends Controller
             'built_year',
             'company_id'
         ],
+        'professional_role' => [
+            '*'
+        ],
+        'expert_role' => [
+            '*'
+        ],
         'intermediate_role' => [
             '*'
         ],
@@ -123,7 +129,7 @@ class VesselCharterController extends Controller
 
             if (empty($user->company_id)) {
                 return Helper::apiResponse(false, 'You must have a company to do this.');
-            } else if ($this->USER_ROLE != 'intermediate_role') return Helper::apiResponse(false, 'You must upgrade your plan to add records.');
+            } else if ($this->USER_ROLE == 'beginner_role') return Helper::apiResponse(false, 'You must upgrade your plan to add records.');
 
             $rules = [
                 // 'vessel_id' => 'required',
@@ -354,7 +360,7 @@ class VesselCharterController extends Controller
             Helper::dispatchMailingJob([
                 'username' => $user->name,
                 'useremail' => $user->email,
-                'record_type' => 'Charter'
+                'recordtype' => 'Charter'
             ], 'ListingAddedByUser');
 
             return Helper::apiResponse(true, 'Vessel added successfully!', ['created' => $created], 200);
@@ -586,7 +592,7 @@ class VesselCharterController extends Controller
             Helper::dispatchMailingJob([
                 'username' => $user->name,
                 'useremail' => $user->email,
-                'record_type' => 'Charter'
+                'recordtype' => 'Charter'
             ], 'ListingUpdatedByUser');
             $vessel_charter = VesselCharter::where('vessel_id', $request->get('vessel_id'))->first();
             return Helper::apiResponse(true, 'Vessel updated successfully!', [
@@ -637,7 +643,7 @@ class VesselCharterController extends Controller
             Helper::dispatchMailingJob([
                 'username' => $user->name,
                 'useremail' => $user->email,
-                'record_type' => 'Charter'
+                'recordtype' => 'Charter'
             ], 'ListingDeletedByUser');
             return Helper::apiResponse(true, 'Vessel deleted successfully!', [], 200);
         } catch (Throwable $th) {

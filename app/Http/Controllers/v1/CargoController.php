@@ -55,6 +55,12 @@ class CargoController extends Controller
             'quantity_unit_id',
             'company_id'
         ],
+        'professional_role' => [
+            '*'
+        ],
+        'expert_role' => [
+            '*'
+        ],
         'intermediate_role' => [
             '*'
         ],
@@ -112,7 +118,7 @@ class CargoController extends Controller
 
             if (empty($user->company_id)) {
                 return Helper::apiResponse(false, 'You must have a company to do this.');
-            } else if ($this->USER_ROLE != 'intermediate_role') return Helper::apiResponse(false, 'You must upgrade your plan to add records.');
+            } else if ($this->USER_ROLE == 'beginner_role') return Helper::apiResponse(false, 'You must upgrade your plan to add records.');
 
             $rules = [
                 // 'cargo_id' => 'required',
@@ -255,7 +261,7 @@ class CargoController extends Controller
             Helper::dispatchMailingJob([
                 'username' => $user->name,
                 'useremail' => $user->email,
-                'record_type' => 'Cargo'
+                'recordtype' => 'Cargo'
             ], 'ListingAddedByUser');
 
             return Helper::apiResponse(true, 'Cargo added successfully!', ['created' => $created], 200);
@@ -397,7 +403,7 @@ class CargoController extends Controller
             Helper::dispatchMailingJob([
                 'username' => $user->name,
                 'useremail' => $user->email,
-                'record_type' => 'Cargo'
+                'recordtype' => 'Cargo'
             ], 'ListingUpdatedByUser');
             $cargo = Cargo::where('cargo_id', $request->get('cargo_id'))->first();
             return Helper::apiResponse(true, 'Cargo updated successfully!', [
@@ -448,7 +454,7 @@ class CargoController extends Controller
             Helper::dispatchMailingJob([
                 'username' => $user->name,
                 'useremail' => $user->email,
-                'record_type' => 'Cargo'
+                'recordtype' => 'Cargo'
             ], 'ListingDeletedByUser');
             return Helper::apiResponse(true, 'Cargo deleted successfully!', [], 200);
         } catch (Throwable $th) {

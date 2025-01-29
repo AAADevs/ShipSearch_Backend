@@ -195,7 +195,7 @@ class CompanyController extends Controller
             $user = auth()->user();
 
             // CHECKING DISPOSABLES
-            if (!empty($request->get('company_email')) && (new Email())->isDisposable($request->get('company_email'))) {
+            if (!empty($request->get('company_email')) && app()->environment() != 'local' && (new Email())->isDisposable($request->get('company_email'))) {
                 return Helper::apiResponse(false, 'This email address is not supported');
             }
 
@@ -651,7 +651,7 @@ class CompanyController extends Controller
             Helper::dispatchMailingJob([
                 'username' => ucfirst($user->name),
                 'useremail' => $user->email,
-                'company_name' => $company->company_name
+                'companyname' => $company->company_name
             ], 'CompanyJoiningRequestToExistingCompanyRequestee');
 
             $company_admin = User::find($company->admin_id);
@@ -659,7 +659,7 @@ class CompanyController extends Controller
                 Helper::dispatchMailingJob([
                     'username' => ucfirst($company_admin->name),
                     'useremail' => $company_admin->email,
-                    'requestee_name' => $user->name . ' ' . $user->last_name
+                    'requesteename' => $user->name . ' ' . $user->last_name
                 ], 'UserJoiningRequestToExistingCompanyAdmin');
             }
 
@@ -728,7 +728,7 @@ class CompanyController extends Controller
                 Helper::dispatchMailingJob([
                     'username' => ucfirst($company_admin->name),
                     'useremail' => $company_admin->email,
-                    'requestee_name' => $requestee->name . ' ' . $requestee->last_name
+                    'requesteename' => $requestee->name . ' ' . $requestee->last_name
                 ], 'UserAddedToExistingCompanyAdmin');
             }
 
@@ -797,7 +797,7 @@ class CompanyController extends Controller
             Helper::dispatchMailingJob([
                 'username' => ucfirst($requestee->name),
                 'useremail' => $requestee->email,
-                'company_name' => $company->company_name
+                'companyname' => $company->company_name
             ], 'UserJoinRequestDeclinedToExistingCompanyRequestee');
 
             return Helper::apiResponse(true, 'Company join request rejected');
