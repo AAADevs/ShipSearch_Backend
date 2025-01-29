@@ -14,15 +14,13 @@ class MailerShipSearchQueueJob implements ShouldQueue
     public $timeout = 120;
     public $failOnTimeout = true;
     public $payload;
-    public $type;
 
     /**
      * Create a new job instance.
      */
-    public function __construct(array $payload, string $type)
+    public function __construct(array $payload)
     {
         $this->payload = $payload;
-        $this->type = $type;
     }
 
     /**

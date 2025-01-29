@@ -2,6 +2,7 @@
 
 namespace App\Helpers;
 
+use App\Jobs\MailerShipSearchQueueJob;
 use App\Models\CargoSearchEntries;
 use App\Models\Chat;
 use App\Models\ChatMessages;
@@ -16,6 +17,7 @@ use App\Models\SearchHasPort;
 use App\Models\SearchHasRegion;
 use App\Models\SpireVesselDetails;
 use App\Models\Subscription;
+use App\Models\SystemEvents;
 use App\Models\User;
 use App\Models\UserHasBusiness;
 use App\Models\UserHasChat;
@@ -1177,5 +1179,72 @@ class Helper
 
         // Use the same logic as for URL to extract root domain
         return self::extractRootDomainFromURL($emailDomain);
+    }
+
+    public static function dispatchMailingJob($payload = [], $tag)
+    {
+        try {
+            if (!$tag) {
+                Log::error('Failed to send mail:  | Payload: ' . (json_encode($payload) ?? 'N/A') .
+                    " | Error: Invalid Tag " . $tag .
+                    " @ " . now());
+                return false;
+            }
+
+            // Fetch the event based on the provided tag.
+            $event = SystemEvents::whereTag($tag)->first();
+            if (empty($event) || $event->status != 1) {
+                Log::error('Failed to send mail:  | Payload: ' . (json_encode($payload) ?? 'N/A') .
+                    " | Error: No event or status inactive" .
+                    " @ " . now());
+                return false;
+            }
+
+            // Initialize the newPayload array.
+            $newPayload = [
+                'replace' => [],
+                'email_ids' => [],
+            ];
+
+            // Dynamically add all payload keys to the 'replace' array with uppercase and square brackets.
+            foreach ($payload as $key => $value) {
+                $formattedKey = strtoupper("[$key]"); // Convert to uppercase and add square brackets.
+                $newPayload['replace'][$formattedKey] = $value; // Add the corresponding value.
+            }
+
+            // If there are "provides" defined, break them into an array.
+            $provides = [];
+            if ($event->provides) {
+                $provides = explode(',', $event->provides);
+            }
+
+            // Check if the payload contains all the necessary keys.
+            if (!empty($newPayload['replace'])) {
+                $missingKeys = array_diff($provides, array_keys($newPayload['replace']));
+                if (!empty($missingKeys)) {
+                    Log::error('Failed to send mail:  | Payload: ' . (json_encode($payload) ?? 'N/A') .
+                        " | Error: provides did not match for tag " . $tag .
+                        " @ " . now());
+                    return false;
+                }
+            }
+
+            // Get the email IDs from the event and add them to the new payload.
+            $emailIDS = [];
+            if ($event->email_ids) {
+                $emailIDS = explode(',', $event->email_ids);
+            }
+            $newPayload['email_ids'] = $emailIDS;
+
+            // Finally, dispatch the job with the modified payload.
+            MailerShipSearchQueueJob::dispatch($newPayload);
+            Log::info('Dispatched mailer job tag: ' . $tag . ' | payload: ' . json_encode($newPayload) . ' at ' . now());
+            return true;
+        } catch (Throwable $th) {
+            Log::error('Failed to send mail:  | Payload: ' . (json_encode($payload) ?? 'N/A') .
+                " | Error: " . ($th?->getMessage() ?? 'N/A') .
+                " @ " . now());
+            return $th->getMessage();
+        }
     }
 }

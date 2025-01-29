@@ -63,6 +63,12 @@ class VesselCharterSearchEntriesController extends Controller
             'discharge_ports_ids',
             'built_year',
         ],
+        'professional_role' => [
+            '*'
+        ],
+        'expert_role' => [
+            '*'
+        ],
         'intermediate_role' => [
             '*'
         ],
