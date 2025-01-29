@@ -62,6 +62,12 @@ class CargoSearchEntriesController extends Controller
             'quantity',
             'quantity_unit_id',
         ],
+        'professional_role' => [
+            '*'
+        ],
+        'expert_role' => [
+            '*'
+        ],
         'intermediate_role' => [
             '*'
         ],

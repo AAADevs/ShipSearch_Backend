@@ -136,14 +136,14 @@ class User extends Authenticatable implements MustVerifyEmail
         //     ->markdown('mails.password-reset', $mailData)
         //     ->subject('Ship Search Password Reset Request');
 
-        MailerShipSearchQueueJob::dispatch([
+        Helper::dispatchMailingJob([
             'username' => $this->name,
             'useremail' => $this->email,
-            'reset_link' => $frontendURL . "/password-reset?" . http_build_query([
+            'resetlink' => $frontendURL . "/password-reset?" . http_build_query([
                 'email' => $this->email,
                 'rc' => $token
             ])
-        ], 'ForgotPassword');
+        ], 'ForgotPasswordRequest');
         return true;
     }
 
@@ -192,7 +192,7 @@ class User extends Authenticatable implements MustVerifyEmail
         //     'first_name' => $this->name
         // ];
         // return Helper::mailer('account-verification-email', $mailData, $this->email);
-        MailerShipSearchQueueJob::dispatch([
+        Helper::dispatchMailingJob([
             'username' => $this->name,
             'useremail' => $this->email,
             'otp' => $otp->token

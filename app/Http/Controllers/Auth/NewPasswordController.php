@@ -49,11 +49,11 @@ class NewPasswordController extends Controller
                 'is_reset_password_required' => 0
             ])->save();
             DB::table('sessions')->where('user_id', $user->id)->delete();
-            MailerShipSearchQueueJob::dispatch([
+            Helper::dispatchMailingJob([
                 'username' => $user->name,
                 'useremail' => $user->email,
                 'url' => env('FRONTEND_URL', 'https://next.shipsearch.com') . '/login'
-            ], 'PasswordChanged');
+            ], 'UserPasswordUpdated');
             event(new PasswordReset($user));
             return Helper::apiResponse(true, 'Password reset successfull!', ['status' => ''], 200);
         } else {
@@ -75,11 +75,11 @@ class NewPasswordController extends Controller
                         'is_reset_password_required' => 0
                     ])->save();
                     DB::table('sessions')->where('user_id', $user->id)->delete();
-                    MailerShipSearchQueueJob::dispatch([
+                    Helper::dispatchMailingJob([
                         'username' => $user->name,
                         'useremail' => $user->email,
                         'url' => env('FRONTEND_URL', 'https://next.shipsearch.com') . '/login'
-                    ], 'PasswordChanged');
+                    ], 'UserPasswordUpdated');
                     event(new PasswordReset($user));
                 }
             );

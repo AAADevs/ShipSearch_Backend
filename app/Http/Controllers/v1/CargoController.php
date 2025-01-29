@@ -55,6 +55,12 @@ class CargoController extends Controller
             'quantity_unit_id',
             'company_id'
         ],
+        'professional_role' => [
+            '*'
+        ],
+        'expert_role' => [
+            '*'
+        ],
         'intermediate_role' => [
             '*'
         ],
@@ -112,7 +118,7 @@ class CargoController extends Controller
 
             if (empty($user->company_id)) {
                 return Helper::apiResponse(false, 'You must have a company to do this.');
-            } else if ($this->USER_ROLE != 'intermediate_role') return Helper::apiResponse(false, 'You must upgrade your plan to add records.');
+            } else if ($this->USER_ROLE == 'beginner_role') return Helper::apiResponse(false, 'You must upgrade your plan to add records.');
 
             $rules = [
                 // 'cargo_id' => 'required',
@@ -252,11 +258,11 @@ class CargoController extends Controller
             } catch (Throwable $th) {
             }
 
-            MailerShipSearchQueueJob::dispatch([
+            Helper::dispatchMailingJob([
                 'username' => $user->name,
                 'useremail' => $user->email,
-                'record_type' => 'Cargo'
-            ], 'UserAdded');
+                'recordtype' => 'Cargo'
+            ], 'ListingAddedByUser');
 
             return Helper::apiResponse(true, 'Cargo added successfully!', ['created' => $created], 200);
         } catch (Throwable $th) {
@@ -394,11 +400,11 @@ class CargoController extends Controller
             } catch (Throwable $th) {
             }
             $user = auth()->user();
-            MailerShipSearchQueueJob::dispatch([
+            Helper::dispatchMailingJob([
                 'username' => $user->name,
                 'useremail' => $user->email,
-                'record_type' => 'Cargo'
-            ], 'UserUpdated');
+                'recordtype' => 'Cargo'
+            ], 'ListingUpdatedByUser');
             $cargo = Cargo::where('cargo_id', $request->get('cargo_id'))->first();
             return Helper::apiResponse(true, 'Cargo updated successfully!', [
                 'cargo_id' => $request->get('cargo_id'),
@@ -445,11 +451,11 @@ class CargoController extends Controller
             } catch (Throwable $th) {
             }
             $user = auth()->user();
-            MailerShipSearchQueueJob::dispatch([
+            Helper::dispatchMailingJob([
                 'username' => $user->name,
                 'useremail' => $user->email,
-                'record_type' => 'Cargo'
-            ], 'UserDeleted');
+                'recordtype' => 'Cargo'
+            ], 'ListingDeletedByUser');
             return Helper::apiResponse(true, 'Cargo deleted successfully!', [], 200);
         } catch (Throwable $th) {
             return Helper::apiResponse(false, $th->getMessage());

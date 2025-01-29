@@ -75,7 +75,7 @@ class UserController extends Controller
         DB::beginTransaction();
         try {
             // CHECKING DISPOSABLES
-            if (!empty($request->get('email')) && (new Email())->isDisposable($request->get('email'))) {
+            if (!empty($request->get('email')) && app()->environment() != 'local' && (new Email())->isDisposable($request->get('email'))) {
                 return Helper::apiResponse(false, 'This email address is not supported');
             }
             // validation rules
@@ -174,10 +174,10 @@ class UserController extends Controller
             // updating user
             $request->user()->update($user_details);
             DB::commit();
-            MailerShipSearchQueueJob::dispatch([
+            Helper::dispatchMailingJob([
                 'username' => $request->user()->name,
                 'useremail' => $request->user()->email,
-            ], 'UserProfileUpdate');
+            ], 'UserProfileUpdated');
             return Helper::apiResponse(true, 'Profile updated successfully!', new UserResource(request()->user()), 200);
         } catch (Throwable $th) {
             DB::rollBack();
@@ -195,7 +195,7 @@ class UserController extends Controller
         }
 
         // CHECKING DISPOSABLES
-        if (!empty($request->get('email')) && (new Email())->isDisposable($request->get('email'))) {
+        if (!empty($request->get('email')) && app()->environment() != 'local' && (new Email())->isDisposable($request->get('email'))) {
             return Helper::apiResponse(false, 'This email address is not supported');
         }
 
@@ -231,10 +231,10 @@ class UserController extends Controller
             // updating user
             $request->user()->update($user_details);
             DB::commit();
-            MailerShipSearchQueueJob::dispatch([
+            Helper::dispatchMailingJob([
                 'username' => $request->user()->name,
                 'useremail' => $request->user()->email,
-            ], 'UserProfileUpdate');
+            ], 'UserEmailUpdated');
             return Helper::apiResponse(true, 'Email updated successfully!', new UserResource(request()->user()), 200);
         } catch (Throwable $th) {
             DB::rollBack();
@@ -314,10 +314,10 @@ class UserController extends Controller
             ]);
 
             try {
-                MailerShipSearchQueueJob::dispatch([
+                Helper::dispatchMailingJob([
                     'username' => $user->name,
                     'useremail' => $user->email,
-                ], 'EmailSuccessful');
+                ], 'EmailVerified');
                 event(new UserEmailVerified($user->id));
             } catch (Throwable $th) {
             }
@@ -359,10 +359,10 @@ class UserController extends Controller
                     return Helper::apiResponse(false, 'Invalid image(s). Allowed types only PNG, JPEG or JPG.');
                 }
             }
-            MailerShipSearchQueueJob::dispatch([
+            Helper::dispatchMailingJob([
                 'username' => $request->user()->name,
                 'useremail' => $request->user()->email,
-            ], 'UserProfileUpdate');
+            ], 'UserProfilePictureUpdated');
             return Helper::apiResponse(true, 'Profile Image Updated Successfully!', [], 200);
         } catch (Throwable $th) {
             return Helper::apiResponse(false, $th->getMessage());
@@ -400,10 +400,11 @@ class UserController extends Controller
                 ->delete();
 
 
-            MailerShipSearchQueueJob::dispatch([
+            Helper::dispatchMailingJob([
                 'username' => $request->user()->name,
                 'useremail' => $request->user()->email,
-            ], 'UserProfileUpdate');
+                'url' => env('FRONTEND_URL', 'https://next.shipsearch.com') . '/login'
+            ], 'UserPasswordUpdated');
             return Helper::apiResponse(true, 'Password Updated Successfully!', [], 200);
         } catch (Throwable $th) {
             return Helper::apiResponse(false, $th->getMessage());
