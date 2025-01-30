@@ -14,10 +14,7 @@ class RoleSeeder extends Seeder
      */
     public function run(): void
     {
-        if ($this->command->confirm('Confirmation?')) {
-            DB::statement('SET FOREIGN_KEY_CHECKS=0;');
-            DB::table('role_user')->truncate();
-            DB::table('roles')->truncate();
+        if ($this->command->confirm('Do you want to seed roles?')) {
             $role_names = [
                 'beginner_role',
                 'intermediate_role',
@@ -25,19 +22,33 @@ class RoleSeeder extends Seeder
                 'professional_role',
                 'expert_role',
             ];
-            $roles = [];
-            $created_at = now();
-            $updated_at = $created_at;
+
+            $timestamp = now();
+            $insertedCount = 0;
+
             foreach ($role_names as $name) {
-                $roles[] = [
-                    'id' => Str::uuid(),
-                    'name' => $name,
-                    'created_at' => $created_at,
-                    'updated_at' => $updated_at,
-                ];
+                // Check if role already exists
+                $exists = DB::table('roles')->where('name', $name)->exists();
+
+                if (!$exists) {
+                    DB::table('roles')->insert([
+                        'id' => Str::uuid(),
+                        'name' => $name,
+                        'created_at' => $timestamp,
+                        'updated_at' => $timestamp,
+                    ]);
+                    $insertedCount++;
+                    $this->command->info("Role '{$name}' inserted.");
+                } else {
+                    $this->command->warn("Role '{$name}' already exists. Skipping.");
+                }
             }
-            DB::table('roles')->insert($roles);
-            DB::statement('SET FOREIGN_KEY_CHECKS=1;');
+
+            if ($insertedCount > 0) {
+                $this->command->info("Seeding completed. {$insertedCount} new roles added.");
+            } else {
+                $this->command->warn("No new roles added. All roles already exist.");
+            }
         }
     }
 }
