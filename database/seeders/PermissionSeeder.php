@@ -14,10 +14,7 @@ class PermissionSeeder extends Seeder
      */
     public function run(): void
     {
-        if ($this->command->confirm('Confirmation?')) {
-            DB::statement('SET FOREIGN_KEY_CHECKS=0;');
-            DB::table('permission_role')->truncate();
-            DB::table('permissions')->truncate();
+        if ($this->command->confirm('Do you want to seed permissions?')) {
             $permission_names = [
                 'view_home',
                 'view_cargo',
@@ -143,20 +140,35 @@ class PermissionSeeder extends Seeder
                 'add_favorite_entries',
                 'update_favorite_entries',
                 'delete_favorite_entries',
+                'share_mailing_list',
             ];
-            $permissions = [];
-            $created_at = now();
-            $updated_at = $created_at;
+
+            $timestamp = now();
+            $insertedCount = 0;
+
             foreach ($permission_names as $name) {
-                $permissions[] = [
-                    'id' => Str::uuid(),
-                    'name' => $name,
-                    'created_at' => $created_at,
-                    'updated_at' => $updated_at,
-                ];
+                // Check if permission already exists
+                $exists = DB::table('permissions')->where('name', $name)->exists();
+
+                if (!$exists) {
+                    DB::table('permissions')->insert([
+                        'id' => Str::uuid(),
+                        'name' => $name,
+                        'created_at' => $timestamp,
+                        'updated_at' => $timestamp,
+                    ]);
+                    $insertedCount++;
+                    $this->command->info("Permission '{$name}' inserted.");
+                } else {
+                    $this->command->warn("Permission '{$name}' already exists. Skipping.");
+                }
             }
-            DB::table('permissions')->insert($permissions);
-            DB::statement('SET FOREIGN_KEY_CHECKS=1;');
+
+            if ($insertedCount > 0) {
+                $this->command->info("Seeding completed. {$insertedCount} new permissions added.");
+            } else {
+                $this->command->warn("No new permissions added. All permissions already exist.");
+            }
         }
     }
 }
