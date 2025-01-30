@@ -16,27 +16,46 @@ class PermissionRoleSeeder extends Seeder
      */
     public function run(): void
     {
-        if ($this->command->confirm('Confirmation?')) {
-            DB::beginTransaction();
-            $permissions_all = Permission::all();
+        if ($this->command->confirm('Do you want to seed role-permission relationships?')) {
+            try {
+                DB::beginTransaction();
 
-            if ($permissions_all->isNotEmpty()) {
+                $permissions = Permission::all();
+                $roles = Role::all();
+
+                if ($permissions->isEmpty()) {
+                    $this->command->warn("No permissions found. Skipping role-permission seeding.");
+                    DB::rollBack();
+                    return;
+                }
+
+                if ($roles->isEmpty()) {
+                    $this->command->warn("No roles found. Skipping role-permission seeding.");
+                    DB::rollBack();
+                    return;
+                }
+
                 $currentTimestamp = now();
                 $syncData = [];
 
-                foreach ($permissions_all as $permission) {
+                foreach ($permissions as $permission) {
                     $syncData[$permission->id] = [
                         'created_at' => $currentTimestamp,
                         'updated_at' => $currentTimestamp,
                     ];
                 }
 
-                foreach (Role::all() as $role) {
+                foreach ($roles as $role) {
                     $role->permissions()->sync($syncData);
+                    $this->command->info("Permissions synced for role: {$role->name}");
                 }
-            }
 
-            DB::commit();
+                DB::commit();
+                $this->command->info("All roles successfully assigned permissions.");
+            } catch (Throwable $e) {
+                DB::rollBack();
+                $this->command->error("An error occurred: " . $e->getMessage());
+            }
         }
     }
 }

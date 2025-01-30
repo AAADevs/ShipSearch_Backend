@@ -197,6 +197,7 @@ Route::group(['prefix' => 'v1', 'middleware' => [PermissionMiddleware::class, Gu
                 Route::post('/store', [MailingListController::class, 'store'])->name('name.PERMISSION.create_mailing_list');
                 Route::post('/update', [MailingListController::class, 'update'])->name('name.PERMISSION.update_mailing_list');
                 Route::post('/delete', [MailingListController::class, 'destroy'])->name('name.PERMISSION.delete_mailing_list');
+                Route::post('/share', [MailingListController::class, 'share'])->middleware('throttle:10,1')->name('name.PERMISSION.share_mailing_list');
             });
             // Events
             Route::group(['prefix' => 'events'], function () {
