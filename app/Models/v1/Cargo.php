@@ -152,4 +152,62 @@ class Cargo extends Model
             description
         ')->with(['ratings']);
     }
+
+    /**
+     * Scope to search cargos by region name.
+     */
+    public function scopeSearchByRegionName($query, $search)
+    {
+        $regionIds = Region::where('name', 'like', "%{$search}%")->pluck('id')->toArray();
+        if (count($regionIds) > 0) {
+            return $query->orWhere(function ($query) use ($regionIds) {
+                foreach ($regionIds as $id) {
+                    $query->orWhereRaw("FIND_IN_SET(?, loading_region_ids)", [$id]);
+                    $query->orWhereRaw("FIND_IN_SET(?, discharge_region_ids)", [$id]);
+                }
+            });
+        }
+        return $query;
+    }
+
+    public function scopeSearchByCountryName($query, $search)
+    {
+        $countryIds = Country::where('name', 'like', "%{$search}%")->pluck('id')->toArray();
+        if (count($countryIds) > 0) {
+            return $query->orWhere(function ($query) use ($countryIds) {
+                foreach ($countryIds as $id) {
+                    $query->orWhereRaw("FIND_IN_SET(?, loading_country_ids)", [$id]);
+                    $query->orWhereRaw("FIND_IN_SET(?, discharge_country_ids)", [$id]);
+                }
+            });
+        }
+        return $query;
+    }
+
+    public function scopeSearchByPortName($query, $search)
+    {
+        $portIds = Port::where('name', 'like', "%{$search}%")->pluck('id')->toArray();
+        if (count($portIds) > 0) {
+            return $query->orWhere(function ($query) use ($portIds) {
+                foreach ($portIds as $id) {
+                    $query->orWhereRaw("FIND_IN_SET(?, loading_port_ids)", [$id]);
+                    $query->orWhereRaw("FIND_IN_SET(?, discharge_port_ids)", [$id]);
+                }
+            });
+        }
+        return $query;
+    }
+
+    public function scopeSearchByCargoTypes($query, $search)
+    {
+        $cargoTypeIds = CargoType::where('name', 'like', "%{$search}%")->pluck('id')->toArray();
+        if (count($cargoTypeIds) > 0) {
+            return $query->orWhere(function ($query) use ($cargoTypeIds) {
+                foreach ($cargoTypeIds as $id) {
+                    $query->orWhereRaw("FIND_IN_SET(?, cargo_type_id)", [$id]);
+                }
+            });
+        }
+        return $query;
+    }
 }

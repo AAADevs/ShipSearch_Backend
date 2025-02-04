@@ -12,8 +12,10 @@ use App\Http\Controllers\Controller;
 use App\Jobs\MailerShipSearchQueueJob;
 use App\Models\FavouriteEntry;
 use Carbon\Carbon;
+use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Validator;
 use Throwable;
@@ -670,6 +672,69 @@ class SalesPurchaseController extends Controller
             ], 200);
         } catch (Throwable $th) {
             return Helper::apiResponse(false, $th->getMessage());
+        }
+    }
+
+    public function paginated_updates(Request $request)
+    {
+        try {
+            $perPage = intval($request->get('perPage', 10));
+            $sortColumn = $request->get('sortColumn', 'created_at');
+            $sortDir = strtolower($request->get('sortDir', 'desc'));
+            $search = $request->get('search', null);
+
+            // Get all column names dynamically
+            $table = (new SalesPurchase)->getTable();
+            $columns = Schema::getColumnListing($table);
+
+            // Ensure sorting is valid
+            if (!in_array($sortColumn, $columns)) {
+                $sortColumn = 'created_at';
+            }
+
+            if (!in_array($sortDir, ['asc', 'desc'])) {
+                $sortDir = 'desc';
+            }
+
+            // Build query
+            $q = SalesPurchase::with(['company']);
+
+            // Apply search filter across all columns
+            if (!empty($search)) {
+                $q->where(function ($query) use ($search, $columns) {
+                    foreach ($columns as $column) {
+                        $query->orWhere($column, 'LIKE', "%{$search}%");
+                    }
+                    $query->searchByRegionName($search);
+                    $query->searchByCountryName($search);
+                    $query->searchByPortName($search);
+                    $query->searchByVesselTypeName($search);
+                });
+            }
+
+            $q->where('date_available', '>=', now());
+
+            // Columns that need numeric sorting
+            $castAsNumeric = ['quantity'];
+
+            // Apply sorting
+            if (in_array($sortColumn, $castAsNumeric)) {
+                $q->orderByRaw("CAST(`$sortColumn` AS UNSIGNED) $sortDir");
+            } else {
+                $q->orderBy($sortColumn, $sortDir);
+            }
+
+            // Apply pagination
+            $updates = $q->paginate($perPage > 0 ? $perPage : 10)
+                ->onEachSide(1);
+
+            return Helper::apiResponse(true, 'Charter updates fetched!', [
+                'updates' => $updates,
+            ], 200);
+        } catch (QueryException $e) {
+            return Helper::apiResponse(false, 'Database Error: ' . $e->getMessage());
+        } catch (Throwable $th) {
+            return Helper::apiResponse(false, 'Unexpected Error: ' . $th->getMessage());
         }
     }
 
