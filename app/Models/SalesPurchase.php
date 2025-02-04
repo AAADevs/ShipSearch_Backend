@@ -162,4 +162,59 @@ class SalesPurchase extends Model
             description
         ')->with(['ratings']);
     }
+
+    /**
+     * Scope to search cargos by region name.
+     */
+    public function scopeSearchByRegionName($query, $search)
+    {
+        $regionIds = Region::where('name', 'like', "%{$search}%")->pluck('id')->toArray();
+        if (count($regionIds) > 0) {
+            return $query->orWhere(function ($query) use ($regionIds) {
+                foreach ($regionIds as $id) {
+                    $query->orWhereRaw("FIND_IN_SET(?, region_id)", [$id]);
+                }
+            });
+        }
+        return $query;
+    }
+
+    public function scopeSearchByCountryName($query, $search)
+    {
+        $countryIds = Country::where('name', 'like', "%{$search}%")->pluck('id')->toArray();
+        if (count($countryIds) > 0) {
+            return $query->orWhere(function ($query) use ($countryIds) {
+                foreach ($countryIds as $id) {
+                    $query->orWhereRaw("FIND_IN_SET(?, country_id)", [$id]);
+                }
+            });
+        }
+        return $query;
+    }
+
+    public function scopeSearchByPortName($query, $search)
+    {
+        $portIds = Port::where('name', 'like', "%{$search}%")->pluck('id')->toArray();
+        if (count($portIds) > 0) {
+            return $query->orWhere(function ($query) use ($portIds) {
+                foreach ($portIds as $id) {
+                    $query->orWhereRaw("FIND_IN_SET(?, port_id)", [$id]);
+                }
+            });
+        }
+        return $query;
+    }
+
+    public function scopeSearchByVesselTypeName($query, $search)
+    {
+        $vesselTypeIds = VesselType::where('name', 'like', "%{$search}%")->pluck('id')->toArray();
+        if (count($vesselTypeIds) > 0) {
+            return $query->orWhere(function ($query) use ($vesselTypeIds) {
+                foreach ($vesselTypeIds as $id) {
+                    $query->orWhereRaw("FIND_IN_SET(?, vessel_type_id)", [$id]);
+                }
+            });
+        }
+        return $query;
+    }
 }
