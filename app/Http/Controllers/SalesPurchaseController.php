@@ -712,7 +712,7 @@ class SalesPurchaseController extends Controller
                 });
             }
 
-            $q->where('date_available', '>=', now());
+            // $q->where('date_available', '>=', now());
 
             // Columns that need numeric sorting
             $castAsNumeric = ['quantity'];
