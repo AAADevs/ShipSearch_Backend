@@ -284,6 +284,11 @@ Route::group(['prefix' => 'v1', 'middleware' => [PermissionMiddleware::class, Gu
         Route::get('/cargo', [CargoController::class, 'updates'])->name('name.PERMISSION.view_cargo_latest_cargos');
         Route::get('/vesselCharter', [VesselCharterController::class, 'updates'])->name('name.PERMISSION.view_vessel_for_charter_latest_cargos');
         Route::get('/salesPurchase', [SalesPurchaseController::class, 'updates'])->name('name.PERMISSION.view_vessel_for_sale_latest_cargos');
+        Route::group(['prefix' => 'paginate'], function () {
+            Route::post('/cargo', [CargoController::class, 'paginated_updates'])->name('name.PERMISSION.view_cargo_latest_cargos');
+            Route::post('/vesselCharter', [VesselCharterController::class, 'paginated_updates'])->name('name.PERMISSION.view_vessel_for_charter_latest_cargos');
+            Route::post('/salesPurchase', [SalesPurchaseController::class, 'paginated_updates'])->name('name.PERMISSION.view_vessel_for_sale_latest_cargos');
+        });
     });
     // validation
     Route::group(['prefix' => 'validate'], function () {
