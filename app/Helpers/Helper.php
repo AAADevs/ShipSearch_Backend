@@ -181,6 +181,7 @@ class Helper
         try {
             $itemUUID = $request->get('uuid');
             $userMessage = strip_tags($request->get('msg'));
+
             // if uuid not found
             if (empty($itemUUID)) {
                 return self::apiResponse(false, 'Unable to detect uuid.');
@@ -188,6 +189,7 @@ class Helper
             if (empty($userMessage)) {
                 return self::apiResponse(false, 'Cannot send empty message!');
             }
+
             $item = null;
             if ($type == 1) {
                 $item = Cargo::where('cargo_id', $itemUUID)->first();
@@ -196,6 +198,7 @@ class Helper
             } else if ($type == 3) {
                 $item = SalesPurchase::where('vessel_sale_id', $itemUUID)->first();
             }
+
             // if item not found
             if (empty($item) || !isset($item->posted_by->id)) {
                 return self::apiResponse(false, 'No record found. Please try again with another search.');
@@ -206,90 +209,65 @@ class Helper
 
             $formatted_msg = "{$userMessage}";
 
-            $chat = Chat::where([
-                ['chats.sender_id', $request->user()->id],
-                ['chats.receiver_id', $item->posted_by->id],
-            ])->orWhere([
-                ['chats.sender_id', $item->posted_by->id],
-                ['chats.receiver_id', $request->user()->id],
-            ])->first();
+            $chat = Chat::where(function ($query) use ($request, $item) {
+                $query->where([
+                    ['sender_id', $request->user()->id],
+                    ['receiver_id', $item->posted_by->id],
+                ])->orWhere([
+                    ['sender_id', $item->posted_by->id],
+                    ['receiver_id', $request->user()->id],
+                ]);
+            })->first();
 
             $postedByIdForMessage = $item->posted_by->id;
             $chatUUIDForMessage = null;
             $tabUUIDForMessage = null;
+
             DB::beginTransaction();
-            // if user already has chat
+
             if (!empty($chat)) {
                 $chatUUIDForMessage = $chat->UUID;
-                Chat::where('UUID', $chatUUIDForMessage)->update([
-                    'deleted_for' => null
-                ]);
-                $chat_tab = Chat::leftjoin('chat_tabs', 'chats.UUID', 'chat_tabs.chat_id')
-                    ->where([
-                        ['chats.sender_id', $request->user()->id],
-                        ['chats.receiver_id', $item->posted_by->id],
-                        ['chat_tabs.tag_id', $type],
-                        ['chat_tabs.item_id', $itemUUID]
-                    ])
-                    ->OrWhere([
-                        ['chats.sender_id', $item->posted_by->id],
-                        ['chats.receiver_id', $request->user()->id],
-                        ['chat_tabs.tag_id', $type],
-                        ['chat_tabs.item_id', $itemUUID]
-                    ])->first();
+                Chat::where('UUID', $chatUUIDForMessage)->update(['deleted_for' => null]);
 
-                // if user already have tab
+                $chat_tab = ChatTab::where('chat_id', $chat->UUID)
+                    ->where('tag_id', $type)
+                    ->where('item_id', $itemUUID)
+                    ->first();
+
                 if (!empty($chat_tab)) {
                     $tabUUIDForMessage = $chat_tab->UUID;
-                    ChatTab::where('UUID', $tabUUIDForMessage)->update([
-                        'deleted_for' => null
-                    ]);
-                    ChatMessages::create([
-                        'UUID' => Str::uuid(),
-                        'tab_id' => $chat_tab->UUID,
-                        'sender_id' => $request->user()->id,
-                        'receiver_id' => $item->posted_by->id,
-                        'message' => $formatted_msg
-                    ]);
-                } else { // if user doesnot have chat
-                    $newChatTab = ChatTab::create([
-                        'UUID' => Str::uuid(),
-                        'chat_id' => $chat->UUID,
-                        'tag_id' => $type,
-                        'item_id' => $itemUUID
-                    ]);
-                    $tabUUIDForMessage = $newChatTab->UUID;
-
-                    ChatMessages::create([
-                        'UUID' => Str::uuid(),
-                        'tab_id' => $newChatTab->UUID,
-                        'sender_id' => $request->user()->id,
-                        'receiver_id' => $item->posted_by->id,
-                        'message' => $formatted_msg
-                    ]);
+                    ChatTab::where('UUID', $tabUUIDForMessage)->update(['deleted_for' => null]);
+                } else {
+                    // Ensure correct UUID assignment
+                    $tabUUIDForMessage = Str::uuid();
                 }
-            } else { // if user does not have chat
+            } else {
+                // Creating new chat if not exists
                 $chat = Chat::create([
                     'UUID' => Str::uuid(),
                     'sender_id' => $request->user()->id,
                     'receiver_id' => $item->posted_by->id,
                 ]);
                 $chatUUIDForMessage = $chat->UUID;
-                $newChatTab = ChatTab::create([
-                    'UUID' => Str::uuid(),
+
+                $tabUUIDForMessage = Str::uuid();
+
+                ChatTab::create([
+                    'UUID' => $tabUUIDForMessage,
                     'chat_id' => $chat->UUID,
                     'tag_id' => $type,
                     'item_id' => $itemUUID
                 ]);
-                $tabUUIDForMessage = $newChatTab->UUID;
-                ChatMessages::create([
-                    'UUID' => Str::uuid(),
-                    'tab_id' => $newChatTab->UUID,
-                    'sender_id' => $request->user()->id,
-                    'receiver_id' => $item->posted_by->id,
-                    'message' => $formatted_msg
-                ]);
             }
+
+            ChatMessages::create([
+                'UUID' => Str::uuid(),
+                'tab_id' => $tabUUIDForMessage,
+                'sender_id' => $request->user()->id,
+                'receiver_id' => $item->posted_by->id,
+                'message' => $formatted_msg
+            ]);
+
             DB::commit();
 
             return self::apiResponse(true, 'Message sent successfully!', [
@@ -298,10 +276,11 @@ class Helper
                 'tabUUID' => $tabUUIDForMessage
             ], 200);
         } catch (Throwable $th) {
-            Log::error('Error: ' . $th->getMessage());
+            DB::rollBack();
             return self::apiResponse(false, $th->getMessage());
         }
     }
+
 
     public static function calculateAgeForHumans($start, $end)
     {
