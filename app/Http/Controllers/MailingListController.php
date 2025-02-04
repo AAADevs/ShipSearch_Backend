@@ -162,6 +162,7 @@ class MailingListController extends Controller
                 'groups' => 'required|array|min:1|max:5',
                 'record_id' => 'required|max:255',
                 'record_type' => 'required|max:255',
+                'redirect_url' => 'required|max:255',
             ];
             $validator = Validator::make($request->all(), $rules);
             if ($validator->fails()) return Helper::apiResponse(false, $validator->getMessageBag()->first());
@@ -221,6 +222,7 @@ class MailingListController extends Controller
                     '[SENDEREMAIL]' => auth()->user()->email,
                     '[RECORDTYPE]' => ucfirst($request->record_type),
                     '[RECORDID]' => $request->record_id,
+                    '[REDIRECTURL]' => $request->redirect_url
                 ]
             ];
 
