@@ -300,6 +300,7 @@ Route::group(['prefix' => 'v1', 'middleware' => [PermissionMiddleware::class, Gu
     });
     Route::group(['prefix' => 'events'], function () {
         Route::post('/', [EventController::class, 'index'])->name('name.PERMISSION.view_events_details');
+        Route::post('/paginate', [EventController::class, 'paginate'])->name('name.PERMISSION.view_events_details');
     });
 });
 
