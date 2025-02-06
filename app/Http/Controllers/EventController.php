@@ -5,7 +5,9 @@ namespace App\Http\Controllers;
 use App\Helpers\Helper;
 use App\Models\Event;
 use Exception;
+use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Validator;
 use Throwable;
@@ -45,6 +47,53 @@ class EventController extends Controller
             ], 200);
         } catch (Throwable $th) {
             return Helper::apiResponse(false, $th->getMessage());
+        }
+    }
+
+    public function paginate(Request $request)
+    {
+        try {
+            $perPage = intval($request->get('perPage', 10));
+            $sortColumn = $request->get('sortColumn', 'created_at');
+            $sortDir = strtolower($request->get('sortDir', 'desc'));
+            $search = $request->get('search', null);
+
+            // Get all column names dynamically
+            $table = (new Event)->getTable();
+            $columns = Schema::getColumnListing($table);
+
+            // Ensure sorting is valid
+            if (!in_array($sortColumn, $columns)) {
+                $sortColumn = 'created_at';
+            }
+
+            if (!in_array($sortDir, ['asc', 'desc'])) {
+                $sortDir = 'desc';
+            }
+
+            // Build query
+            $q = Event::select();
+
+            // Apply search filter across all columns
+            if (!empty($search)) {
+                $q->where(function ($query) use ($search, $columns) {
+                    foreach ($columns as $column) {
+                        $query->orWhere($column, 'LIKE', "%{$search}%");
+                    }
+                });
+            }
+
+            // Apply pagination
+            $events = $q->paginate($perPage > 0 ? $perPage : 10)
+                ->onEachSide(1);
+
+            return Helper::apiResponse(true, 'Events fetched!', [
+                'events' => $events,
+            ], 200);
+        } catch (QueryException $e) {
+            return Helper::apiResponse(false, 'Database Error: ' . $e->getMessage());
+        } catch (Throwable $th) {
+            return Helper::apiResponse(false, 'Unexpected Error: ' . $th->getMessage());
         }
     }
 
