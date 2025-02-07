@@ -255,6 +255,7 @@ class CargoController extends Controller
                     'action' => 'added',
                     'broker' => '<strong>' . $created->posted_by->name . ' ' . $created->posted_by->last_name . '</strong>',
                     'company' => $created->company->company_name,
+                    'item_id' => $created->cargo_id
                 ], 2);
                 event(new CargoAddedEvent($created, $usersIDSForEvent));
             } catch (Throwable $th) {
@@ -397,6 +398,7 @@ class CargoController extends Controller
                     'action' => 'updated',
                     'broker' => '<strong>' . $cargo->posted_by->name . ' ' . $cargo->posted_by->last_name . '</strong>',
                     'company' => $cargo->company->company_name,
+                    'item_id' => $cargo->cargo_id
                 ], 2);
                 event(new CargoUpdatedEvent($cargo, $usersIDSForEvent));
             } catch (Throwable $th) {
@@ -448,6 +450,7 @@ class CargoController extends Controller
                     'action' => 'deleted',
                     'broker' => '<strong>' . $cargo->posted_by->name . ' ' . $cargo->posted_by->last_name . '</strong>',
                     'company' => $cargo->company->company_name,
+                    'item_id' => $cargo->cargo_id
                 ], 2);
                 event(new CargoDeletedEvent($cargo, $usersIDSForEvent));
             } catch (Throwable $th) {

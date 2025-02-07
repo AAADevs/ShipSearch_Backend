@@ -354,6 +354,7 @@ class VesselCharterController extends Controller
                     'action' => 'added',
                     'broker' => '<strong>' . $created->posted_by->name . ' ' . $created->posted_by->last_name . '</strong>',
                     'company' => $created->company->company_name,
+                    'item_id' => $created->vessel_id
                 ], 3);
                 event(new VesselAddedEvent($created, $usersIDSForEvent));
             } catch (Throwable $th) {
@@ -585,6 +586,7 @@ class VesselCharterController extends Controller
                     'action' => 'updated',
                     'broker' => '<strong>' . $vessel_charter->posted_by->name . ' ' . $vessel_charter->posted_by->last_name . '</strong>',
                     'company' => $vessel_charter->company->company_name,
+                    'item_id' => $vessel_charter->vessel_id
                 ], 3);
                 event(new VesselUpdatedEvent($vessel_charter, $usersIDSForEvent));
             } catch (Throwable $th) {
@@ -637,6 +639,7 @@ class VesselCharterController extends Controller
                     'action' => 'deleted',
                     'broker' => '<strong>' . $vessel_charter->posted_by->name . ' ' . $vessel_charter->posted_by->last_name . '</strong>',
                     'company' => $vessel_charter->company->company_name,
+                    'item_id' => $vessel_charter->vessel_id
                 ], 3);
                 event(new VesselDeletedEvent($vessel_charter, $usersIDSForEvent));
             } catch (Throwable $th) {
