@@ -348,6 +348,7 @@ class SalesPurchaseController extends Controller
                     'action' => 'added',
                     'broker' => '<strong>' . $created->posted_by->name . ' ' . $created->posted_by->last_name . '</strong>',
                     'company' => $created->company->company_name,
+                    'item_id' => $created->vessel_sale_id
                 ], 4);
                 event(new SaleAddedEvent($created, $usersIDSForEvent));
             } catch (Throwable $th) {
@@ -585,6 +586,7 @@ class SalesPurchaseController extends Controller
                     'action' => 'updated',
                     'broker' => '<strong>' . $vessel_sale->posted_by->name . ' ' . $vessel_sale->posted_by->last_name . '</strong>',
                     'company' => $vessel_sale->company->company_name,
+                    'item_id' => $vessel_sale->vessel_sale_id
                 ], 4);
                 event(new SaleUpdatedEvent($vessel_sale, $usersIDSForEvent));
             } catch (Throwable $th) {
@@ -636,6 +638,7 @@ class SalesPurchaseController extends Controller
                     'action' => 'deleted',
                     'broker' => '<strong>' . $vessel_sale->posted_by->name . ' ' . $vessel_sale->posted_by->last_name . '</strong>',
                     'company' => $vessel_sale->company->company_name,
+                    'item_id' => $vessel_sale->vessel_sale_id
                 ], 4);
                 event(new SaleDeletedEvent($vessel_sale, $usersIDSForEvent));
             } catch (Throwable $th) {
