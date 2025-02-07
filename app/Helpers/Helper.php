@@ -1051,7 +1051,7 @@ class Helper
             $desc = $description;
 
             if (array_key_exists($type_id, $format_for)) {
-                $desc = "A {$NType->type} has been {$description['action']} by {$description['broker']} from {$description['company']}";
+                $desc = "A {$NType->type} <clickable>({$description['item_id']})</clickable> has been {$description['action']} by {$description['broker']} from {$description['company']}";
             }
 
             if (empty($userIdPayload)) return false;
