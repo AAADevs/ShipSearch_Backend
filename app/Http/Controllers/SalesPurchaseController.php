@@ -700,12 +700,15 @@ class SalesPurchaseController extends Controller
             }
 
             // Build query
-            $q = SalesPurchase::with(['company']);
+            $q = SalesPurchase::with(['company'])->select($this->QUERY_COLUMNS);
 
             // Apply search filter across all columns
             if (!empty($search)) {
                 $q->where(function ($query) use ($search, $columns) {
                     foreach ($columns as $column) {
+                        if (!in_array($column, $this->QUERY_COLUMNS) && count($this->QUERY_COLUMNS) > 1) {
+                            continue;
+                        }
                         $query->orWhere($column, 'LIKE', "%{$search}%");
                     }
                     $query->searchByRegionName($search);
