@@ -2,12 +2,15 @@
 
 namespace App\Http\Controllers;
 
+use App\Exports\DirectoryExport;
 use App\Helpers\Helper;
 use App\Models\Directory;
 use App\Http\Controllers\Controller;
 use App\Models\Company;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Validator;
+use Maatwebsite\Excel\Facades\Excel;
 use Throwable;
 
 class DirectoryController extends Controller
@@ -194,5 +197,57 @@ class DirectoryController extends Controller
     public function destroy(Directory $directory)
     {
         //
+    }
+
+    public function export(Request $request)
+    {
+        try {
+            if (!auth()->check()) return Helper::apiResponse(false, "You must login to export.");
+
+            $user = auth()->user();
+
+            // Validation rules
+            $rules = [
+                'file_type' => 'required|max:255',
+                'company_id' => 'nullable|integer|exists:companies,id',
+            ];
+
+            $validator = Validator::make($request->all(), $rules);
+
+            // Validation error response
+            if ($validator->fails()) {
+                return Helper::apiResponse(false, $validator->getMessageBag()->first());
+            }
+
+            // Fetch data based on company_id or all
+            $companyId = $request->get('company_id');
+            $exportData = $companyId
+                ? Company::where('id', $companyId)->get()
+                : Company::all();
+
+            if ($exportData->isEmpty()) {
+                return Helper::apiResponse(false, "No company data available for export.");
+            }
+
+            $toExport = new DirectoryExport($exportData);
+            $fileType = $request->get('file_type');
+
+            // Determine file extension
+            $fileName = 'shipsearch_directory_export_' . now()->format('Y_m_d_H_i_s');
+            $exportExtension = \Maatwebsite\Excel\Excel::XLSX;
+
+            if ($fileType == 'csv') {
+                $fileName .= '.csv';
+                $exportExtension = \Maatwebsite\Excel\Excel::CSV;
+            } else {
+                $fileName .= '.xlsx';
+            }
+
+            // Generate Excel download
+            return Excel::download($toExport, $fileName, $exportExtension);
+        } catch (Throwable $th) {
+            // Error handling
+            return Helper::apiResponse(false, $th->getMessage());
+        }
     }
 }
