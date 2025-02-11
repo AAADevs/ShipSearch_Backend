@@ -55,7 +55,11 @@ class MailingListController extends Controller
                 'group_list' => 'required|array|min:1|max:10',
             ];
 
-            $validator = Validator::make($request->all(), $rules);
+            $limitExceedMessage = [
+                'group_list.max' => 'Limit exceeded! You are limited to 10 members on this list.',
+            ];
+
+            $validator = Validator::make($request->all(), $rules, $limitExceedMessage);
             if ($validator->fails()) return Helper::apiResponse(false, $validator->getMessageBag()->first());
 
             $user = auth()->user();
@@ -96,7 +100,11 @@ class MailingListController extends Controller
                 'group_list' => 'required|array|min:1|max:10',
             ];
 
-            $validator = Validator::make($request->all(), $rules);
+            $limitExceedMessage = [
+                'group_list.max' => 'Limit exceeded! You are limited to 10 members on this list.',
+            ];
+
+            $validator = Validator::make($request->all(), $rules, $limitExceedMessage);
             if ($validator->fails()) return Helper::apiResponse(false, $validator->getMessageBag()->first());
 
             $user = auth()->user();
