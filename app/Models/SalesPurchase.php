@@ -101,6 +101,12 @@ class SalesPurchase extends Model
         'bwts',
     ];
 
+    protected $casts = [
+        'bwts' => 'boolean',
+        'in_service' => 'boolean',
+        'bow_thruster' => 'boolean'
+    ];
+
     public function getVesselTypeAttribute()
     {
         if (!empty($this->vessel_type_id)) {
