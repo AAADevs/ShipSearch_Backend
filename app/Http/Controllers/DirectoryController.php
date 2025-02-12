@@ -202,9 +202,9 @@ class DirectoryController extends Controller
     public function export(Request $request)
     {
         try {
-            if (!auth()->check()) return Helper::apiResponse(false, "You must login to export.");
+            // if (!auth()->check()) return Helper::apiResponse(false, "You must login to export.");
 
-            $user = auth()->user();
+            // $user = auth()->user();
 
             // Validation rules
             $rules = [
