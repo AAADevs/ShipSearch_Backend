@@ -21,6 +21,11 @@ class Chat extends Model
         'last_message'
     ];
 
+    public function scopeWhereNotDeletedForUser($query, $userId)
+    {
+        return $query->whereRaw('(NOT FIND_IN_SET(?, deleted_for) OR deleted_for IS NULL)', [$userId]);
+    }
+
     public function scopeWithUser($q, $id)
     {
         return $q->whereRaw("(`sender_id` = '{$id}' OR `receiver_id` = '{$id}')");

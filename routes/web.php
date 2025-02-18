@@ -3,6 +3,7 @@
 use App\Events\CargoAddedEvent;
 use App\Events\RejectCompanyRequestEvent;
 use App\Helpers\Helper;
+use App\Helpers\WebSocketClient;
 use App\Http\Controllers\CargoSearchEntriesController;
 use App\Http\Controllers\ChatController;
 use App\Http\Controllers\CompanyAdminController;
@@ -164,11 +165,17 @@ Route::group(['prefix' => 'v1', 'middleware' => [PermissionMiddleware::class, Gu
                 Route::group(['prefix' => 'user'], function () {
                     Route::post('/', [UserController::class, 'search'])->name('name.PERMISSION.search_user');
                 });
-                // User
+                // chat
                 Route::group(['prefix' => 'chat'], function () {
                     Route::post('/', [ChatController::class, 'search'])->name('name.PERMISSION.search_chat');
                     Route::post('item', [ChatController::class, 'getItemDetails'])->name('name.PERMISSION.search_chat');
                 });
+            });
+            // messenger
+            Route::group(['prefix' => 'messenger'], function () {
+                Route::post('chats', [ChatController::class, 'chats'])->name('name.PERMISSION.search_chat');
+                Route::post('chats/{UUID}', [ChatController::class, 'getChat'])->name('name.PERMISSION.search_chat');
+                Route::post('tabs/{UUID}', [ChatController::class, 'getTab'])->name('name.PERMISSION.search_chat');
             });
             // Vessel Types
             Route::group(['prefix' => 'vessels'], function () {
