@@ -21,6 +21,11 @@ class Chat extends Model
         'last_message'
     ];
 
+    public function scopeWhereNotDeletedForUser($query, $userId)
+    {
+        return $query->whereRaw('(NOT FIND_IN_SET(?, deleted_for) OR deleted_for IS NULL)', [$userId]);
+    }
+
     public function scopeWithUser($q, $id)
     {
         return $q->whereRaw("(`sender_id` = '{$id}' OR `receiver_id` = '{$id}')");
@@ -43,6 +48,6 @@ class Chat extends Model
 
     public function getLastMessageAttribute()
     {
-        return !empty($this->tabs()->pluck('UUID')) ? ChatMessages::whereIn('tab_id', $this->tabs()->pluck('UUID'))->orderBy('id', 'DESC')->first() : 0;
+        return !empty($this->tabs()->pluck('UUID')) ? ChatMessages::whereNotDeletedForUser(auth()->id())->whereIn('tab_id', $this->tabs()->pluck('UUID'))->orderBy('created_at', 'DESC')->first() : 0;
     }
 }
