@@ -48,6 +48,6 @@ class Chat extends Model
 
     public function getLastMessageAttribute()
     {
-        return !empty($this->tabs()->pluck('UUID')) ? ChatMessages::whereIn('tab_id', $this->tabs()->pluck('UUID'))->orderBy('id', 'DESC')->first() : 0;
+        return !empty($this->tabs()->pluck('UUID')) ? ChatMessages::whereNotDeletedForUser(auth()->id())->whereIn('tab_id', $this->tabs()->pluck('UUID'))->orderBy('created_at', 'DESC')->first() : 0;
     }
 }

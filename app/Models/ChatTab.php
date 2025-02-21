@@ -16,6 +16,10 @@ class ChatTab extends Model
         'deleted_for',
     ];
 
+    protected $appends = [
+        'last_message'
+    ];
+
     public function scopeWhereNotDeletedForUser($query, $userId)
     {
         return $query->whereRaw('(NOT FIND_IN_SET(?, deleted_for) OR deleted_for IS NULL)', [$userId]);
@@ -39,5 +43,20 @@ class ChatTab extends Model
     public function unread_messages()
     {
         return $this->messages()->where('seen_at', null);
+    }
+
+    public function getLastMessageAttribute()
+    {
+        $userId = auth()->id();
+
+        $tabUUIDs = $this->messages()->pluck('tab_id');
+
+        if ($tabUUIDs->isEmpty()) {
+            return null;
+        }
+
+        return ChatMessages::whereNotDeletedForUser($userId)->whereIn('tab_id', $tabUUIDs)
+            ->orderBy('created_at', 'DESC')
+            ->first();
     }
 }

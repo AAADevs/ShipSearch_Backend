@@ -241,7 +241,9 @@ class ChatController extends Controller
             // Fetch associated tabs that are not deleted
             $tabs = ChatTab::whereNotDeletedForUser($userId)
                 ->whereIn('chat_id', $chats->pluck('UUID')->toArray())
-                ->get();
+                ->get()
+                ->sortByDesc(fn($tab) => optional($tab->last_message)->created_at)
+                ->values(); // Reset array indexes after sorting
 
             // Fetch messages for the tabs
             $messages = ChatMessages::whereNotDeletedForUser($userId)
@@ -279,10 +281,26 @@ class ChatController extends Controller
     public function getChat(Request $request, $UUID)
     {
         try {
-            // Fetch all user chats
+            $userId = $request->user()->id; // Get current user's UUID
+
+            // Fetch the chat
             $chat = Chat::where('UUID', $UUID)
                 ->with(['sender:id,name,last_name,profile_image_url,is_active,email,last_seen_at', 'receiver:id,name,last_name,profile_image_url,is_active,email,last_seen_at'])
                 ->first();
+
+            if ($chat && $chat->deleted_for) {
+                // Convert deleted_for to an array
+                $deletedFor = explode(',', $chat->deleted_for);
+
+                if (in_array($userId, $deletedFor)) {
+                    // Remove user ID from deleted_for
+                    $deletedFor = array_filter($deletedFor, fn($id) => $id !== $userId);
+
+                    // Update the column: set to NULL if empty, otherwise rejoin the array
+                    $chat->update(['deleted_for' => empty($deletedFor) ? null : implode(',', $deletedFor)]);
+                }
+            }
+
             return Helper::apiResponse(true, 'Chat Fetched!', [
                 'chat' => $chat
             ], 200);
@@ -296,8 +314,24 @@ class ChatController extends Controller
     public function getTab(Request $request, $UUID)
     {
         try {
-            // Fetch all user chats
+            $userId = $request->user()->id; // Get current user's UUID
+
+            // Fetch the tab
             $tab = ChatTab::where('UUID', $UUID)->first();
+
+            if ($tab && $tab->deleted_for) {
+                // Convert deleted_for to an array
+                $deletedFor = explode(',', $tab->deleted_for);
+
+                if (in_array($userId, $deletedFor)) {
+                    // Remove user ID from deleted_for
+                    $deletedFor = array_filter($deletedFor, fn($id) => $id !== $userId);
+
+                    // Update the column: set to NULL if empty, otherwise rejoin the array
+                    $tab->update(['deleted_for' => empty($deletedFor) ? null : implode(',', $deletedFor)]);
+                }
+            }
+
             return Helper::apiResponse(true, 'Tab Fetched!', [
                 'tab' => $tab
             ], 200);
