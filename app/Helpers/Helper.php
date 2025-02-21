@@ -209,6 +209,23 @@ class Helper
 
             $formatted_msg = "{$userMessage}";
 
+            $payload = [
+                'event' => 'microservice_event',
+                'payload' => [
+                    'handler' => 'new_message',
+                    'data' => [
+                        'item_id' => $itemUUID,
+                        'sender_id' => auth()->user()->id,
+                        'receiver_id' => $item->posted_by->id,
+                        'message' => $formatted_msg,
+                    ]
+                ]
+            ];
+
+            WebSocketClient::sendRatchetMessage($payload);
+
+            return self::apiResponse(true, 'Message sent successfully!', [], 200);
+
             $chat = Chat::where(function ($query) use ($request, $item) {
                 $query->where([
                     ['sender_id', $request->user()->id],

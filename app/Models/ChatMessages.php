@@ -26,23 +26,28 @@ class ChatMessages extends Model
         'deleted_for',
     ];
 
+    public function scopeWhereNotDeletedForUser($query, $userId)
+    {
+        return $query->whereRaw('(NOT FIND_IN_SET(?, deleted_for) OR deleted_for IS NULL)', [$userId]);
+    }
+
     public function reply()
     {
-        return $this->belongsTo(ChatMessages::class , 'reply_id' , 'UUID');
+        return $this->belongsTo(ChatMessages::class, 'reply_id', 'UUID');
     }
 
     public function sender()
     {
-        return $this->belongsTo(User::class , 'sender_id');
+        return $this->belongsTo(User::class, 'sender_id');
     }
 
     public function receiver()
     {
-        return $this->belongsTo(User::class , 'receiver_id');
+        return $this->belongsTo(User::class, 'receiver_id');
     }
 
     public function tab()
     {
-        return $this->belongsTo(ChatTab::class , 'tab_id' , 'UUID');
+        return $this->belongsTo(ChatTab::class, 'tab_id', 'UUID');
     }
 }

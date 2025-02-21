@@ -4,11 +4,16 @@ namespace App\Http\Controllers;
 
 use App\Helpers\Helper;
 use App\Models\Chat;
+use App\Models\ChatMessages;
+use App\Models\ChatTab;
 use App\Models\SalesPurchase;
+use App\Models\User;
 use App\Models\v1\Cargo;
 use App\Models\v1\VesselCharter;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Throwable;
+use Illuminate\Support\Str;
 
 class ChatController extends Controller
 {
@@ -151,6 +156,189 @@ class ChatController extends Controller
             ], 200);
         } catch (Throwable $th) {
             return Helper::apiResponse(false, $th->getMessage());
+        }
+    }
+
+    public function chats(Request $request)
+    {
+        try {
+            $userId = $request->user()->id;
+            $botEmail = 'bot@shipsearch.com'; // Unique identifier for the bot
+
+            // Ensure the bot user exists
+            $botUser = User::firstOrCreate(
+                ['email' => $botEmail],
+                [
+                    'name' => 'ShipSearch Bot',
+                    'password' => bcrypt(Str::random(16)), // Random password
+                    'profile_image_url' => '/images/bot-avatar.png', // Default bot avatar
+                    'is_active' => true,
+                    'last_seen_at' => now(),
+                ]
+            );
+
+            $botId = $botUser->id;
+
+            // Ensure the bot chat exists
+            $botChat = Chat::whereNotDeletedForUser($userId)
+                ->where(function ($query) use ($userId, $botId) {
+                    $query->where('sender_id', $userId)->where('receiver_id', $botId)
+                        ->orWhere('sender_id', $botId)->where('receiver_id', $userId);
+                })
+                ->first();
+
+            if (!$botChat) {
+                // Create the bot chat
+                $botChat = Chat::create([
+                    'UUID' => (string) Str::uuid(),
+                    'sender_id' => $userId,
+                    'receiver_id' => $botId,
+                    'last_message_id' => null,
+                    'deleted_for' => null,
+                    'created_at' => now(), // Ensure correct ordering
+                    'updated_at' => now(),
+                ]);
+
+                // Create a default tab
+                $botTab = ChatTab::create([
+                    'UUID' => (string) Str::uuid(),
+                    'chat_id' => $botChat->UUID,
+                    'item_id' => 'system',
+                    'deleted_for' => null,
+                ]);
+
+                // Send a greeting message
+                ChatMessages::create([
+                    'UUID' => (string) Str::uuid(),
+                    'chat_id' => $botChat->UUID,
+                    'tab_id' => $botTab->UUID,
+                    'sender_id' => $botId,
+                    'receiver_id' => $userId,
+                    'message' => 'Hello! Welcome to ShipSearch. How can I assist you today?',
+                    'sent_at' => now(),
+                    'delivered_at' => now(),
+                    'seen_at' => null,
+                ]);
+            }
+
+            // Fetch all user chats
+            $chats = Chat::whereNotDeletedForUser($userId)
+                ->withUser($userId)
+                ->with(['sender:id,name,last_name,profile_image_url,is_active,email,last_seen_at', 'receiver:id,name,last_name,profile_image_url,is_active,email,last_seen_at'])
+                ->get();
+
+            $chats = $chats->sortByDesc(function ($chat) use ($botId) {
+                // Check if this chat is with the bot
+                $isBotChat = $chat->receiver_id === $botId || $chat->sender_id === $botId;
+
+                // Get the last message sent_at timestamp if available, otherwise use updated_at
+                $lastMessageTimestamp = $chat->last_message?->sent_at?->timestamp ?? $chat->updated_at->timestamp;
+
+                // Assign a very high value for bot chat to keep it on top, otherwise sort by last message timestamp
+                return $isBotChat ? PHP_INT_MAX : $lastMessageTimestamp;
+            })->values(); // Re-index array after sorting
+
+            // Fetch associated tabs that are not deleted
+            $tabs = ChatTab::whereNotDeletedForUser($userId)
+                ->whereIn('chat_id', $chats->pluck('UUID')->toArray())
+                ->get()
+                ->sortByDesc(fn($tab) => optional($tab->last_message)->created_at)
+                ->values(); // Reset array indexes after sorting
+
+            // Fetch messages for the tabs
+            $messages = ChatMessages::whereNotDeletedForUser($userId)
+                ->whereIn('tab_id', $tabs->pluck('UUID')->toArray())
+                ->with(['reply'])
+                ->get();
+
+            // Map tab_id to chat_id
+            $tabToChatMap = $tabs->pluck('chat_id', 'UUID');
+
+            // Group messages correctly by chat -> tab -> date
+            $groupedMessages = $messages->groupBy(function ($message) use ($tabToChatMap) {
+                return $tabToChatMap[$message->tab_id] ?? 'unknown'; // Group by chat_id
+            })->map(function ($chatMessages) {
+                return $chatMessages->groupBy(function ($message) {
+                    return $message->tab_id; // Group by tab_id
+                })->map(function ($tabMessages) {
+                    return $tabMessages->groupBy(function ($message) {
+                        return Carbon::parse($message->sent_at)->format('Y-m-d'); // Group by date
+                    });
+                });
+            });
+
+
+            return Helper::apiResponse(true, 'Chats fetched!', [
+                'chats' => $chats,
+                'tabs' => $tabs,
+                'messages' => $groupedMessages, // Return grouped messages
+            ], 200);
+        } catch (Throwable $th) {
+            return Helper::apiResponse(false, $th->getMessage());
+        }
+    }
+
+    public function getChat(Request $request, $UUID)
+    {
+        try {
+            $userId = $request->user()->id; // Get current user's UUID
+
+            // Fetch the chat
+            $chat = Chat::where('UUID', $UUID)
+                ->with(['sender:id,name,last_name,profile_image_url,is_active,email,last_seen_at', 'receiver:id,name,last_name,profile_image_url,is_active,email,last_seen_at'])
+                ->first();
+
+            if ($chat && $chat->deleted_for) {
+                // Convert deleted_for to an array
+                $deletedFor = explode(',', $chat->deleted_for);
+
+                if (in_array($userId, $deletedFor)) {
+                    // Remove user ID from deleted_for
+                    $deletedFor = array_filter($deletedFor, fn($id) => $id !== $userId);
+
+                    // Update the column: set to NULL if empty, otherwise rejoin the array
+                    $chat->update(['deleted_for' => empty($deletedFor) ? null : implode(',', $deletedFor)]);
+                }
+            }
+
+            return Helper::apiResponse(true, 'Chat Fetched!', [
+                'chat' => $chat
+            ], 200);
+        } catch (Throwable $th) {
+            return Helper::apiResponse(true, $th->getMessage(), [
+                'chat' => []
+            ], 200);
+        }
+    }
+
+    public function getTab(Request $request, $UUID)
+    {
+        try {
+            $userId = $request->user()->id; // Get current user's UUID
+
+            // Fetch the tab
+            $tab = ChatTab::where('UUID', $UUID)->first();
+
+            if ($tab && $tab->deleted_for) {
+                // Convert deleted_for to an array
+                $deletedFor = explode(',', $tab->deleted_for);
+
+                if (in_array($userId, $deletedFor)) {
+                    // Remove user ID from deleted_for
+                    $deletedFor = array_filter($deletedFor, fn($id) => $id !== $userId);
+
+                    // Update the column: set to NULL if empty, otherwise rejoin the array
+                    $tab->update(['deleted_for' => empty($deletedFor) ? null : implode(',', $deletedFor)]);
+                }
+            }
+
+            return Helper::apiResponse(true, 'Tab Fetched!', [
+                'tab' => $tab
+            ], 200);
+        } catch (Throwable $th) {
+            return Helper::apiResponse(true, $th->getMessage(), [
+                'tab' => []
+            ], 200);
         }
     }
 }
