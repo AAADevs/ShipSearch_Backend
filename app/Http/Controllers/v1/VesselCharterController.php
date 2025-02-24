@@ -723,7 +723,7 @@ class VesselCharterController extends Controller
                 });
             }
 
-            // $q->where('laycan_date_to', '>=', now());
+            $q->where('laycan_date_to', '>=', now());
 
             // Columns that need numeric sorting
             $castAsNumeric = ['quantity'];
