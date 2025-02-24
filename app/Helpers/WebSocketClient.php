@@ -42,13 +42,15 @@ class WebSocketClient
     {
         try {
             // Validate environment variables
-            if (!env('RATCHET_HOST') || !env('RATCHET_PORT') || !env('RATCHET_SECRET')) {
+            if (!env('RATCHET_HOST') || !env('RATCHET_PORT') || !env('RATCHET_SECRET') || !env('RATCHET_PROTOCOL') || !env('RATCHET_SCHEME')) {
                 throw new Exception("WebSocket server configuration is missing.");
             }
 
             $host = env('RATCHET_HOST');
             $port = env('RATCHET_PORT');
             $secret = env('RATCHET_SECRET');
+            $protocol = env('RATCHET_PROTOCOL');
+            $scheme = env('RATCHET_SCHEME');
 
             // Connect to the WebSocket server with timeouts
             $context = stream_context_create([
@@ -56,15 +58,20 @@ class WebSocketClient
                     'so_sndtimeo' => 30, // Send timeout (5 seconds)
                     'so_rcvtimeo' => 30, // Receive timeout (5 seconds)
                 ],
+                'ssl' => [
+                    'crypto_method' => STREAM_CRYPTO_METHOD_TLSv1_2_CLIENT,
+                    'verify_peer' => false,
+                    'verify_peer_name' => false,
+                ],
             ]);
 
-            $socket = stream_socket_client("tcp://{$host}:{$port}", $errno, $errstr, 30, STREAM_CLIENT_CONNECT, $context);
+            $socket = stream_socket_client("{$protocol}://{$host}:{$port}", $errno, $errstr, 30, STREAM_CLIENT_CONNECT, $context);
             if (!$socket) {
                 throw new Exception("Failed to connect: $errstr ($errno)");
             }
 
             // Perform the WebSocket handshake
-            $headers = "GET /ws/?secret=" . $secret . " HTTP/1.1\r\n"
+            $headers = "GET /{$scheme}/?secret={$secret} HTTP/1.1\r\n"
                 . "Host: {$host}:{$port}\r\n"
                 . "Upgrade: websocket\r\n"
                 . "Connection: Upgrade\r\n"
