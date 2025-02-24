@@ -99,7 +99,7 @@ class User extends Authenticatable implements MustVerifyEmail
         $frontendURL = 'https://portal.shipsearch.com';
         $domains = [
             'http://192.168.100.41:3000',
-            'http://10.94.0.37:3000',
+            'http://10.94.0.52:3000',
             'http://localhost:3000',
             'http://localhost:8000',
             'http://www.next.shipsearch.com',
@@ -158,7 +158,7 @@ class User extends Authenticatable implements MustVerifyEmail
         // $frontendURL = 'https://staging.shipsearch.com';
         // $domains = [
         //     'http://192.168.100.41:3000',
-        //     'http://10.94.0.37:3000',
+        //     'http://10.94.0.52:3000',
         //     'http://localhost:3000',
         //     'http://localhost:8000',
         //     'http://www.next.shipsearch.com',
