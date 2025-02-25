@@ -199,7 +199,7 @@ class CargoController extends Controller
             }
 
             $total_entries = Cargo::count();
-            $uuid = Helper::paddedStrGenerator('cargo', $total_entries);
+            $uuid = Helper::paddedStrGenerator('cargo');
             $created = Cargo::create([
                 'cargo_id' => $uuid,
                 'cargo_type_id' => $request->get('cargo_type_id'),
@@ -442,6 +442,7 @@ class CargoController extends Controller
             }
 
             $cargo->delete();
+            Helper::markChatTabIsDeleted($cargo->cargo_id);
 
             // event trigger
             try {

@@ -238,7 +238,7 @@ class VesselCharterController extends Controller
             }
 
             $total_entries = VesselCharter::count();
-            $uuid = Helper::paddedStrGenerator('vessel', $total_entries);
+            $uuid = Helper::paddedStrGenerator('vessel');
             $vessel_data = [
                 'vessel_id' => $uuid,
                 'vessel_name' => $request->get('vessel_name'),
@@ -631,6 +631,7 @@ class VesselCharterController extends Controller
             }
 
             $vessel_charter->delete();
+            Helper::markChatTabIsDeleted($vessel_charter->vessel_id);
 
             // event trigger
             try {
