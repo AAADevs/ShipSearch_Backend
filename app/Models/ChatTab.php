@@ -13,6 +13,7 @@ class ChatTab extends Model
         'chat_id',
         'tag_id',
         'item_id',
+        'is_deleted',
         'deleted_for',
     ];
 

@@ -187,7 +187,7 @@ class ChatController extends Controller
                 })
                 ->first();
 
-            if (!$botChat) {
+            if (false) {
                 // Create the bot chat
                 $botChat = Chat::create([
                     'UUID' => (string) Str::uuid(),
@@ -339,6 +339,103 @@ class ChatController extends Controller
             return Helper::apiResponse(true, $th->getMessage(), [
                 'tab' => []
             ], 200);
+        }
+    }
+
+    public function getOrCreateChatByItem(Request $request)
+    {
+        try {
+            $user = auth()->user();
+            $item_id = $request->get('item_id');
+            $type = $request->get('type');
+
+            if (!isset($user, $item_id, $type)) {
+                return Helper::apiResponse(false, 'Unable to find details for chat. Please try again later.');
+            }
+
+            // Fetch Item Based on Type
+            $item = match ($type) {
+                'cargo' => Cargo::where('cargo_id', $item_id)->first(),
+                'vessel-charter' => VesselCharter::where('vessel_id', $item_id)->first(),
+                'sales-purchase' => SalesPurchase::where('vessel_sale_id', $item_id)->first(),
+                default => null
+            };
+
+            if (empty($item) || empty($item->posted_by_id)) {
+                return Helper::apiResponse(false, 'Item no longer exists.');
+            }
+
+            $posted_by = User::find($item->posted_by_id);
+            if (empty($posted_by)) {
+                return Helper::apiResponse(false, 'User no longer exists.');
+            }
+
+            $sender_id = $user->id;
+            $receiver_id = $posted_by->id;
+
+            // Find or Create Chat
+            $chat = Chat::with([
+                'sender:id,name,last_name,profile_image_url,is_active,email,last_seen_at',
+                'receiver:id,name,last_name,profile_image_url,is_active,email,last_seen_at'
+            ])
+                ->where(function ($query) use ($sender_id, $receiver_id) {
+                    $query->where('sender_id', $sender_id)
+                        ->where('receiver_id', $receiver_id);
+                })
+                ->orWhere(function ($query) use ($sender_id, $receiver_id) {
+                    $query->where('sender_id', $receiver_id)
+                        ->where('receiver_id', $sender_id);
+                })
+                ->first();
+
+            if (!$chat) {
+                $chat = Chat::create([
+                    'sender_id' => $sender_id,
+                    'receiver_id' => $receiver_id,
+                    'UUID' => (string) Str::uuid(),
+                ]);
+
+                // **Reload chat with relationships**
+                $chat->load([
+                    'sender:id,name,last_name,profile_image_url,is_active,email,last_seen_at',
+                    'receiver:id,name,last_name,profile_image_url,is_active,email,last_seen_at'
+                ]);
+            } else {
+                // **If chat exists, remove the user from 'deleted_for'**
+                if (!empty($chat->deleted_for)) {
+                    $deletedForArray = explode(',', $chat->deleted_for);
+                    if (in_array($user->id, $deletedForArray)) {
+                        $deletedForArray = array_diff($deletedForArray, [$user->id]);
+                        $chat->deleted_for = implode(',', $deletedForArray);
+                        $chat->save();
+                    }
+                }
+            }
+
+            // Find or Create Chat Tab
+            $chatTab = ChatTab::firstOrCreate(
+                ['chat_id' => $chat->UUID, 'item_id' => $item_id],
+                ['UUID' => (string) Str::uuid()]
+            );
+
+            // **If the tab exists, remove the user from 'deleted_for'**
+            if (!empty($chatTab->deleted_for)) {
+                $tabDeletedForArray = explode(',', $chatTab->deleted_for);
+                if (in_array($user->id, $tabDeletedForArray)) {
+                    $tabDeletedForArray = array_diff($tabDeletedForArray, [$user->id]);
+                    $chatTab->deleted_for = implode(',', $tabDeletedForArray);
+                    $chatTab->save();
+                }
+            }
+
+            $chatTab->refresh();
+
+            return Helper::apiResponse(true, 'Chat fetched!', [
+                'chat' => $chat,
+                'tab' => $chatTab,
+            ], 200);
+        } catch (Throwable $th) {
+            return Helper::apiResponse(false, $th->getMessage());
         }
     }
 }
