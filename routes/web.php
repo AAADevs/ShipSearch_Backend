@@ -85,7 +85,7 @@ Route::get('/refresh_role', function () {
     return 'Role attached!';
 });
 
-Route::group(['prefix' => 'v1', 'middleware' => [PermissionMiddleware::class, GuestSessionMiddleware::class]], function () {
+Route::group(['prefix' => 'v1', 'middleware' => ['web', PermissionMiddleware::class, GuestSessionMiddleware::class]], function () {
     // verify email mobile OTP
     Route::post('/verify-email', [UserController::class, 'verifyEmailOtp'])->name('name.PERMISSION.verify_otp');
 
@@ -176,6 +176,7 @@ Route::group(['prefix' => 'v1', 'middleware' => [PermissionMiddleware::class, Gu
                 Route::post('chats', [ChatController::class, 'chats'])->name('name.PERMISSION.search_chat');
                 Route::post('chats/{UUID}', [ChatController::class, 'getChat'])->name('name.PERMISSION.search_chat');
                 Route::post('tabs/{UUID}', [ChatController::class, 'getTab'])->name('name.PERMISSION.search_chat');
+                Route::post('item/chat', [ChatController::class, 'getOrCreateChatByItem'])->name('name.PERMISSION.search_chat');
             });
             // Vessel Types
             Route::group(['prefix' => 'vessels'], function () {

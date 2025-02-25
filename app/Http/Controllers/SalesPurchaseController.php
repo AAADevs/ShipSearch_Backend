@@ -229,7 +229,7 @@ class SalesPurchaseController extends Controller
             }
 
             $total_entries = SalesPurchase::count();
-            $uuid = Helper::paddedStrGenerator('sale', $total_entries);
+            $uuid = Helper::paddedStrGenerator('sale');
             $vessel_data = [
                 'vessel_sale_id' => $uuid,
                 'region_id' => $request->get('region_id'),
@@ -630,6 +630,7 @@ class SalesPurchaseController extends Controller
             }
 
             $vessel_sale->delete();
+            Helper::markChatTabIsDeleted($vessel_sale->vessel_sale_id);
 
             // event trigger
             try {

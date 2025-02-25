@@ -34,6 +34,7 @@ use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\URL;
 use Throwable;
 use Illuminate\Support\Str;
+use InvalidArgumentException;
 
 class Helper
 {
@@ -48,31 +49,37 @@ class Helper
         ], $success == true ? 200 : $status_code);
     }
 
-    public static function paddedStrGenerator($type = 'cargo', $count = 0)
+    public static function paddedStrGenerator($type = 'cargo', $length = 8)
     {
         try {
-            $prefix = 'CID-';
-            if ($type == 'cargo') {
-                $prefix = 'CID-';
-            } else if ($type == 'vessel') {
-                $prefix = 'VID-';
-            } else if ($type == 'sale') {
-                $prefix = 'SID-';
+            // Define prefixes
+            $prefixes = [
+                'cargo'  => 'CID-',
+                'vessel' => 'VID-',
+                'sale'   => 'SID-'
+            ];
+
+            // Validate type
+            if (!isset($prefixes[$type])) {
+                throw new InvalidArgumentException("Invalid type: $type");
             }
 
-            if ($count == 0) {
-                $count = 1;
-            } else {
-                $count = $count + 1;
+            $prefix = $prefixes[$type];
+
+            // Define alphanumeric characters
+            $alphanumericChars = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+            $maxIndex = strlen($alphanumericChars) - 1;
+
+            // Generate a random alphanumeric string
+            $uniqueID = '';
+            for ($i = 0; $i < $length; $i++) {
+                $uniqueID .= $alphanumericChars[random_int(0, $maxIndex)];
             }
 
-            // minimum for padded left 0s
-            $padded = sprintf("%'.04d", $count);
-            $uid = $prefix . $padded;
-            return $uid;
+            return $prefix . $uniqueID;
         } catch (Throwable $th) {
-            Log::error('Error: ' . $th->getMessage());
-            dd($th->getMessage());
+            Log::error('Error generating unique ID: ' . $th->getMessage());
+            return null;
         }
     }
 
@@ -1241,6 +1248,20 @@ class Helper
                 " | Error: " . ($th?->getMessage() ?? 'N/A') .
                 " @ " . now());
             return $th->getMessage();
+        }
+    }
+
+    public static function markChatTabIsDeleted($item_id)
+    {
+        try {
+            ChatTab::where('item_id', $item_id)->update([
+                'is_deleted' => 1
+            ]);
+            Log::info("Chat tab marked as deleted for item ({$item_id})");
+            return true;
+        } catch (Throwable $th) {
+            Log::error("Unable to mark chat tab is deleted due to {$th->getMessage()}");
+            return false;
         }
     }
 }
