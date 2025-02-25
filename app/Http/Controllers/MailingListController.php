@@ -231,7 +231,7 @@ class MailingListController extends Controller
                     '[RECORDTYPE]' => ucfirst($request->record_type),
                     '[RECORDID]' => $request->record_id,
                     '[REDIRECTURL]' => $request->redirect_url,
-                    '[ITEMMESSAGEURL]' => rtrim(env('FRONTEND_URL', 'https://portal.shipsearch.com'), '/')
+                    '[ITEMMESSAGEURL]' => rtrim('https://portal.shipsearch.com', '/')
                         . '/messenger?itemId=' . urlencode($request->record_id)
                 ]
             ];
