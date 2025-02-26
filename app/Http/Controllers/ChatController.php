@@ -365,6 +365,10 @@ class ChatController extends Controller
                 return Helper::apiResponse(false, 'Item no longer exists.');
             }
 
+            if ($item->posted_by_id == $user->id) {
+                return Helper::apiResponse(false, 'Failed to create chat. Self chats are not allowed.');
+            }
+
             $posted_by = User::find($item->posted_by_id);
             if (empty($posted_by)) {
                 return Helper::apiResponse(false, 'User no longer exists.');
