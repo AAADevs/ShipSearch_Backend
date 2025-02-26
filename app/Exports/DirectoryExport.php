@@ -42,9 +42,9 @@ class DirectoryExport implements FromArray, ShouldAutoSize, WithEvents
                 'Website' => $e->company_website,
                 'Email' => $e->company_email,
                 'Business' => !empty($e->business) ? collect($e->business)->pluck('name')->implode(',') : 'N/A',
-                'Company Contact' => $e->company_contacts,
+                'Company Contact' => "\t" . $e->company_contacts,
                 'Company Address' => $e->company_address,
-                'Fax#' => $e->fax_number,
+                'Fax#' => "\t" . $e->fax_number,
                 'State / Province' => $e->state_province,
                 'Zip / Postal code' => $e->zip_postal_code,
                 'Description' => $e->description
