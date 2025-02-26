@@ -210,6 +210,7 @@ class DirectoryController extends Controller
             $rules = [
                 'file_type' => 'required|max:255',
                 'company_id' => 'nullable|integer|exists:companies,id',
+                'q' => 'nullable|string|max:255'
             ];
 
             $validator = Validator::make($request->all(), $rules);
@@ -219,17 +220,13 @@ class DirectoryController extends Controller
                 return Helper::apiResponse(false, $validator->getMessageBag()->first());
             }
 
-            // Fetch data based on company_id or all
-            $companyId = $request->get('company_id');
-            $exportData = $companyId
-                ? Company::where('id', $companyId)->get()
-                : Company::all();
+            $exportData = self::index()->getData()->data->directory;
 
-            if ($exportData->isEmpty()) {
-                return Helper::apiResponse(false, "No company data available for export.");
+            if (!isset($exportData->data)) {
+                return Helper::apiResponse(false, "Failed to export directory");
             }
 
-            $toExport = new DirectoryExport($exportData);
+            $toExport = new DirectoryExport($exportData->data);
             $fileType = $request->get('file_type');
 
             // Determine file extension
