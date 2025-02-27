@@ -154,7 +154,18 @@ class EventController extends Controller
 
             // Handle Logo URL
             if ($request->has('logo_url')) {
-                $event_data['logo_url'] = self::handleBase64Image($request->input('logo_url'), 'event_logo_image_', 'events', $allowedExtensions);
+                $logoUrl = $request->input('logo_url');
+
+                // Ensure it's a string before passing to the function
+                if (is_array($logoUrl)) {
+                    $logoUrl = reset($logoUrl);
+                }
+
+                if (is_string($logoUrl)) {
+                    $event_data['logo_url'] = self::handleBase64Image($logoUrl, 'event_logo_image_', 'events', $allowedExtensions);
+                } else {
+                    $event_data['logo_url'] = null;
+                }
             }
 
             $created = Event::create($event_data);
@@ -248,10 +259,20 @@ class EventController extends Controller
                 $event_data['event_images'] = implode(",", $mergedImages);
             }
 
-
             // Handle Logo URL
             if ($request->has('logo_url')) {
-                $event_data['logo_url'] = self::handleBase64Image($request->input('logo_url'), 'event_logo_image_', 'events', $allowedExtensions);
+                $logoUrl = $request->input('logo_url');
+
+                // Ensure it's a string before passing to the function
+                if (is_array($logoUrl)) {
+                    $logoUrl = reset($logoUrl);
+                }
+
+                if (is_string($logoUrl)) {
+                    $event_data['logo_url'] = self::handleBase64Image($logoUrl, 'event_logo_image_', 'events', $allowedExtensions);
+                } else {
+                    $event_data['logo_url'] = null;
+                }
             }
 
             // Update Event
