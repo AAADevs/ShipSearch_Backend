@@ -46,6 +46,7 @@ use App\Models\User;
 use App\Models\VesselCharterSearchEntries;
 use Carbon\Carbon;
 use Ichtrojan\Otp\Otp;
+use Illuminate\Foundation\Http\Middleware\VerifyCsrfToken;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Http;
@@ -84,6 +85,17 @@ Route::get('/refresh_role', function () {
     $user->roles()->sync($role);
     return 'Role attached!';
 });
+
+// webhooks
+Route::middleware(['web'])
+    ->group(function () {
+        Route::group(['prefix' => 'events/webhook'], function () {
+            Route::post('images', [EventController::class, 'webhookImageHandler'])
+                ->withoutMiddleware([VerifyCsrfToken::class]);
+            Route::delete('images', [EventController::class, 'webhookDeleteImage'])
+                ->withoutMiddleware([VerifyCsrfToken::class]);
+        });
+    });
 
 Route::group(['prefix' => 'v1', 'middleware' => ['web', PermissionMiddleware::class, GuestSessionMiddleware::class]], function () {
     // verify email mobile OTP

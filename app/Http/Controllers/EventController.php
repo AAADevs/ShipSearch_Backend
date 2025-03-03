@@ -7,6 +7,7 @@ use App\Models\Event;
 use Exception;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Validator;
@@ -438,6 +439,76 @@ class EventController extends Controller
             ], 200);
         } catch (Throwable $th) {
             return Helper::apiResponse(false, $th->getMessage());
+        }
+    }
+
+    public function webhookImageHandler(Request $request)
+    {
+        try {
+            // Validate API secret
+            $secretKey = env('SHIP_SEARCH_SECRET');
+            $providedKey = $request->header('Authorization');
+
+            if (!$providedKey || $providedKey !== "Bearer {$secretKey}") {
+                return Helper::apiResponse(false, 'Unauthorized', [], 403);
+            }
+
+            // Validate request
+            $validatedData = $request->validate([
+                'file' => 'required|file|mimes:jpeg,png,jpg|max:5120',
+                'folder' => 'required|string',
+            ]);
+
+            $file = $validatedData['file'];
+            $folder = $validatedData['folder'];
+
+            // Store file
+            $filePath = $file->store($folder, 'public');
+
+            return Helper::apiResponse(true, 'Image stored successfully', [
+                'url' => url(Storage::url($filePath))
+            ], 200);
+        } catch (\Illuminate\Validation\ValidationException $e) {
+            // Handle validation errors
+            return Helper::apiResponse(false, $e->validator->errors()->first(), [], 422);
+        } catch (\Throwable $th) {
+            // Log the error
+            Log::error('Webhook Image Handler Error: ' . $th->getMessage());
+            return Helper::apiResponse(false, 'Something went wrong! Please try again.', [], 500);
+        }
+    }
+
+    public function webhookDeleteImage(Request $request)
+    {
+        try {
+            $secretKey = env('SHIP_SEARCH_SECRET');
+            $providedKey = $request->header('Authorization');
+
+            if (!$providedKey || $providedKey !== "Bearer {$secretKey}") {
+                return Helper::apiResponse(false, 'Unauthorized', [], 403);
+            }
+
+            $validatedData = $request->validate([
+                'url' => 'required|string',
+            ]);
+
+            $fileUrl = $validatedData['url'];
+
+            // Extract correct file path
+            $filePath = str_replace('storage/', '', parse_url($fileUrl, PHP_URL_PATH));
+
+            // Check if file exists before attempting deletion
+            if (!Storage::disk('public')->exists($filePath)) {
+                Log::error("File not found: " . $filePath);
+                return Helper::apiResponse(false, 'File not found.', [], 404);
+            }
+
+            // Delete file
+            Storage::disk('public')->delete($filePath);
+            return Helper::apiResponse(true, 'Image deleted successfully.', [], 200);
+        } catch (\Throwable $th) {
+            Log::error('Delete Image Error: ' . $th->getMessage());
+            return Helper::apiResponse(false, 'Something went wrong!', [], 500);
         }
     }
 }
