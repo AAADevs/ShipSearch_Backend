@@ -186,6 +186,9 @@ class EventController extends Controller
     public function update(Request $request, Event $event)
     {
         try {
+            // return Helper::apiResponse(false, 'Event Added', [
+            //     'inputs' => $request->all()
+            // ]);
             // Validation Rules
             $rules = [
                 'id' => 'required|exists:events,id|max:255',
@@ -261,7 +264,7 @@ class EventController extends Controller
             }
 
             // Handle Logo URL
-            if ($request->has('logo_url')) {
+            if ($request->has('logo_url') && !empty($request->get('logo_url'))) {
                 $logoUrl = $request->input('logo_url');
 
                 // Ensure it's a string before passing to the function
