@@ -830,8 +830,11 @@ class VesselCharterController extends Controller
 
             // Handle different listing types
             if ($listing == 'latest') {
-                $request->merge(['limit' => 20]);
-                $exportData = self::updates($request)->getData()->data->updates;
+                // $request->merge(['limit' => 20]);
+                $exportPaginatedData = self::paginated_updates($request)->getData();
+                if (isset($exportPaginatedData->data->updates->data)) {
+                    $exportData = $exportPaginatedData->data->updates->data;
+                }
             } else if ($listing == 'user') {
                 $exportData = self::index($request)->getData()->data->list;
             } else if ($listing == 'company') {
