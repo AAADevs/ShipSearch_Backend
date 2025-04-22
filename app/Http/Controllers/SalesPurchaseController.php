@@ -682,6 +682,10 @@ class SalesPurchaseController extends Controller
     public function paginated_updates(Request $request)
     {
         try {
+            if ($request->type == "all") return Helper::apiResponse(true, "All results fetched", [
+                "all" => SalesPurchase::with(['company'])->get()
+            ], 200);
+
             $perPage = intval($request->get('perPage', 10));
             $sortColumn = $request->get('sortColumn', 'created_at');
             $sortDir = strtolower($request->get('sortDir', 'desc'));
@@ -719,7 +723,7 @@ class SalesPurchaseController extends Controller
                 });
             }
 
-            $q->where('date_available', '>=', now());
+            // $q->where('date_available', '>=', now());
 
             // Columns that need numeric sorting
             $castAsNumeric = ['quantity'];
