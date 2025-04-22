@@ -686,6 +686,10 @@ class VesselCharterController extends Controller
     public function paginated_updates(Request $request)
     {
         try {
+            if ($request->type == "all") return Helper::apiResponse(true, "All results fetched", [
+                "all" => VesselCharter::with(['company'])->where('laycan_date_to', '>=', now())->get()
+            ], 200);
+
             $perPage = intval($request->get('perPage', 10));
             $sortColumn = $request->get('sortColumn', 'created_at');
             $sortDir = strtolower($request->get('sortDir', 'desc'));
