@@ -683,7 +683,7 @@ class SalesPurchaseController extends Controller
     {
         try {
             if ($request->type == "all") return Helper::apiResponse(true, "All results fetched", [
-                "all" => SalesPurchase::with(['company'])->get()
+                "all" => SalesPurchase::with(['company'])->orderBy('created_at', 'desc')->get()
             ], 200);
 
             $perPage = intval($request->get('perPage', 10));
