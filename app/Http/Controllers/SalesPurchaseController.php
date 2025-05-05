@@ -707,6 +707,10 @@ class SalesPurchaseController extends Controller
             // Build query
             $q = SalesPurchase::with(['company'])->select($this->QUERY_COLUMNS);
 
+            if ($request->has('ids') && is_array($request->get('ids'))) {
+                $q->whereIn('vessel_sale_id', $request->get('ids'));
+            }
+
             // Apply search filter across all columns
             if (!empty($search)) {
                 $q->where(function ($query) use ($search, $columns) {

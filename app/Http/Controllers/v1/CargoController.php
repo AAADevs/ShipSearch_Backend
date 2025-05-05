@@ -520,6 +520,10 @@ class CargoController extends Controller
             // Build query
             $q = Cargo::with(['company']);
 
+            if ($request->has('ids') && is_array($request->get('ids'))) {
+                $q->whereIn('cargo_id', $request->get('ids'));
+            }
+
             // Apply search filter across all columns
             if (!empty($search)) {
                 $q->where(function ($query) use ($search, $columns) {
