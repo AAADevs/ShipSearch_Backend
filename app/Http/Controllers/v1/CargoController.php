@@ -496,7 +496,7 @@ class CargoController extends Controller
     {
         try {
             if ($request->type == "all") return Helper::apiResponse(true, "All results fetched", [
-                "all" => Cargo::with(['company'])->where('laycan_date_to', '>=', now())->get()
+                "all" => Cargo::with(['company'])->where('laycan_date_to', '>=', now())->orderBy('created_at', 'desc')->get()
             ], 200);
 
             $perPage = intval($request->get('perPage', 10));

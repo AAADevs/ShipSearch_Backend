@@ -687,7 +687,7 @@ class VesselCharterController extends Controller
     {
         try {
             if ($request->type == "all") return Helper::apiResponse(true, "All results fetched", [
-                "all" => VesselCharter::with(['company'])->where('laycan_date_to', '>=', now())->get()
+                "all" => VesselCharter::with(['company'])->where('laycan_date_to', '>=', now())->orderBy('created_at', 'desc')->get()
             ], 200);
 
             $perPage = intval($request->get('perPage', 10));
