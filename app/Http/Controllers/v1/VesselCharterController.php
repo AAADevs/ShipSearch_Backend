@@ -711,6 +711,10 @@ class VesselCharterController extends Controller
             // Build query
             $q = VesselCharter::with(['company'])->select($this->QUERY_COLUMNS);
 
+            if ($request->has('ids') && is_array($request->get('ids'))) {
+                $q->whereIn('vessel_id', $request->get('ids'));
+            }
+
             // Apply search filter across all columns
             if (!empty($search)) {
                 $q->where(function ($query) use ($search, $columns) {
