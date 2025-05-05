@@ -106,29 +106,27 @@ class DirectoryController extends Controller
 
             $search = strip_tags(request()->get('q'));
             if (!empty($search)) {
-                $q->whereRaw('(
-                    companies.company_name LIKE "%' . $search . '%"
-                    OR companies.company_email LIKE "%' . $search . '%"
-                    OR companies.company_website LIKE "%' . $search . '%"
-                    OR companies.company_address LIKE "%' . $search . '%"
-                    OR companies.company_contacts LIKE "%' . $search . '%"
-                    OR companies.fax_number LIKE "%' . $search . '%"
-                    OR companies.state_province LIKE "%' . $search . '%"
-                    OR companies.zip_postal_code LIKE "%' . $search . '%"
-                )')->OrWhereHas('verification', function ($q) use ($search) {
-                    $q->whereRaw('(
-                        company_verification_statuses.name LIKE "%' . $search . '%"
-                    )');
-                })->OrWhereHas('business', function ($q) use ($search) {
-                    $q->whereRaw('(
-                        business_types.name LIKE "%' . $search . '%"
-                    )');
-                })->OrWhereHas('country', function ($q) use ($search) {
-                    $q->whereRaw('(
-                        countries.name LIKE "%' . $search . '%"
-                    )');
+                $q->where(function ($query) use ($search) {
+                    $query->where('companies.company_name', 'like', "%{$search}%")
+                        ->orWhere('companies.company_email', 'like', "%{$search}%")
+                        ->orWhere('companies.company_website', 'like', "%{$search}%")
+                        ->orWhere('companies.company_address', 'like', "%{$search}%")
+                        ->orWhere('companies.company_contacts', 'like', "%{$search}%")
+                        ->orWhere('companies.fax_number', 'like', "%{$search}%")
+                        ->orWhere('companies.state_province', 'like', "%{$search}%")
+                        ->orWhere('companies.zip_postal_code', 'like', "%{$search}%")
+                        ->orWhereHas('verification', function ($q) use ($search) {
+                            $q->where('company_verification_statuses.name', 'like', "%{$search}%");
+                        })
+                        ->orWhereHas('business', function ($q) use ($search) {
+                            $q->where('business_types.name', 'like', "%{$search}%");
+                        })
+                        ->orWhereHas('country', function ($q) use ($search) {
+                            $q->where('countries.name', 'like', "%{$search}%");
+                        });
                 });
             }
+
 
             // filters
             $country_ids = (request()->has('countries') && !empty(request()->get('countries'))) ? explode(',', request()->get('countries')) : [];
