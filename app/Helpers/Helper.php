@@ -26,6 +26,7 @@ use App\Models\v1\VesselCharter;
 use App\Models\VesselAISData;
 use App\Models\VesselCharterSearchEntries;
 use Carbon\Carbon;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
@@ -35,6 +36,8 @@ use Illuminate\Support\Facades\URL;
 use Throwable;
 use Illuminate\Support\Str;
 use InvalidArgumentException;
+use Stripe\Price;
+use Stripe\Stripe;
 
 class Helper
 {
@@ -1262,6 +1265,30 @@ class Helper
         } catch (Throwable $th) {
             Log::error("Unable to mark chat tab is deleted due to {$th->getMessage()}");
             return false;
+        }
+    }
+
+    public static function getFreePriceIds()
+    {
+        try {
+            if (!env('STRIPE_SECRET')) return [];
+
+            return Cache::remember('stripe_free_price_ids', 3600, function () {
+                Stripe::setApiKey(env('STRIPE_SECRET'));
+
+                $freePriceIds = [];
+                $prices = Price::all(['limit' => 100]);
+
+                foreach ($prices->data as $price) {
+                    if ($price->unit_amount === 0 && $price->active) {
+                        $freePriceIds[] = $price->id;
+                    }
+                }
+
+                return $freePriceIds;
+            });
+        } catch (Throwable $th) {
+            return [];
         }
     }
 }

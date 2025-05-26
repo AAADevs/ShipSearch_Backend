@@ -410,4 +410,118 @@ class UserController extends Controller
             return Helper::apiResponse(false, $th->getMessage());
         }
     }
+
+    public function getUserEmailsBasedOnSubscriptions(Request $request)
+    {
+        try {
+
+            // Validate API secret
+            $secretKey = env('SHIP_SEARCH_SECRET');
+            $providedKey = $request->header('Authorization');
+
+            if (!$providedKey || $providedKey !== "Bearer {$secretKey}") {
+                return Helper::apiResponse(false, 'Unauthorized', [], 403);
+            }
+
+            $freePriceIds = Helper::getFreePriceIds();
+
+            if (empty($freePriceIds)) return Helper::apiResponse(false, 'Unable to get users. Free prices are empty.');
+
+            // Free Users (currently on a free plan)
+            $freeUsers = User::whereHas('subscriptions', function ($query) use ($freePriceIds) {
+                $query->whereIn('stripe_price', $freePriceIds)
+                    ->where('stripe_status', 'active');
+            })->get();
+
+            // Paid Users (currently on a paid plan)
+            $paidUsers = User::whereHas('subscriptions', function ($query) use ($freePriceIds) {
+                $query->whereNotIn('stripe_price', $freePriceIds)
+                    ->where('stripe_status', 'active');
+            })->get();
+
+            // X Paid Users: Currently on a free plan, but previously had a paid one
+            $xPaidUsers = User::whereHas('subscriptions', function ($query) use ($freePriceIds) {
+                // current sub is free
+                $query->whereIn('stripe_price', $freePriceIds)
+                    ->where('stripe_status', 'active');
+            })->whereHas('subscriptions', function ($query) use ($freePriceIds) {
+                // any past sub was paid
+                $query->whereNotIn('stripe_price', $freePriceIds)
+                    ->whereIn('stripe_status', ['canceled', 'incomplete_expired', 'past_due', 'incomplete', 'unpaid']);
+            })->get();
+
+            return Helper::apiResponse(true, 'Users based on subscription fetched!', [
+                'free_users_count' => $freeUsers->count(),
+                'paid_users_count' => $paidUsers->count(),
+                'x_paid_users_count' => $xPaidUsers->count(),
+                'free_users' => $freeUsers->pluck('email'),
+                'paid_users' => $paidUsers->pluck('email'),
+                'x_paid_users' => $xPaidUsers->pluck('email'),
+            ], 200);
+        } catch (Throwable $th) {
+            return Helper::apiResponse(false, $th->getMessage());
+        }
+    }
+
+    public function getUsersByCountries(Request $request)
+    {
+        try {
+            // Validate API secret
+            $secretKey = env('SHIP_SEARCH_SECRET');
+            $providedKey = $request->header('Authorization');
+
+            if (!$providedKey || $providedKey !== "Bearer {$secretKey}") {
+                return Helper::apiResponse(false, 'Unauthorized', [], 403);
+            }
+
+            $countryIds = $request->input('country_ids');
+
+            if (!is_array($countryIds) || empty($countryIds)) {
+                return Helper::apiResponse(false, 'country_ids must be a non-empty array.', [], 400);
+            }
+
+            $emails = User::whereHas('company', function ($query) use ($countryIds) {
+                $query->whereIn('country_id', $countryIds);
+            })->pluck('email');
+
+            return Helper::apiResponse(true, 'Emails fetched by country IDs.', [
+                'country_ids' => $countryIds,
+                'emails_count' => $emails->count(),
+                'emails' => $emails,
+            ]);
+        } catch (Throwable $th) {
+            return Helper::apiResponse(false, $th->getMessage());
+        }
+    }
+
+    public function getUsersByBusinessTypes(Request $request)
+    {
+        try {
+            // Validate API secret
+            $secretKey = env('SHIP_SEARCH_SECRET');
+            $providedKey = $request->header('Authorization');
+
+            if (!$providedKey || $providedKey !== "Bearer {$secretKey}") {
+                return Helper::apiResponse(false, 'Unauthorized', [], 403);
+            }
+
+            $businessTypeIds = $request->input('business_type_ids');
+
+            if (!is_array($businessTypeIds) || empty($businessTypeIds)) {
+                return Helper::apiResponse(false, 'business_type_ids must be a non-empty array.', [], 400);
+            }
+
+            $emails = User::whereHas('company.business', function ($query) use ($businessTypeIds) {
+                $query->whereIn('business_types.id', $businessTypeIds);
+            })->pluck('email');
+
+            return Helper::apiResponse(true, 'Emails fetched by business type IDs.', [
+                'business_type_ids' => $businessTypeIds,
+                'emails_count' => $emails->count(),
+                'emails' => $emails,
+            ]);
+        } catch (Throwable $th) {
+            return Helper::apiResponse(false, $th->getMessage());
+        }
+    }
 }

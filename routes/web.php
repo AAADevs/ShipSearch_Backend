@@ -89,10 +89,20 @@ Route::get('/refresh_role', function () {
 // webhooks
 Route::middleware(['web'])
     ->group(function () {
+        // Events - Webhook
         Route::group(['prefix' => 'events/webhook'], function () {
             Route::post('images', [EventController::class, 'webhookImageHandler'])
                 ->withoutMiddleware([VerifyCsrfToken::class]);
             Route::delete('images', [EventController::class, 'webhookDeleteImage'])
+                ->withoutMiddleware([VerifyCsrfToken::class]);
+        });
+        // Users - Webhook
+        Route::group(['prefix' => 'users/webhook'], function () {
+            Route::post('emails-by-sub', [UserController::class, 'getUserEmailsBasedOnSubscriptions'])
+                ->withoutMiddleware([VerifyCsrfToken::class]);
+            Route::post('emails-by-country', [UserController::class, 'getUsersByCountries'])
+                ->withoutMiddleware([VerifyCsrfToken::class]);
+            Route::post('emails-by-business', [UserController::class, 'getUsersByBusinessTypes'])
                 ->withoutMiddleware([VerifyCsrfToken::class]);
         });
     });
