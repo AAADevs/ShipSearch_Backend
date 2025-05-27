@@ -477,7 +477,9 @@ class UserController extends Controller
             $countryIds = $request->input('country_ids');
 
             if (!is_array($countryIds) || empty($countryIds)) {
-                return Helper::apiResponse(false, 'country_ids must be a non-empty array.', [], 400);
+                return Helper::apiResponse(false, 'country_ids must be a non-empty array.', [
+                    'given' => $request->all()
+                ], 400);
             }
 
             $emails = User::whereHas('company', function ($query) use ($countryIds) {
@@ -508,7 +510,9 @@ class UserController extends Controller
             $businessTypeIds = $request->input('business_type_ids');
 
             if (!is_array($businessTypeIds) || empty($businessTypeIds)) {
-                return Helper::apiResponse(false, 'business_type_ids must be a non-empty array.', [], 400);
+                return Helper::apiResponse(false, 'business_type_ids must be a non-empty array.', [
+                    'given' => $request->all()
+                ], 400);
             }
 
             $emails = User::whereHas('company.business', function ($query) use ($businessTypeIds) {
