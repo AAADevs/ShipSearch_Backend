@@ -196,7 +196,7 @@ class CargoSearchEntriesController extends Controller
 
 
 
-            return Helper::apiResponse(true, 'Search entry created successfully!', [], 200);
+            return Helper::apiResponse(true, 'Search entry created successfully!', ['id' => $created->id], 200);
         } catch (Throwable $th) {
             return Helper::apiResponse(false, $th->getMessage());
         }
@@ -294,6 +294,7 @@ class CargoSearchEntriesController extends Controller
             $search_entry = CargoSearchEntries::where('id', $request->get('id'))->first();
 
             return Helper::apiResponse(true, 'Search entry updated successfully!', [
+                'id' => $search_entry->id,
                 'updated' => $search_entry
             ], 200);
         } catch (Throwable $th) {
