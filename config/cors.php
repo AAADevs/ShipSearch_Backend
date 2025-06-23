@@ -22,7 +22,8 @@ return [
     'allowed_origins' => [
         'http://localhost:3000',
         'http://localhost:8000',
-        'http://10.94.0.52:3000',
+        'http://10.94.0.59:3000',
+        'http://10.94.0.59:8000',
         'http://192.168.100.41:3000',
         'http://www.next.shipsearch.com',
         'https://www.next.shipsearch.com',

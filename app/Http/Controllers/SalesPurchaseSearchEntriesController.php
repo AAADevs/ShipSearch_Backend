@@ -179,7 +179,7 @@ class SalesPurchaseSearchEntriesController extends Controller
             Helper::attachOrSyncSearchCountry(3, 'LD', $exploded_ld_country_ids, $created, 'attach');
             Helper::attachOrSyncSearchPort(3, 'LD', $exploded_ld_port_ids, $created, 'attach');
 
-            return Helper::apiResponse(true, 'Search entry created successfully!', [], 200);
+            return Helper::apiResponse(true, 'Search entry created successfully!', ['id' => $created->id], 200);
         } catch (Throwable $th) {
             return Helper::apiResponse(false, $th->getMessage());
         }
@@ -269,6 +269,7 @@ class SalesPurchaseSearchEntriesController extends Controller
             $search_entry = SalesPurchaseSearchEntries::where('id', $request->get('id'))->first();
 
             return Helper::apiResponse(true, 'Search entry updated successfully!', [
+                'id' => $search_entry->id,
                 'updated' => $search_entry
             ], 200);
         } catch (Throwable $th) {
