@@ -36,7 +36,7 @@ return [
         'https://www.staging.shipsearch.com',
         'http://staging.shipsearch.com',
         'https://staging.shipsearch.com',
-        'http://10.94.0.51:3000',
+        'http://10.94.0.65:3000',
         // DEV DOMAINS
         'http://dev-web.shipsearch.com',
         'http://dev-api.shipsearch.com',
