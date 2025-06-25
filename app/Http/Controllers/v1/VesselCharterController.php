@@ -97,19 +97,41 @@ class VesselCharterController extends Controller
     /**
      * Display a listing of the resource.
      */
-    public function index()
+    public function index(Request $request)
     {
         try {
-            $list = auth()->user()->vesselcharters()->selectRaw('
-            *,
-            IF(laycan_date_to < NOW() , 1 , 0) AS is_present_and_passed,
-            IF(DATE_ADD(laycan_date_from, INTERVAL 30 DAY) < NOW() , 1 , 0) AS is_not_present_and_passed
-            ')->orderBy('created_at', 'DESC')->get();
+            // Get column names of the vessel_charters table
+            $columns = Schema::getColumnListing('vessel_charters');
+
+            // Read query params with fallbacks
+            $sortBy = $request->get('sort_by', 'created_at');
+            $sortOrder = $request->get('sort_order', 'desc');
+
+            // Validate sorting inputs
+            if (!in_array($sortBy, $columns)) {
+                $sortBy = 'created_at';
+            }
+
+            if (!in_array(strtolower($sortOrder), ['asc', 'desc'])) {
+                $sortOrder = 'desc';
+            }
+
+            // Fetch the listing with computed fields
+            $list = auth()->user()->vesselcharters()
+                ->selectRaw('
+                *,
+                IF(laycan_date_to < NOW(), 1, 0) AS is_present_and_passed,
+                IF(DATE_ADD(laycan_date_from, INTERVAL 30 DAY) < NOW(), 1, 0) AS is_not_present_and_passed
+            ')
+                ->orderBy($sortBy, $sortOrder)
+                ->get();
+
             return Helper::apiResponse(true, 'Fetched!', [
-                'list' => $list
+                'list' => $list,
+                'available_columns' => $columns, // Optional for frontend filtering
             ], 200);
         } catch (Throwable $th) {
-            return Helper::apiResponse(false, $th->getMessage());
+            return Helper::apiResponse(false, $th->getMessage(), [], 500);
         }
     }
 

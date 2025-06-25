@@ -18,6 +18,7 @@ use Illuminate\Encryption\Encrypter;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Validator;
 use Throwable;
 use Illuminate\Support\Str;
@@ -346,6 +347,17 @@ class CargoSearchEntriesController extends Controller
                 return Helper::apiResponse(false, $validator->getMessageBag()->first());
             }
 
+            $columns = Schema::getColumnListing('cargos');
+            $sortBy = $request->get('sort_by', 'created_at');
+            $sortOrder = $request->get('sort_order', 'asc');
+
+            if (!in_array($sortBy, $columns)) {
+                $sortBy = 'created_at';
+            }
+            if (!in_array(strtolower($sortOrder), ['asc', 'desc'])) {
+                $sortOrder = 'asc';
+            }
+
             $cargo_search_id = $request->get('cargo_search_id');
             $cargo_search_entry = CargoSearchEntries::where('id', $cargo_search_id)->first();
 
@@ -482,7 +494,12 @@ class CargoSearchEntriesController extends Controller
                 $similar_search_query .= ' OR ' . '( laycan_date_to = "' . $cargo_search_entry->laycan_date_to . '" )';
             }
 
-            $cargo_search_results_exact = Cargo::with(['company'])->select($this->QUERY_COLUMNS)->whereRaw($exact_search_query)->where('laycan_date_to', '>=', now())->orderBy('created_at', 'ASC')->get();
+            $cargo_search_results_exact = Cargo::with(['company'])
+                ->select($this->QUERY_COLUMNS)
+                ->whereRaw($exact_search_query)
+                ->where('laycan_date_to', '>=', now())
+                ->orderBy($sortBy, $sortOrder)
+                ->get();
 
             $exact_match_cargo_ids = $cargo_search_results_exact->pluck('id')->toArray();
 
@@ -492,7 +509,9 @@ class CargoSearchEntriesController extends Controller
                 $cargo_search_results_similar->whereNotIn('id', $exact_match_cargo_ids);
             }
 
-            $cargo_search_results_similar = $cargo_search_results_similar->orderBy('created_at', 'ASC')->get();
+            $cargo_search_results_similar = $cargo_search_results_similar
+                ->orderBy($sortBy, $sortOrder)
+                ->get();
 
             // // Encryption START
             // $encrypter = new Encrypter(base64_decode('DluI9Xu78AHpgdSxsaLNCubUML80qMIiLpidC8CK47Q=') , 'AES-256-GCM');
@@ -502,7 +521,8 @@ class CargoSearchEntriesController extends Controller
 
             return Helper::apiResponse(true, 'Search results fetched!', [
                 'exact' => $cargo_search_results_exact,
-                'similar' => $cargo_search_results_similar
+                'similar' => $cargo_search_results_similar,
+                'available_columns' => $columns
             ], 200);
         } catch (Throwable $th) {
             return Helper::apiResponse(false, $th->getMessage());
