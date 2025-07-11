@@ -88,15 +88,36 @@ class SalesPurchaseController extends Controller
     /**
      * Display a listing of the resource.
      */
-    public function index()
+    public function index(Request $request)
     {
         try {
-            $list = auth()->user()->salespurchases()->orderBy('created_at', 'DESC')->get();
+            // Get all column names of the sales_purchases table
+            $columns = Schema::getColumnListing('sales_purchases');
+
+            // Get sort_by and sort_order from request
+            $sortBy = $request->get('sort_by', 'created_at');
+            $sortOrder = $request->get('sort_order', 'desc');
+
+            // Validate inputs
+            if (!in_array($sortBy, $columns)) {
+                $sortBy = 'created_at';
+            }
+
+            if (!in_array(strtolower($sortOrder), ['asc', 'desc'])) {
+                $sortOrder = 'desc';
+            }
+
+            // Get the records
+            $list = auth()->user()->salespurchases()
+                ->orderBy($sortBy, $sortOrder)
+                ->get();
+
             return Helper::apiResponse(true, 'Fetched!', [
-                'list' => $list
+                'list' => $list,
+                'available_columns' => $columns, // optional: useful for frontend
             ], 200);
         } catch (Throwable $th) {
-            return Helper::apiResponse(false, $th->getMessage());
+            return Helper::apiResponse(false, $th->getMessage(), [], 500);
         }
     }
 

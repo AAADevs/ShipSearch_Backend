@@ -13,6 +13,7 @@ use App\Models\SearchHasRegion;
 use Illuminate\Encryption\Encrypter;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Validator;
 use Maatwebsite\Excel\Facades\Excel;
 use Throwable;
@@ -179,7 +180,7 @@ class SalesPurchaseSearchEntriesController extends Controller
             Helper::attachOrSyncSearchCountry(3, 'LD', $exploded_ld_country_ids, $created, 'attach');
             Helper::attachOrSyncSearchPort(3, 'LD', $exploded_ld_port_ids, $created, 'attach');
 
-            return Helper::apiResponse(true, 'Search entry created successfully!', [], 200);
+            return Helper::apiResponse(true, 'Search entry created successfully!', ['id' => $created->id], 200);
         } catch (Throwable $th) {
             return Helper::apiResponse(false, $th->getMessage());
         }
@@ -269,6 +270,7 @@ class SalesPurchaseSearchEntriesController extends Controller
             $search_entry = SalesPurchaseSearchEntries::where('id', $request->get('id'))->first();
 
             return Helper::apiResponse(true, 'Search entry updated successfully!', [
+                'id' => $search_entry->id,
                 'updated' => $search_entry
             ], 200);
         } catch (Throwable $th) {
@@ -319,6 +321,19 @@ class SalesPurchaseSearchEntriesController extends Controller
 
             if ($validator->fails()) {
                 return Helper::apiResponse(false, $validator->getMessageBag()->first());
+            }
+
+            $columns = Schema::getColumnListing('sales_purchases');
+
+            $sortBy = $request->get('sort_by', 'created_at');
+            $sortOrder = $request->get('sort_order', 'asc');
+
+            if (!in_array($sortBy, $columns)) {
+                $sortBy = 'created_at';
+            }
+
+            if (!in_array(strtolower($sortOrder), ['asc', 'desc'])) {
+                $sortOrder = 'asc';
             }
 
             $sales_purchase_search_id = $request->get('sales_purchase_search_id');
@@ -436,7 +451,11 @@ class SalesPurchaseSearchEntriesController extends Controller
             }
 
 
-            $sales_purchase_search_result_exact = SalesPurchase::with(['company'])->select($this->QUERY_COLUMNS)->whereRaw($exact_search_query)->orderBy('created_at', 'ASC')->get();
+            $sales_purchase_search_result_exact = SalesPurchase::with(['company'])
+                ->select($this->QUERY_COLUMNS)
+                ->whereRaw($exact_search_query)
+                ->orderBy($sortBy, $sortOrder)
+                ->get();
 
             $exact_match_sales_purchase_ids = $sales_purchase_search_result_exact->pluck('id')->toArray();
 
@@ -446,7 +465,9 @@ class SalesPurchaseSearchEntriesController extends Controller
                 $sales_purchase_search_results_similar->whereNotIn('id', $exact_match_sales_purchase_ids);
             }
 
-            $sales_purchase_search_results_similar = $sales_purchase_search_results_similar->orderBy('created_at', 'ASC')->get();
+            $sales_purchase_search_results_similar = $sales_purchase_search_results_similar
+                ->orderBy($sortBy, $sortOrder)
+                ->get();
 
             // // Encryption START
             // $encrypter = new Encrypter(base64_decode('DluI9Xu78AHpgdSxsaLNCubUML80qMIiLpidC8CK47Q=') , 'AES-256-GCM');
@@ -456,7 +477,8 @@ class SalesPurchaseSearchEntriesController extends Controller
 
             return Helper::apiResponse(true, 'Search results fetched!', [
                 'exact' => $sales_purchase_search_result_exact,
-                'similar' => $sales_purchase_search_results_similar
+                'similar' => $sales_purchase_search_results_similar,
+                'available_columns' => $columns
             ], 200);
         } catch (Throwable $th) {
             return Helper::apiResponse(false, $th->getMessage());

@@ -86,19 +86,37 @@ class CargoController extends Controller
     /**
      * Display a listing of the resource.
      */
-    public function index()
+    public function index(Request $request)
     {
         try {
-            $list = auth()->user()->cargos()->selectRaw('
-            *,
-            IF(laycan_date_to < NOW() , 1 , 0) AS is_present_and_passed
-            ')
-                ->orderBy('created_at', 'DESC')->get();
+            // Get all column names of the cargos table
+            $columns = Schema::getColumnListing('cargos');
+
+            // Get sort_by and sort_order from request, with defaults
+            $sortBy = $request->get('sort_by', 'created_at');
+            $sortOrder = $request->get('sort_order', 'desc');
+
+            // Validate sorting inputs
+            if (!in_array($sortBy, $columns)) {
+                $sortBy = 'created_at';
+            }
+
+            if (!in_array(strtolower($sortOrder), ['asc', 'desc'])) {
+                $sortOrder = 'desc';
+            }
+
+            // Fetch data
+            $list = auth()->user()->cargos()
+                ->selectRaw('*, IF(laycan_date_to < NOW(), 1, 0) AS is_present_and_passed')
+                ->orderBy($sortBy, $sortOrder)
+                ->get();
+
             return Helper::apiResponse(true, 'Fetched!', [
-                'list' => $list
+                'list' => $list,
+                'available_columns' => $columns, // Optional: Send to frontend for dynamic UI
             ], 200);
         } catch (Throwable $th) {
-            return Helper::apiResponse(false, $th->getMessage());
+            return Helper::apiResponse(false, $th->getMessage(), [], 500);
         }
     }
 

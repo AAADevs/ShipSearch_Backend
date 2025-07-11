@@ -13,6 +13,7 @@ use App\Models\v1\VesselCharter;
 use Illuminate\Encryption\Encrypter;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Validator;
 use Maatwebsite\Excel\Facades\Excel;
 use Throwable;
@@ -207,7 +208,7 @@ class VesselCharterSearchEntriesController extends Controller
             Helper::attachOrSyncSearchCountry(2, 'DC', $exploded_dc_country_ids, $created, 'attach');
             Helper::attachOrSyncSearchPort(2, 'DC', $exploded_dc_port_ids, $created, 'attach');
 
-            return Helper::apiResponse(true, 'Search entry created successfully!', [], 200);
+            return Helper::apiResponse(true, 'Search entry created successfully!', ['id' => $created->id], 200);
         } catch (Throwable $th) {
             return Helper::apiResponse(false, $th->getMessage());
         }
@@ -316,6 +317,7 @@ class VesselCharterSearchEntriesController extends Controller
             $search_entry = VesselCharterSearchEntries::where('id', $request->get('id'))->first();
 
             return Helper::apiResponse(true, 'Search entry updated successfully!', [
+                'id' => $search_entry->id,
                 'updated' => $search_entry
             ], 200);
         } catch (Throwable $th) {
@@ -366,6 +368,19 @@ class VesselCharterSearchEntriesController extends Controller
 
             if ($validator->fails()) {
                 return Helper::apiResponse(false, $validator->getMessageBag()->first());
+            }
+
+            $columns = Schema::getColumnListing('vessel_charters');
+
+            $sortBy = $request->get('sort_by', 'created_at');
+            $sortOrder = $request->get('sort_order', 'asc');
+
+            if (!in_array($sortBy, $columns)) {
+                $sortBy = 'created_at';
+            }
+
+            if (!in_array(strtolower($sortOrder), ['asc', 'desc'])) {
+                $sortOrder = 'asc';
             }
 
             $vessel_charter_search_id = $request->get('vessel_charter_search_id');
@@ -532,10 +547,15 @@ class VesselCharterSearchEntriesController extends Controller
                 $similar_search_query .= ' OR ' . '( ' . $dwt_range_query . ' )';
             }
 
-            $vessel_charter_search_result_exact = VesselCharter::with(['company'])->select($this->QUERY_COLUMNS)->whereRaw($exact_search_query)
-                ->whereRaw('(  laycan_date_to >= "' . now() . '" )')
-                ->orWhereRaw('(  (laycan_date_to IS NULL  OR laycan_date_to = 0) AND DATE_ADD(laycan_date_from, INTERVAL 30 DAY) >= "' . now() . '")')
-                ->orderBy('created_at', 'ASC')->get();
+            $vessel_charter_search_result_exact = VesselCharter::with(['company'])
+                ->select($this->QUERY_COLUMNS)
+                ->whereRaw($exact_search_query)
+                ->where(function ($query) {
+                    $query->whereRaw('laycan_date_to >= "' . now() . '"')
+                        ->orWhereRaw('(laycan_date_to IS NULL OR laycan_date_to = 0) AND DATE_ADD(laycan_date_from, INTERVAL 30 DAY) >= "' . now() . '"');
+                })
+                ->orderBy($sortBy, $sortOrder)
+                ->get();
 
             $exact_match_vessel_charter_ids = $vessel_charter_search_result_exact->pluck('id')->toArray();
 
@@ -547,7 +567,9 @@ class VesselCharterSearchEntriesController extends Controller
                 $vessel_charter_search_results_similar->whereNotIn('id', $exact_match_vessel_charter_ids);
             }
 
-            $vessel_charter_search_results_similar = $vessel_charter_search_results_similar->orderBy('created_at', 'ASC')->get();
+            $vessel_charter_search_results_similar = $vessel_charter_search_results_similar
+                ->orderBy($sortBy, $sortOrder)
+                ->get();
 
             // // Encryption START
             // $encrypter = new Encrypter(base64_decode('DluI9Xu78AHpgdSxsaLNCubUML80qMIiLpidC8CK47Q=') , 'AES-256-GCM');
@@ -557,7 +579,8 @@ class VesselCharterSearchEntriesController extends Controller
 
             return Helper::apiResponse(true, 'Search results fetched!', [
                 'exact' => $vessel_charter_search_result_exact,
-                'similar' => $vessel_charter_search_results_similar
+                'similar' => $vessel_charter_search_results_similar,
+                'available_columns' => $columns
             ], 200);
         } catch (Throwable $th) {
             return Helper::apiResponse(false, $th->getMessage());
