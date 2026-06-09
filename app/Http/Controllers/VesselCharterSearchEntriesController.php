@@ -390,6 +390,7 @@ class VesselCharterSearchEntriesController extends Controller
             $vessel_charter_search_entry = VesselCharterSearchEntries::where('id', $vessel_charter_search_id)->first();
             $cfg = SearchSettings::forType(2);
             $ops = $cfg['similar_operators'] ?? [];
+            $ops_exact = $cfg['exact_operators'] ?? [];
 
             if (empty($vessel_charter_search_entry)) {
                 return Helper::apiResponse(false, 'Vessel charter search entry not found!');
@@ -487,34 +488,34 @@ class VesselCharterSearchEntriesController extends Controller
                 $exact_search_query = '(' . $charter_type_id_query . ')';
             }
             if (!empty($vessel_type_id_query)) {
-                $exact_search_query .= ' AND ' . '(' . $vessel_type_id_query . ')';
+                $exact_search_query .= ' ' . ($ops_exact['vessel_type'] ?? 'AND') . ' (' . $vessel_type_id_query . ')';
             }
             if (!empty($loading_region_id_query)) {
-                $exact_search_query .= ' AND ' . '(' . $loading_region_id_query . ')';
+                $exact_search_query .= ' ' . ($ops_exact['loading_region'] ?? 'AND') . ' (' . $loading_region_id_query . ')';
             }
             if (!empty($loading_country_id_query)) {
-                $exact_search_query .= ' AND ' . '(' . $loading_country_id_query . ')';
+                $exact_search_query .= ' ' . ($ops_exact['loading_country'] ?? 'AND') . ' (' . $loading_country_id_query . ')';
             }
             if (!empty($loading_port_id_query)) {
-                $exact_search_query .= ' AND ' . '(' . $loading_port_id_query . ')';
+                $exact_search_query .= ' ' . ($ops_exact['loading_port'] ?? 'AND') . ' (' . $loading_port_id_query . ')';
             }
             if (!empty($discharge_region_id_query)) {
-                $exact_search_query .= ' AND ' . '(' . $discharge_region_id_query . ')';
+                $exact_search_query .= ' ' . ($ops_exact['discharge_region'] ?? 'AND') . ' (' . $discharge_region_id_query . ')';
             }
             if (!empty($discharge_country_id_query)) {
-                $exact_search_query .= ' AND ' . '(' . $discharge_country_id_query . ')';
+                $exact_search_query .= ' ' . ($ops_exact['discharge_country'] ?? 'AND') . ' (' . $discharge_country_id_query . ')';
             }
             if (!empty($discharge_port_id_query)) {
-                $exact_search_query .= ' AND ' . '(' . $discharge_port_id_query . ')';
+                $exact_search_query .= ' ' . ($ops_exact['discharge_port'] ?? 'AND') . ' (' . $discharge_port_id_query . ')';
             }
             if (!empty($vessel_charter_search_entry->laycan_date_from)) {
-                $exact_search_query .= ' AND ' . '( laycan_date_from = "' . $vessel_charter_search_entry->laycan_date_from . '" )';
+                $exact_search_query .= ' ' . ($ops_exact['laycan_date'] ?? 'AND') . ' ( laycan_date_from = "' . $vessel_charter_search_entry->laycan_date_from . '" )';
             }
             if (!empty($vessel_charter_search_entry->laycan_date_to)) {
-                $exact_search_query .= ' AND ' . '( laycan_date_to = "' . $vessel_charter_search_entry->laycan_date_to . '" )';
+                $exact_search_query .= ' ' . ($ops_exact['laycan_date'] ?? 'AND') . ' ( laycan_date_to = "' . $vessel_charter_search_entry->laycan_date_to . '" )';
             }
             if (!empty($dwt_range_query)) {
-                $exact_search_query .= ' AND ' . $dwt_range_query;
+                $exact_search_query .= ' ' . ($ops_exact['dwt'] ?? 'AND') . ' ' . $dwt_range_query;
             }
 
             $similar_search_query = '';

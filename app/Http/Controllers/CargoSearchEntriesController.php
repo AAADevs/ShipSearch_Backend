@@ -365,6 +365,7 @@ class CargoSearchEntriesController extends Controller
             $cargo_search_entry = CargoSearchEntries::where('id', $cargo_search_id)->first();
             $cfg = SearchSettings::forType(1);
             $ops = $cfg['similar_operators'] ?? [];
+            $ops_exact = $cfg['exact_operators'] ?? [];
 
             if (empty($cargo_search_entry)) {
                 return Helper::apiResponse(false, 'Cargo search entry not found!');
@@ -446,28 +447,28 @@ class CargoSearchEntriesController extends Controller
                 $exact_search_query = '(' . $cargo_type_id_query . ')';
             }
             if (!empty($loading_region_id_query)) {
-                $exact_search_query .= ' AND ' . '(' . $loading_region_id_query . ')';
+                $exact_search_query .= ' ' . ($ops_exact['loading_region'] ?? 'AND') . ' (' . $loading_region_id_query . ')';
             }
             if (!empty($loading_country_id_query)) {
-                $exact_search_query .= ' AND ' . '(' . $loading_country_id_query . ')';
+                $exact_search_query .= ' ' . ($ops_exact['loading_country'] ?? 'AND') . ' (' . $loading_country_id_query . ')';
             }
             if (!empty($loading_port_id_query)) {
-                $exact_search_query .= ' AND ' . '(' . $loading_port_id_query . ')';
+                $exact_search_query .= ' ' . ($ops_exact['loading_port'] ?? 'AND') . ' (' . $loading_port_id_query . ')';
             }
             if (!empty($discharge_region_id_query)) {
-                $exact_search_query .= ' AND ' . '(' . $discharge_region_id_query . ')';
+                $exact_search_query .= ' ' . ($ops_exact['discharge_region'] ?? 'AND') . ' (' . $discharge_region_id_query . ')';
             }
             if (!empty($discharge_country_id_query)) {
-                $exact_search_query .= ' AND ' . '(' . $discharge_country_id_query . ')';
+                $exact_search_query .= ' ' . ($ops_exact['discharge_country'] ?? 'AND') . ' (' . $discharge_country_id_query . ')';
             }
             if (!empty($discharge_port_id_query)) {
-                $exact_search_query .= ' AND ' . '(' . $discharge_port_id_query . ')';
+                $exact_search_query .= ' ' . ($ops_exact['discharge_port'] ?? 'AND') . ' (' . $discharge_port_id_query . ')';
             }
             if (!empty($cargo_search_entry->laycan_date_from)) {
-                $exact_search_query .= ' AND ' . '( laycan_date_from = "' . $cargo_search_entry->laycan_date_from . '" )';
+                $exact_search_query .= ' ' . ($ops_exact['laycan_date'] ?? 'AND') . ' ( laycan_date_from = "' . $cargo_search_entry->laycan_date_from . '" )';
             }
             if (!empty($cargo_search_entry->laycan_date_to)) {
-                $exact_search_query .= ' AND ' . '( laycan_date_to = "' . $cargo_search_entry->laycan_date_to . '" )';
+                $exact_search_query .= ' ' . ($ops_exact['laycan_date'] ?? 'AND') . ' ( laycan_date_to = "' . $cargo_search_entry->laycan_date_to . '" )';
             }
 
             $similar_search_query = '';
