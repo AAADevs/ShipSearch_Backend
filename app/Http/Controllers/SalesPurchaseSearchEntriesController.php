@@ -343,6 +343,7 @@ class SalesPurchaseSearchEntriesController extends Controller
             $sales_purchase_search_entry = SalesPurchaseSearchEntries::where('id', $sales_purchase_search_id)->first();
             $cfg = SearchSettings::forType(3);
             $ops = $cfg['similar_operators'] ?? [];
+            $ops_exact = $cfg['exact_operators'] ?? [];
 
             if (empty($sales_purchase_search_entry)) {
                 return Helper::apiResponse(false, 'Sales purchase search entry not found!');
@@ -408,25 +409,25 @@ class SalesPurchaseSearchEntriesController extends Controller
                 $exact_search_query = '(' . $vessel_type_id_query . ')';
             }
             if (!empty($region_id_query)) {
-                $exact_search_query .= ' AND ' . '(' . $region_id_query . ')';
+                $exact_search_query .= ' ' . ($ops_exact['region'] ?? 'AND') . ' (' . $region_id_query . ')';
             }
             if (!empty($country_id_query)) {
-                $exact_search_query .= ' AND ' . '(' . $country_id_query . ')';
+                $exact_search_query .= ' ' . ($ops_exact['country'] ?? 'AND') . ' (' . $country_id_query . ')';
             }
             if (!empty($port_id_query)) {
-                $exact_search_query .= ' AND ' . '(' . $port_id_query . ')';
+                $exact_search_query .= ' ' . ($ops_exact['port'] ?? 'AND') . ' (' . $port_id_query . ')';
             }
             if (!empty($dwt_range_query)) {
-                $exact_search_query .= ' AND ' . $dwt_range_query;
+                $exact_search_query .= ' ' . ($ops_exact['dwt'] ?? 'AND') . ' ' . $dwt_range_query;
             }
             if (!empty($sales_purchase_search_entry->date_available)) {
-                $exact_search_query .= ' AND ' . '( date_available = "' . $sales_purchase_search_entry->date_available . '" )';
+                $exact_search_query .= ' ' . ($ops_exact['date_available'] ?? 'AND') . ' ( date_available = "' . $sales_purchase_search_entry->date_available . '" )';
             }
             if (!empty($sales_purchase_search_entry->last_date_of_operation)) {
-                $exact_search_query .= ' AND ' . '( last_operation_date = "' . $sales_purchase_search_entry->last_date_of_operation . '" )';
+                $exact_search_query .= ' ' . ($ops_exact['last_operation_date'] ?? 'AND') . ' ( last_operation_date = "' . $sales_purchase_search_entry->last_date_of_operation . '" )';
             }
             if (!empty($sales_purchase_search_entry->light_weight)) {
-                $exact_search_query .= ' AND ' . '( light_weight = "' . $sales_purchase_search_entry->light_weight . '" )';
+                $exact_search_query .= ' ' . ($ops_exact['light_weight'] ?? 'AND') . ' ( light_weight = "' . $sales_purchase_search_entry->light_weight . '" )';
             }
 
             $similar_search_query = '';
