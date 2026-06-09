@@ -12,6 +12,7 @@ use App\Models\SearchHasCountry;
 use App\Models\SearchHasPort;
 use App\Models\SearchHasRegion;
 use App\Models\User;
+use App\Models\SearchSettings;
 use App\Models\UserHasChat;
 use App\Models\v1\Cargo;
 use Illuminate\Encryption\Encrypter;
@@ -137,8 +138,10 @@ class CargoSearchEntriesController extends Controller
             }
 
             $search_counts = CargoSearchEntries::where('user_identifier', $this->user_identifier)->count();
+            $cfg = SearchSettings::forType(1);
+            $limit = $cfg['search_limit'] ?? 10;
 
-            if ($search_counts >= 10 && $this->USER_ROLE != 'intermediate_role') {
+            if ($search_counts >= $limit && $this->USER_ROLE != 'intermediate_role') {
                 return Helper::apiResponse(false, 'Limit exceeded. Delete some searches to create a new one.');
             }
 
@@ -360,6 +363,8 @@ class CargoSearchEntriesController extends Controller
 
             $cargo_search_id = $request->get('cargo_search_id');
             $cargo_search_entry = CargoSearchEntries::where('id', $cargo_search_id)->first();
+            $cfg = SearchSettings::forType(1);
+            $ops = $cfg['similar_operators'] ?? [];
 
             if (empty($cargo_search_entry)) {
                 return Helper::apiResponse(false, 'Cargo search entry not found!');
@@ -470,28 +475,28 @@ class CargoSearchEntriesController extends Controller
                 $similar_search_query = '(' . $cargo_type_id_query . ')';
             }
             if (!empty($loading_region_id_query)) {
-                $similar_search_query .= ' AND ' . '(' . $loading_region_id_query . ')';
+                $similar_search_query .= ' ' . ($ops['loading_region'] ?? 'AND') . ' (' . $loading_region_id_query . ')';
             }
             if (!empty($loading_country_id_query)) {
-                $similar_search_query .= ' OR ' . '(' . $loading_country_id_query . ')';
+                $similar_search_query .= ' ' . ($ops['loading_country'] ?? 'OR') . ' (' . $loading_country_id_query . ')';
             }
             if (!empty($loading_port_id_query)) {
-                $similar_search_query .= ' OR ' . '(' . $loading_port_id_query . ')';
+                $similar_search_query .= ' ' . ($ops['loading_port'] ?? 'OR') . ' (' . $loading_port_id_query . ')';
             }
             if (!empty($discharge_region_id_query)) {
-                $similar_search_query .= ' OR ' . '(' . $discharge_region_id_query . ')';
+                $similar_search_query .= ' ' . ($ops['discharge_region'] ?? 'OR') . ' (' . $discharge_region_id_query . ')';
             }
             if (!empty($discharge_country_id_query)) {
-                $similar_search_query .= ' OR ' . '(' . $discharge_country_id_query . ')';
+                $similar_search_query .= ' ' . ($ops['discharge_country'] ?? 'OR') . ' (' . $discharge_country_id_query . ')';
             }
             if (!empty($discharge_port_id_query)) {
-                $similar_search_query .= ' OR ' . '(' . $discharge_port_id_query . ')';
+                $similar_search_query .= ' ' . ($ops['discharge_port'] ?? 'OR') . ' (' . $discharge_port_id_query . ')';
             }
             if (!empty($cargo_search_entry->laycan_date_from)) {
-                $similar_search_query .= ' OR ' . '( laycan_date_from = "' . $cargo_search_entry->laycan_date_from . '" )';
+                $similar_search_query .= ' ' . ($ops['laycan_date'] ?? 'OR') . ' ( laycan_date_from = "' . $cargo_search_entry->laycan_date_from . '" )';
             }
             if (!empty($cargo_search_entry->laycan_date_to)) {
-                $similar_search_query .= ' OR ' . '( laycan_date_to = "' . $cargo_search_entry->laycan_date_to . '" )';
+                $similar_search_query .= ' ' . ($ops['laycan_date'] ?? 'OR') . ' ( laycan_date_to = "' . $cargo_search_entry->laycan_date_to . '" )';
             }
 
             $cargo_search_results_exact = Cargo::with(['company'])

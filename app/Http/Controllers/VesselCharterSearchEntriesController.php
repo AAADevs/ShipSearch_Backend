@@ -9,6 +9,7 @@ use App\Http\Controllers\Controller;
 use App\Models\SearchHasCountry;
 use App\Models\SearchHasPort;
 use App\Models\SearchHasRegion;
+use App\Models\SearchSettings;
 use App\Models\v1\VesselCharter;
 use Illuminate\Encryption\Encrypter;
 use Illuminate\Http\Request;
@@ -139,8 +140,10 @@ class VesselCharterSearchEntriesController extends Controller
             }
 
             $search_counts = VesselCharterSearchEntries::where('user_identifier', $this->user_identifier)->count();
+            $cfg = SearchSettings::forType(2);
+            $limit = $cfg['search_limit'] ?? 10;
 
-            if ($search_counts >= 10 && $this->USER_ROLE != 'intermediate_role') {
+            if ($search_counts >= $limit && $this->USER_ROLE != 'intermediate_role') {
                 return Helper::apiResponse(false, 'Limit exceeded. Delete some searches to create a new one.');
             }
 
@@ -385,6 +388,8 @@ class VesselCharterSearchEntriesController extends Controller
 
             $vessel_charter_search_id = $request->get('vessel_charter_search_id');
             $vessel_charter_search_entry = VesselCharterSearchEntries::where('id', $vessel_charter_search_id)->first();
+            $cfg = SearchSettings::forType(2);
+            $ops = $cfg['similar_operators'] ?? [];
 
             if (empty($vessel_charter_search_entry)) {
                 return Helper::apiResponse(false, 'Vessel charter search entry not found!');
@@ -517,34 +522,34 @@ class VesselCharterSearchEntriesController extends Controller
                 $similar_search_query = '(' . $charter_type_id_query . ')';
             }
             if (!empty($vessel_type_id_query)) {
-                $similar_search_query .= ' AND ' . '(' . $vessel_type_id_query . ')';
+                $similar_search_query .= ' ' . ($ops['vessel_type'] ?? 'AND') . ' (' . $vessel_type_id_query . ')';
             }
             if (!empty($loading_region_id_query)) {
-                $similar_search_query .= ' AND ' . '(' . $loading_region_id_query . ')';
+                $similar_search_query .= ' ' . ($ops['loading_region'] ?? 'AND') . ' (' . $loading_region_id_query . ')';
             }
             if (!empty($loading_country_id_query)) {
-                $similar_search_query .= ' OR ' . '(' . $loading_country_id_query . ')';
+                $similar_search_query .= ' ' . ($ops['loading_country'] ?? 'OR') . ' (' . $loading_country_id_query . ')';
             }
             if (!empty($loading_port_id_query)) {
-                $similar_search_query .= ' OR ' . '(' . $loading_port_id_query . ')';
+                $similar_search_query .= ' ' . ($ops['loading_port'] ?? 'OR') . ' (' . $loading_port_id_query . ')';
             }
             if (!empty($discharge_region_id_query)) {
-                $similar_search_query .= ' OR ' . '(' . $discharge_region_id_query . ')';
+                $similar_search_query .= ' ' . ($ops['discharge_region'] ?? 'OR') . ' (' . $discharge_region_id_query . ')';
             }
             if (!empty($discharge_country_id_query)) {
-                $similar_search_query .= ' OR ' . '(' . $discharge_country_id_query . ')';
+                $similar_search_query .= ' ' . ($ops['discharge_country'] ?? 'OR') . ' (' . $discharge_country_id_query . ')';
             }
             if (!empty($discharge_port_id_query)) {
-                $similar_search_query .= ' OR ' . '(' . $discharge_port_id_query . ')';
+                $similar_search_query .= ' ' . ($ops['discharge_port'] ?? 'OR') . ' (' . $discharge_port_id_query . ')';
             }
             if (!empty($vessel_charter_search_entry->laycan_date_from)) {
-                $similar_search_query .= ' OR ' . '( laycan_date_from = "' . $vessel_charter_search_entry->laycan_date_from . '" )';
+                $similar_search_query .= ' ' . ($ops['laycan_date'] ?? 'OR') . ' ( laycan_date_from = "' . $vessel_charter_search_entry->laycan_date_from . '" )';
             }
             if (!empty($vessel_charter_search_entry->laycan_date_to)) {
-                $similar_search_query .= ' OR ' . '( laycan_date_to = "' . $vessel_charter_search_entry->laycan_date_to . '" )';
+                $similar_search_query .= ' ' . ($ops['laycan_date'] ?? 'OR') . ' ( laycan_date_to = "' . $vessel_charter_search_entry->laycan_date_to . '" )';
             }
             if (!empty($dwt_range_query)) {
-                $similar_search_query .= ' OR ' . '( ' . $dwt_range_query . ' )';
+                $similar_search_query .= ' ' . ($ops['dwt'] ?? 'OR') . ' ( ' . $dwt_range_query . ' )';
             }
 
             $vessel_charter_search_result_exact = VesselCharter::with(['company'])

@@ -10,6 +10,7 @@ use App\Models\SalesPurchase;
 use App\Models\SearchHasCountry;
 use App\Models\SearchHasPort;
 use App\Models\SearchHasRegion;
+use App\Models\SearchSettings;
 use Illuminate\Encryption\Encrypter;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Mail;
@@ -131,8 +132,10 @@ class SalesPurchaseSearchEntriesController extends Controller
             }
 
             $search_counts = SalesPurchaseSearchEntries::where('user_identifier', $this->user_identifier)->count();
+            $cfg = SearchSettings::forType(3);
+            $limit = $cfg['search_limit'] ?? 10;
 
-            if ($search_counts >= 10 && $this->USER_ROLE != 'intermediate_role') {
+            if ($search_counts >= $limit && $this->USER_ROLE != 'intermediate_role') {
                 return Helper::apiResponse(false, 'Limit exceeded. Delete some searches to create a new one.');
             }
 
@@ -338,6 +341,8 @@ class SalesPurchaseSearchEntriesController extends Controller
 
             $sales_purchase_search_id = $request->get('sales_purchase_search_id');
             $sales_purchase_search_entry = SalesPurchaseSearchEntries::where('id', $sales_purchase_search_id)->first();
+            $cfg = SearchSettings::forType(3);
+            $ops = $cfg['similar_operators'] ?? [];
 
             if (empty($sales_purchase_search_entry)) {
                 return Helper::apiResponse(false, 'Sales purchase search entry not found!');
@@ -429,25 +434,25 @@ class SalesPurchaseSearchEntriesController extends Controller
                 $similar_search_query = '(' . $vessel_type_id_query . ')';
             }
             if (!empty($region_id_query)) {
-                $similar_search_query .= ' AND ' . '(' . $region_id_query . ')';
+                $similar_search_query .= ' ' . ($ops['region'] ?? 'AND') . ' (' . $region_id_query . ')';
             }
             if (!empty($country_id_query)) {
-                $similar_search_query .= ' OR ' . '(' . $country_id_query . ')';
+                $similar_search_query .= ' ' . ($ops['country'] ?? 'OR') . ' (' . $country_id_query . ')';
             }
             if (!empty($port_id_query)) {
-                $similar_search_query .= ' OR ' . '(' . $port_id_query . ')';
+                $similar_search_query .= ' ' . ($ops['port'] ?? 'OR') . ' (' . $port_id_query . ')';
             }
             if (!empty($dwt_range_query)) {
-                $similar_search_query .= ' OR ' . $dwt_range_query;
+                $similar_search_query .= ' ' . ($ops['dwt'] ?? 'OR') . ' ' . $dwt_range_query;
             }
             if (!empty($sales_purchase_search_entry->date_available)) {
-                $similar_search_query .= ' OR ' . '( date_available = "' . $sales_purchase_search_entry->date_available . '" )';
+                $similar_search_query .= ' ' . ($ops['date_available'] ?? 'OR') . ' ( date_available = "' . $sales_purchase_search_entry->date_available . '" )';
             }
             if (!empty($sales_purchase_search_entry->last_date_of_operation)) {
-                $similar_search_query .= ' OR ' . '( last_operation_date = "' . $sales_purchase_search_entry->last_date_of_operation . '" )';
+                $similar_search_query .= ' ' . ($ops['last_operation_date'] ?? 'OR') . ' ( last_operation_date = "' . $sales_purchase_search_entry->last_date_of_operation . '" )';
             }
             if (!empty($sales_purchase_search_entry->light_weight)) {
-                $similar_search_query .= ' OR ' . '( light_weight = "' . $sales_purchase_search_entry->light_weight . '" )';
+                $similar_search_query .= ' ' . ($ops['light_weight'] ?? 'OR') . ' ( light_weight = "' . $sales_purchase_search_entry->light_weight . '" )';
             }
 
 
