@@ -11,6 +11,7 @@ use App\Http\Controllers\Controller;
 use App\Jobs\MailerShipSearchQueueJob;
 use App\Models\FavouriteEntry;
 use App\Models\v1\Cargo;
+use App\Services\Matching\MatchingService;
 use Carbon\Carbon;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
@@ -285,7 +286,12 @@ class CargoController extends Controller
                 'recordtype' => 'Cargo'
             ], 'ListingAddedByUser');
 
-            return Helper::apiResponse(true, 'Cargo added successfully!', ['created' => $created], 200);
+            $matches = app(MatchingService::class)->matchVesselsForCargo($created, false);
+
+            return Helper::apiResponse(true, 'Cargo added successfully!', [
+                'created' => $created,
+                'matches' => $matches,
+            ], 200);
         } catch (Throwable $th) {
             return Helper::apiResponse(false, $th->getMessage());
         }
@@ -428,9 +434,12 @@ class CargoController extends Controller
                 'recordtype' => 'Cargo'
             ], 'ListingUpdatedByUser');
             $cargo = Cargo::where('cargo_id', $request->get('cargo_id'))->first();
+            $matches = app(MatchingService::class)->matchVesselsForCargo($cargo, false);
+
             return Helper::apiResponse(true, 'Cargo updated successfully!', [
                 'cargo_id' => $request->get('cargo_id'),
-                'updated' => $cargo
+                'updated' => $cargo,
+                'matches' => $matches,
             ], 200);
         } catch (Throwable $th) {
             return Helper::apiResponse(false, $th->getMessage());

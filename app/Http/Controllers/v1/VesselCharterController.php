@@ -11,6 +11,7 @@ use App\Http\Controllers\Controller;
 use App\Jobs\MailerShipSearchQueueJob;
 use App\Models\FavouriteEntry;
 use App\Models\v1\VesselCharter;
+use App\Services\Matching\MatchingService;
 use Carbon\Carbon;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
@@ -388,7 +389,12 @@ class VesselCharterController extends Controller
                 'recordtype' => 'Charter'
             ], 'ListingAddedByUser');
 
-            return Helper::apiResponse(true, 'Vessel added successfully!', ['created' => $created], 200);
+            $matches = app(MatchingService::class)->matchCargosForVessel($created, false);
+
+            return Helper::apiResponse(true, 'Vessel added successfully!', [
+                'created' => $created,
+                'matches' => $matches,
+            ], 200);
         } catch (Throwable $th) {
             return Helper::apiResponse(false, $th->getMessage());
         }
@@ -621,9 +627,12 @@ class VesselCharterController extends Controller
                 'recordtype' => 'Charter'
             ], 'ListingUpdatedByUser');
             $vessel_charter = VesselCharter::where('vessel_id', $request->get('vessel_id'))->first();
+            $matches = app(MatchingService::class)->matchCargosForVessel($vessel_charter, false);
+
             return Helper::apiResponse(true, 'Vessel updated successfully!', [
                 'vessel_id' => $request->get('vessel_id'),
-                'updated' => $vessel_charter
+                'updated' => $vessel_charter,
+                'matches' => $matches,
             ], 200);
         } catch (Throwable $th) {
             return Helper::apiResponse(false, $th->getMessage());

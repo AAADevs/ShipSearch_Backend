@@ -1,0 +1,622 @@
+{
+  "info": {
+    "_postman_id": "271abd6d-6dfa-4c65-b59b-81427fe61ed1",
+    "name": "ShipSearch — Cargo ↔ Vessel Matching API",
+    "description": "Postman collection for the **Cargo ↔ Vessel intelligent matching** endpoints added to the ShipSearch backend.\n\n## Setup\n1. Import this collection into Postman.\n2. Set collection variables:\n   - `baseUrl` — backend root (e.g. `http://127.0.0.1:8000`)\n   - `email` / `password` — broker test account\n   - `cargo_id` / `vessel_id` — sample listing IDs from your environment\n3. Run **Auth → Get CSRF Cookie** (auto-saves `xsrfToken`), then **Auth → Login**.\n4. Postman stores session cookies automatically for subsequent requests.\n\n## Auth\nMatching endpoints require an authenticated, **email-verified** broker session (`auth:sanctum` + `verified` middleware).\n\n## Response envelope\nAll endpoints return:\n```json\n{\n  \"success\": true,\n  \"message\": \"...\",\n  \"data\": { ... },\n  \"status_code\": 200\n}\n```\n\n## Match object shape\n```json\n{\n  \"match_score\": 72.5,\n  \"match_tier\": \"similar\",\n  \"factor_breakdown\": {\n    \"load_port\": 1.0,\n    \"discharge_port\": 0.5,\n    \"laycan\": 0.8,\n    \"dwt_quantity\": 0.9,\n    \"cargo_vessel_type\": 1.0,\n    \"distance\": 0.6\n  },\n  \"vessel\": { }\n}\n```\n**Tiers:** `exact` (score ≥ 80), `similar` (≥ 50), `possible` (< 50).\n\n## Notes for frontend\n- **Cargo create/update** (`POST /v1/cargo/store`, `POST /v1/cargo/update`) and **Vessel create/update** (`POST /v1/vesselcharter/store`, `POST /v1/vesselcharter/update`) already return a `matches` array in `data` — no extra call needed on save.\n- Use the dedicated match endpoints below to **refresh** matches later (`refresh: true` bypasses cache).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "_exporter_id": "52327014"
+  },
+  "item": [
+    {
+      "name": "Auth",
+      "item": [
+        {
+          "name": "Get CSRF Cookie",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "let token = pm.cookies.get('XSRF-TOKEN');",
+                  "",
+                  "if (!token) {",
+                  "  const setCookieHeaders = pm.response.headers",
+                  "    .filter((h) => h.key.toLowerCase() === 'set-cookie')",
+                  "    .map((h) => h.value);",
+                  "  for (const header of setCookieHeaders) {",
+                  "    const match = header.match(/XSRF-TOKEN=([^;]+)/);",
+                  "    if (match) {",
+                  "      token = match[1];",
+                  "      break;",
+                  "    }",
+                  "  }",
+                  "}",
+                  "",
+                  "if (token) {",
+                  "  token = decodeURIComponent(token);",
+                  "  pm.collectionVariables.set('xsrfToken', token);",
+                  "  console.log('xsrfToken saved to collection variables');",
+                  "}",
+                  "",
+                  "pm.test('XSRF-TOKEN captured', function () {",
+                  "  pm.expect(token, 'Run this request first — XSRF-TOKEN cookie missing').to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/sanctum/csrf-cookie",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "sanctum",
+                "csrf-cookie"
+              ]
+            },
+            "description": "Fetches the CSRF cookie and **automatically saves** `xsrfToken` for Login and all POST requests.\n\nAfter Send, check Tests — you should see `XSRF-TOKEN captured` pass."
+          },
+          "response": []
+        },
+        {
+          "name": "Login",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "let token = pm.cookies.get('XSRF-TOKEN');",
+                  "",
+                  "if (!token) {",
+                  "  const setCookieHeaders = pm.response.headers",
+                  "    .filter((h) => h.key.toLowerCase() === 'set-cookie')",
+                  "    .map((h) => h.value);",
+                  "  for (const header of setCookieHeaders) {",
+                  "    const match = header.match(/XSRF-TOKEN=([^;]+)/);",
+                  "    if (match) {",
+                  "      token = match[1];",
+                  "      break;",
+                  "    }",
+                  "  }",
+                  "}",
+                  "",
+                  "if (token) {",
+                  "  token = decodeURIComponent(token);",
+                  "  pm.collectionVariables.set('xsrfToken', token);",
+                  "  console.log('xsrfToken saved to collection variables');",
+                  "}",
+                  "",
+                  "pm.test('XSRF-TOKEN captured', function () {",
+                  "  pm.expect(token, 'Run this request first — XSRF-TOKEN cookie missing').to.be.a('string').and.not.empty;",
+                  "});"
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-XSRF-TOKEN",
+                "value": "{{xsrfToken}}",
+                "description": "Auto-set by Get CSRF Cookie + collection pre-request script"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\",\n  \"device_type\": \"WEB\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "login"
+              ]
+            },
+            "description": "Creates a session cookie. Run **Get CSRF Cookie** first.\n\n`device_type` must be `WEB`, `APP`, or `POSTMAN`."
+          },
+          "response": []
+        }
+      ],
+      "description": "Session-based auth (Sanctum stateful). Run CSRF cookie first, then login."
+    },
+    {
+      "name": "Matching",
+      "item": [
+        {
+          "name": "Get Vessels for Cargo",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"cargo_id\": \"{{cargo_id}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/v1/match/cargo/vessels",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "match",
+                "cargo",
+                "vessels"
+              ]
+            },
+            "description": "Returns ranked vessel charter matches for a cargo listing.\n\n**Permission:** `view_cargo`\n\n**Body:**\n| Field | Type | Required | Description |\n|-------|------|----------|-------------|\n| cargo_id | string | Yes | Cargo listing ID (e.g. `CID-...`) |\n| refresh | boolean | No | `true` = bypass cache and recompute |\n\n**Response `data`:**\n```json\n{\n  \"cargo_id\": \"CID-...\",\n  \"direction\": \"cargo_to_vessel\",\n  \"count\": 3,\n  \"matches\": [\n    {\n      \"match_score\": 72.5,\n      \"match_tier\": \"similar\",\n      \"factor_breakdown\": { ... },\n      \"vessel\": { ... }\n    }\n  ]\n}\n```"
+          },
+          "response": [
+            {
+              "name": "200 — Success",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"cargo_id\": \"{{cargo_id}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/v1/match/cargo/vessels",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "match",
+                    "cargo",
+                    "vessels"
+                  ]
+                },
+                "description": "Returns ranked vessel charter matches for a cargo listing.\n\n**Permission:** `view_cargo`\n\n**Body:**\n| Field | Type | Required | Description |\n|-------|------|----------|-------------|\n| cargo_id | string | Yes | Cargo listing ID (e.g. `CID-...`) |\n| refresh | boolean | No | `true` = bypass cache and recompute |\n\n**Response `data`:**\n```json\n{\n  \"cargo_id\": \"CID-...\",\n  \"direction\": \"cargo_to_vessel\",\n  \"count\": 3,\n  \"matches\": [\n    {\n      \"match_score\": 72.5,\n      \"match_tier\": \"similar\",\n      \"factor_breakdown\": { ... },\n      \"vessel\": { ... }\n    }\n  ]\n}\n```"
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "Text",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"success\": true,\n  \"message\": \"Matches fetched!\",\n  \"data\": {\n    \"cargo_id\": \"CID-00000001\",\n    \"direction\": \"cargo_to_vessel\",\n    \"count\": 2,\n    \"matches\": [\n      {\n        \"match_score\": 78.5,\n        \"match_tier\": \"similar\",\n        \"factor_breakdown\": {\n          \"load_port\": 1,\n          \"discharge_port\": 0.5,\n          \"load_country\": 0,\n          \"discharge_country\": 0,\n          \"load_region\": 1,\n          \"discharge_region\": 0.33,\n          \"laycan\": 1,\n          \"dwt_quantity\": 0.85,\n          \"cargo_vessel_type\": 1,\n          \"charter_type\": 1,\n          \"distance\": 0.72\n        },\n        \"vessel\": {\n          \"vessel_id\": \"VID-00000002\",\n          \"vessel_type_id\": \"1\",\n          \"dwt\": \"55000\",\n          \"laycan_date_from\": \"2026-07-10\",\n          \"laycan_date_to\": \"2026-07-20\"\n        }\n      }\n    ]\n  },\n  \"status_code\": 200\n}"
+            }
+          ]
+        },
+        {
+          "name": "Get Vessels for Cargo (refresh)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"cargo_id\": \"{{cargo_id}}\",\n  \"refresh\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/v1/match/cargo/vessels",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "match",
+                "cargo",
+                "vessels"
+              ]
+            },
+            "description": "Same as **Get Vessels for Cargo** but forces a fresh recompute (ignores cached `cargo_vessel_matches` rows)."
+          },
+          "response": []
+        },
+        {
+          "name": "Get Cargos for Vessel",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"vessel_id\": \"{{vessel_id}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/v1/match/vessel/cargos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "match",
+                "vessel",
+                "cargos"
+              ]
+            },
+            "description": "Returns ranked cargo matches for a vessel charter listing.\n\n**Permission:** `view_vessel_for_charter`\n\n**Body:**\n| Field | Type | Required | Description |\n|-------|------|----------|-------------|\n| vessel_id | string | Yes | Vessel listing ID (e.g. `VID-...`) |\n| refresh | boolean | No | `true` = bypass cache and recompute |\n\n**Response `data`:**\n```json\n{\n  \"vessel_id\": \"VID-...\",\n  \"direction\": \"vessel_to_cargo\",\n  \"count\": 3,\n  \"matches\": [\n    {\n      \"match_score\": 65.0,\n      \"match_tier\": \"similar\",\n      \"factor_breakdown\": { ... },\n      \"cargo\": { ... }\n    }\n  ]\n}\n```"
+          },
+          "response": [
+            {
+              "name": "200 — Success",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"vessel_id\": \"{{vessel_id}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/v1/match/vessel/cargos",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "match",
+                    "vessel",
+                    "cargos"
+                  ]
+                },
+                "description": "Returns ranked cargo matches for a vessel charter listing.\n\n**Permission:** `view_vessel_for_charter`\n\n**Body:**\n| Field | Type | Required | Description |\n|-------|------|----------|-------------|\n| vessel_id | string | Yes | Vessel listing ID (e.g. `VID-...`) |\n| refresh | boolean | No | `true` = bypass cache and recompute |\n\n**Response `data`:**\n```json\n{\n  \"vessel_id\": \"VID-...\",\n  \"direction\": \"vessel_to_cargo\",\n  \"count\": 3,\n  \"matches\": [\n    {\n      \"match_score\": 65.0,\n      \"match_tier\": \"similar\",\n      \"factor_breakdown\": { ... },\n      \"cargo\": { ... }\n    }\n  ]\n}\n```"
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "Text",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"success\": true,\n  \"message\": \"Matches fetched!\",\n  \"data\": {\n    \"vessel_id\": \"VID-00000001\",\n    \"direction\": \"vessel_to_cargo\",\n    \"count\": 1,\n    \"matches\": [\n      {\n        \"match_score\": 65.0,\n        \"match_tier\": \"similar\",\n        \"factor_breakdown\": {\n          \"load_port\": 0.5,\n          \"discharge_port\": 0,\n          \"laycan\": 0.8,\n          \"dwt_quantity\": 0.7,\n          \"cargo_vessel_type\": 1,\n          \"distance\": 0.4\n        },\n        \"cargo\": {\n          \"cargo_id\": \"CID-00000001\",\n          \"cargo_type_id\": \"1\",\n          \"quantity\": \"45000\",\n          \"laycan_date_from\": \"2026-07-10\",\n          \"laycan_date_to\": \"2026-07-18\"\n        }\n      }\n    ]\n  },\n  \"status_code\": 200\n}"
+            }
+          ]
+        },
+        {
+          "name": "Get Cargos for Vessel (refresh)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"vessel_id\": \"{{vessel_id}}\",\n  \"refresh\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/v1/match/vessel/cargos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "match",
+                "vessel",
+                "cargos"
+              ]
+            },
+            "description": "Same as **Get Cargos for Vessel** but forces a fresh recompute."
+          },
+          "response": []
+        }
+      ],
+      "description": "Dedicated bidirectional matching endpoints."
+    },
+    {
+      "name": "Listings (matches on save)",
+      "item": [
+        {
+          "name": "Create Cargo (includes matches)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"cargo_type_id\": \"1\",\n  \"laycan_date_from\": \"2026-07-10\",\n  \"laycan_date_to\": \"2026-07-20\",\n  \"loading_region_ids\": \"3,26\",\n  \"loading_country_ids\": \"\",\n  \"loading_port_ids\": \"\",\n  \"discharge_region_ids\": \"57,55\",\n  \"discharge_country_ids\": \"\",\n  \"discharge_port_ids\": \"\",\n  \"commission\": \"2.50\",\n  \"quantity\": \"45000\",\n  \"quantity_unit_id\": \"1\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/v1/cargo/store",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "cargo",
+                "store"
+              ]
+            },
+            "description": "**Permission:** `create_cargo`\n\nOn success, `data` includes:\n```json\n{\n  \"created\": { ... },\n  \"matches\": [ { \"match_score\": 72, \"match_tier\": \"similar\", \"vessel\": { ... } } ]\n}\n```"
+          },
+          "response": []
+        },
+        {
+          "name": "Update Cargo (includes matches)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"cargo_id\": \"{{cargo_id}}\",\n  \"cargo_type_id\": \"1\",\n  \"laycan_date_from\": \"2026-07-10\",\n  \"laycan_date_to\": \"2026-07-20\",\n  \"loading_region_ids\": \"3,26\",\n  \"loading_country_ids\": \"\",\n  \"loading_port_ids\": \"\",\n  \"discharge_region_ids\": \"57,55\",\n  \"discharge_country_ids\": \"\",\n  \"discharge_port_ids\": \"\",\n  \"commission\": \"2.50\",\n  \"quantity\": \"45000\",\n  \"quantity_unit_id\": \"1\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/v1/cargo/update",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "cargo",
+                "update"
+              ]
+            },
+            "description": "**Permission:** `update_cargo`\n\nOn success, `data` includes:\n```json\n{\n  \"cargo_id\": \"CID-...\",\n  \"updated\": { ... },\n  \"matches\": [ ... ]\n}\n```"
+          },
+          "response": []
+        },
+        {
+          "name": "Create Vessel Charter (includes matches)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"vessel_type_id\": \"1\",\n  \"charter_type_id\": \"4\",\n  \"laycan_date_from\": \"2026-07-10\",\n  \"laycan_date_to\": \"2026-07-25\",\n  \"loading_region_ids\": \"3,26\",\n  \"loading_country_ids\": \"\",\n  \"loading_ports_ids\": \"\",\n  \"discharge_region_ids\": \"\",\n  \"discharge_country_ids\": \"\",\n  \"discharge_ports_ids\": \"\",\n  \"dwt\": \"55000\",\n  \"dwt_unit_id\": \"1\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/v1/vesselcharter/store",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "vesselcharter",
+                "store"
+              ]
+            },
+            "description": "**Permission:** `create_vessel_for_charter`\n\nOn success, `data` includes:\n```json\n{\n  \"created\": { ... },\n  \"matches\": [ { \"match_score\": 65, \"match_tier\": \"similar\", \"cargo\": { ... } } ]\n}\n```"
+          },
+          "response": []
+        },
+        {
+          "name": "Update Vessel Charter (includes matches)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"vessel_id\": \"{{vessel_id}}\",\n  \"vessel_type_id\": \"1\",\n  \"charter_type_id\": \"4\",\n  \"laycan_date_from\": \"2026-07-10\",\n  \"laycan_date_to\": \"2026-07-25\",\n  \"loading_region_ids\": \"3,26\",\n  \"loading_country_ids\": \"\",\n  \"loading_ports_ids\": \"\",\n  \"discharge_region_ids\": \"\",\n  \"discharge_country_ids\": \"\",\n  \"discharge_ports_ids\": \"\",\n  \"dwt\": \"55000\",\n  \"dwt_unit_id\": \"1\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/v1/vesselcharter/update",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "vesselcharter",
+                "update"
+              ]
+            },
+            "description": "**Permission:** `update_vessel_for_charter`\n\nOn success, `data` includes:\n```json\n{\n  \"vessel_id\": \"VID-...\",\n  \"updated\": { ... },\n  \"matches\": [ ... ]\n}\n```"
+          },
+          "response": []
+        }
+      ],
+      "description": "Existing create/update endpoints now include `matches` in the response. Bodies below are abbreviated — use your full listing payload in the app."
+    }
+  ],
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "const method = pm.request.method;",
+          "if (['POST', 'PUT', 'PATCH', 'DELETE'].includes(method)) {",
+          "  let token = pm.collectionVariables.get('xsrfToken');",
+          "  if (!token) {",
+          "    const cookie = pm.cookies.get('XSRF-TOKEN');",
+          "    if (cookie) {",
+          "      token = decodeURIComponent(cookie);",
+          "      pm.collectionVariables.set('xsrfToken', token);",
+          "    }",
+          "  }",
+          "  if (token) {",
+          "    pm.request.headers.upsert({ key: 'X-XSRF-TOKEN', value: token });",
+          "  }",
+          "}"
+        ]
+      }
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8000"
+    },
+    {
+      "key": "email",
+      "value": "hassan@crosswayconsulting.com"
+    },
+    {
+      "key": "password",
+      "value": "Cross@123456"
+    },
+    {
+      "key": "cargo_id",
+      "value": "CID-22K01THR"
+    },
+    {
+      "key": "vessel_id",
+      "value": "VID-75TSOEA2"
+    },
+    {
+      "key": "xsrfToken",
+      "value": ""
+    }
+  ]
+}
