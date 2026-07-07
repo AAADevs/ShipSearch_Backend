@@ -23,6 +23,7 @@ use App\Http\Controllers\SalesPurchaseController;
 use App\Http\Controllers\SalesPurchaseSearchEntriesController;
 use App\Http\Controllers\UserController;
 use App\Http\Controllers\v1\CargoController;
+use App\Http\Controllers\v1\MatchController;
 use App\Http\Controllers\v1\VesselCharterController;
 use App\Http\Controllers\VesselCharterSearchEntriesController;
 use App\Http\Controllers\VesselsController;
@@ -157,6 +158,11 @@ Route::group(['prefix' => 'v1', 'middleware' => ['web', PermissionMiddleware::cl
                 Route::post('store', [CargoController::class, 'store'])->name('name.PERMISSION.create_cargo');
                 Route::post('update', [CargoController::class, 'update'])->name('name.PERMISSION.update_cargo');
                 Route::post('delete', [CargoController::class, 'destroy'])->name('name.PERMISSION.delete_cargo');
+            });
+            // Matching
+            Route::group(['prefix' => 'match'], function () {
+                Route::post('cargo/vessels', [MatchController::class, 'vesselsForCargo'])->name('name.PERMISSION.view_cargo');
+                Route::post('vessel/cargos', [MatchController::class, 'cargosForVessel'])->name('name.PERMISSION.view_vessel_for_charter');
             });
             // Vessel & Charter
             Route::group(['prefix' => 'vesselcharter'], function () {
