@@ -35,6 +35,8 @@ return [
         'project_id' => env('FIREBASE_PROJECT_ID'),
         // Absolute path, or relative to base_path() / storage_path()
         'credentials' => env('FIREBASE_CREDENTIALS'),
+        // Dedicated Redis queue so jobs are not consumed by the mailer worker
+        'queue' => env('FCM_QUEUE', 'shipsearch_push_queue'),
     ],
 
 ];
