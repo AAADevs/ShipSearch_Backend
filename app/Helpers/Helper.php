@@ -3,6 +3,7 @@
 namespace App\Helpers;
 
 use App\Jobs\MailerShipSearchQueueJob;
+use App\Jobs\SendFcmPushJob;
 use App\Models\CargoSearchEntries;
 use App\Models\Chat;
 use App\Models\ChatMessages;
@@ -1087,9 +1088,11 @@ class Helper
                 $aUser = auth()->user();
                 $aUserId = $aUser->id;
             }
+            $pushBody = trim(strip_tags(preg_replace('/<\/?clickable>/', '', (string) $desc)));
+
             foreach ($unique_user_ids as $uID) {
                 if ($aUserId != $uID) {
-                    Notification::create([
+                    $notification = Notification::create([
                         'notification_type_id' => $type_id,
                         'user_id' => $uID,
                         'title' => $title,
@@ -1097,6 +1100,17 @@ class Helper
                         'link' => null,
                         'is_read' => 0,
                     ]);
+
+                    SendFcmPushJob::dispatch(
+                        (string) $uID,
+                        (string) $title,
+                        $pushBody !== '' ? $pushBody : (string) $title,
+                        [
+                            'notification_id' => (string) $notification->id,
+                            'notification_type_id' => (string) $type_id,
+                            'type' => (string) $NType->type,
+                        ]
+                    );
                 }
             }
         } catch (Throwable $th) {
