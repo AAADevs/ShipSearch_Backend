@@ -25,12 +25,18 @@ class SendFcmPushJob implements ShouldQueue
         public string $body,
         public array $data = [],
     ) {
+        // Keep FCM off the shared mailer queue (REDIS_QUEUE=shipsearch_mailer_queue).
+        $this->onQueue(config('services.fcm.queue', 'shipsearch_push_queue'));
     }
 
     public function handle(FcmService $fcm): void
     {
         try {
             if (!$fcm->isConfigured()) {
+                Log::info('SendFcmPushJob skipped: FCM not configured', [
+                    'user_id' => $this->userId,
+                ]);
+
                 return;
             }
 
