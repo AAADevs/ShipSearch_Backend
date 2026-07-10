@@ -226,6 +226,8 @@ Route::group(['prefix' => 'v1', 'middleware' => ['web', PermissionMiddleware::cl
                 Route::post('/read', [NotificationsController::class, 'update'])->name('name.PERMISSION.read_notifications');
                 Route::post('/read-all', [NotificationsController::class, 'update_all'])->name('name.PERMISSION.read_notifications');
                 Route::post('/delete', [NotificationsController::class, 'destroy'])->name('name.PERMISSION.delete_notifications');
+                Route::post('/fcm-token', [NotificationsController::class, 'registerFcmToken'])->name('name.PERMISSION.ignore');
+                Route::delete('/fcm-token', [NotificationsController::class, 'unregisterFcmToken'])->name('name.PERMISSION.ignore');
             });
             // Mailing list
             Route::group(['prefix' => 'mailing'], function () {

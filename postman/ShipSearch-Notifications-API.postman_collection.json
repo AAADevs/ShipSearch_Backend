@@ -1,0 +1,425 @@
+{
+  "info": {
+    "_postman_id": "a8c4e2f1-9b7d-4e6a-8c3f-1d5e0b9a7c42",
+    "name": "ShipSearch — Notifications & FCM API",
+    "description": "Postman collection for **in-app notifications** and **FCM push token** APIs on the ShipSearch backend.\n\n## Setup\n1. Import this collection into Postman.\n2. Set collection variables:\n   - `baseUrl` — backend root (e.g. `http://127.0.0.1:8000`)\n   - `email` / `password` — broker test account\n   - `fcm_token` — FCM registration token from Flutter Firebase Messaging\n   - `notification_id` — an existing notification ID for read/delete tests\n3. Run **Auth → Get CSRF Cookie**, then **Auth → Login** (uses `device_type: APP`).\n4. Postman stores session cookies automatically for subsequent requests.\n\n## Auth\nSame Sanctum session cookies as the web/mobile app (`auth:sanctum`). Use `device_type: APP` for mobile testing.\n\n## Push flow\n1. Login\n2. Register FCM token (`POST /v1/notifications/fcm-token`)\n3. When cargo/charter/sale/company events create in-app notifications, the backend also queues an FCM push\n4. Unregister token on logout\n\nRequires `FIREBASE_PROJECT_ID` + `FIREBASE_CREDENTIALS` on the backend for actual FCM delivery.\n\n## Response envelope\n```json\n{\n  \"success\": true,\n  \"message\": \"...\",\n  \"data\": { ... },\n  \"status_code\": 200\n}\n```",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Auth",
+      "description": "Session-based auth (Sanctum stateful). Run CSRF cookie first, then login with `device_type: APP`.",
+      "item": [
+        {
+          "name": "Get CSRF Cookie",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "let token = pm.cookies.get('XSRF-TOKEN');",
+                  "",
+                  "if (!token) {",
+                  "  const setCookieHeaders = pm.response.headers",
+                  "    .filter((h) => h.key.toLowerCase() === 'set-cookie')",
+                  "    .map((h) => h.value);",
+                  "  for (const header of setCookieHeaders) {",
+                  "    const match = header.match(/XSRF-TOKEN=([^;]+)/);",
+                  "    if (match) {",
+                  "      token = match[1];",
+                  "      break;",
+                  "    }",
+                  "  }",
+                  "}",
+                  "",
+                  "if (token) {",
+                  "  token = decodeURIComponent(token);",
+                  "  pm.collectionVariables.set('xsrfToken', token);",
+                  "  console.log('xsrfToken saved to collection variables');",
+                  "}",
+                  "",
+                  "pm.test('XSRF-TOKEN captured', function () {",
+                  "  pm.expect(token, 'Run this request first — XSRF-TOKEN cookie missing').to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/sanctum/csrf-cookie",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "sanctum",
+                "csrf-cookie"
+              ]
+            },
+            "description": "Fetches the CSRF cookie and **automatically saves** `xsrfToken` for Login and all mutating requests."
+          },
+          "response": []
+        },
+        {
+          "name": "Login",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "let token = pm.cookies.get('XSRF-TOKEN');",
+                  "",
+                  "if (!token) {",
+                  "  const setCookieHeaders = pm.response.headers",
+                  "    .filter((h) => h.key.toLowerCase() === 'set-cookie')",
+                  "    .map((h) => h.value);",
+                  "  for (const header of setCookieHeaders) {",
+                  "    const match = header.match(/XSRF-TOKEN=([^;]+)/);",
+                  "    if (match) {",
+                  "      token = match[1];",
+                  "      break;",
+                  "    }",
+                  "  }",
+                  "}",
+                  "",
+                  "if (token) {",
+                  "  token = decodeURIComponent(token);",
+                  "  pm.collectionVariables.set('xsrfToken', token);",
+                  "  console.log('xsrfToken saved to collection variables');",
+                  "}",
+                  "",
+                  "pm.test('XSRF-TOKEN captured', function () {",
+                  "  pm.expect(token, 'Run this request first — XSRF-TOKEN cookie missing').to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-XSRF-TOKEN",
+                "value": "{{xsrfToken}}",
+                "description": "Auto-set by Get CSRF Cookie + collection pre-request script"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\",\n  \"device_type\": \"APP\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "login"
+              ]
+            },
+            "description": "Creates a session cookie. Run **Get CSRF Cookie** first.\n\nUses `device_type: APP` for mobile/notification testing (`WEB`, `APP`, or `POSTMAN` are allowed)."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "In-App Notifications",
+      "description": "DB-backed notification list / read / delete APIs.",
+      "item": [
+        {
+          "name": "List Notifications",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/notifications",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "notifications"
+              ]
+            },
+            "description": "**Permission:** `view_notifications`\n\nReturns the authenticated user's in-app notifications (newest first)."
+          },
+          "response": []
+        },
+        {
+          "name": "Mark Notification Read",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"notification_id\": \"{{notification_id}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/v1/notifications/read",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "notifications",
+                "read"
+              ]
+            },
+            "description": "**Permission:** `read_notifications`\n\nMarks a single unread notification as read."
+          },
+          "response": []
+        },
+        {
+          "name": "Mark All Notifications Read",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/v1/notifications/read-all",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "notifications",
+                "read-all"
+              ]
+            },
+            "description": "**Permission:** `read_notifications`\n\nMarks all of the user's unread notifications as read."
+          },
+          "response": []
+        },
+        {
+          "name": "Delete Notifications",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"notification_ids\": \"{{notification_id}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/v1/notifications/delete",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "notifications",
+                "delete"
+              ]
+            },
+            "description": "**Permission:** `delete_notifications`\n\n`notification_ids` is a comma-separated list of IDs."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "FCM Tokens",
+      "description": "Register / unregister Firebase Cloud Messaging device tokens for push delivery.",
+      "item": [
+        {
+          "name": "Register FCM Token",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"token\": \"{{fcm_token}}\",\n  \"platform\": \"android\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/v1/notifications/fcm-token",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "notifications",
+                "fcm-token"
+              ]
+            },
+            "description": "Upserts an FCM registration token for the authenticated user.\n\n**Body:**\n- `token` (required) — FCM device token from Flutter Firebase Messaging\n- `platform` (required) — `android` or `ios`\n\nCall after login and whenever the FCM token refreshes."
+          },
+          "response": []
+        },
+        {
+          "name": "Unregister FCM Token",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"token\": \"{{fcm_token}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/v1/notifications/fcm-token",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "notifications",
+                "fcm-token"
+              ]
+            },
+            "description": "Removes the FCM token for the authenticated user. Call on logout."
+          },
+          "response": []
+        }
+      ]
+    }
+  ],
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "const method = pm.request.method;",
+          "if (['POST', 'PUT', 'PATCH', 'DELETE'].includes(method)) {",
+          "  let token = pm.collectionVariables.get('xsrfToken');",
+          "  if (!token) {",
+          "    const cookie = pm.cookies.get('XSRF-TOKEN');",
+          "    if (cookie) {",
+          "      token = decodeURIComponent(cookie);",
+          "      pm.collectionVariables.set('xsrfToken', token);",
+          "    }",
+          "  }",
+          "  if (token) {",
+          "    pm.request.headers.upsert({ key: 'X-XSRF-TOKEN', value: token });",
+          "  }",
+          "}"
+        ]
+      }
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8000"
+    },
+    {
+      "key": "email",
+      "value": "hassan@crosswayconsulting.com"
+    },
+    {
+      "key": "password",
+      "value": "Cross@123456"
+    },
+    {
+      "key": "xsrfToken",
+      "value": ""
+    },
+    {
+      "key": "fcm_token",
+      "value": "REPLACE_WITH_FLUTTER_FCM_TOKEN"
+    },
+    {
+      "key": "notification_id",
+      "value": "1"
+    }
+  ]
+}
