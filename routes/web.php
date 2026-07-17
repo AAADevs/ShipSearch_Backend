@@ -22,6 +22,7 @@ use App\Http\Controllers\RegionController;
 use App\Http\Controllers\SalesPurchaseController;
 use App\Http\Controllers\SalesPurchaseSearchEntriesController;
 use App\Http\Controllers\UserController;
+use App\Http\Controllers\v1\AnalyticsController;
 use App\Http\Controllers\v1\CargoController;
 use App\Http\Controllers\v1\MatchController;
 use App\Http\Controllers\v1\VesselCharterController;
@@ -163,6 +164,10 @@ Route::group(['prefix' => 'v1', 'middleware' => ['web', PermissionMiddleware::cl
             Route::group(['prefix' => 'match'], function () {
                 Route::post('cargo/vessels', [MatchController::class, 'vesselsForCargo'])->name('name.PERMISSION.view_cargo');
                 Route::post('vessel/cargos', [MatchController::class, 'cargosForVessel'])->name('name.PERMISSION.view_vessel_for_charter');
+            });
+            // Analytics (load board dashboard cards)
+            Route::group(['prefix' => 'analytics'], function () {
+                Route::get('/dashboard', [AnalyticsController::class, 'dashboard'])->name('name.PERMISSION.view_home');
             });
             // Vessel & Charter
             Route::group(['prefix' => 'vesselcharter'], function () {

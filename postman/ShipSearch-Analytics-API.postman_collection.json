@@ -1,0 +1,387 @@
+{
+  "info": {
+    "_postman_id": "bb50549f-184d-468a-b619-b251fc37cfd3",
+    "name": "ShipSearch — Dashboard Analytics API",
+    "description": "Postman collection for the ShipSearch load-board dashboard analytics API.\n\n## Setup\n1. Import this collection into Postman.\n2. Set `baseUrl`, `email`, and `password` in collection variables.\n3. Run **Auth → Get CSRF Cookie**.\n4. Run **Auth → Login**.\n5. Run an analytics request.\n\nPostman retains the Sanctum session cookie automatically. The collection pre-request script adds `X-XSRF-TOKEN` to state-changing requests.\n\n## Analytics filters\n- `scope`: `platform`, `company`, or `user` (API default: `platform`)\n- `periodDays`: integer from `1` to `90` (API default: `7`)\n\n`company` scope requires the authenticated user to belong to a company.\n\n## Response\nThe response contains five cards: active cargo listings, vessels for charter, ships for sale, new cargo matches, and new vessel matches.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Auth",
+      "description": "Sanctum stateful authentication. Run these requests in order.",
+      "item": [
+        {
+          "name": "Get CSRF Cookie",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "let token = pm.cookies.get('XSRF-TOKEN');",
+                  "",
+                  "if (!token) {",
+                  "  const headers = pm.response.headers",
+                  "    .filter((header) => header.key.toLowerCase() === 'set-cookie')",
+                  "    .map((header) => header.value);",
+                  "",
+                  "  for (const header of headers) {",
+                  "    const match = header.match(/XSRF-TOKEN=([^;]+)/);",
+                  "    if (match) {",
+                  "      token = match[1];",
+                  "      break;",
+                  "    }",
+                  "  }",
+                  "}",
+                  "",
+                  "if (token) {",
+                  "  token = decodeURIComponent(token);",
+                  "  pm.collectionVariables.set('xsrfToken', token);",
+                  "}",
+                  "",
+                  "pm.test('CSRF cookie received', function () {",
+                  "  pm.expect(token).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/sanctum/csrf-cookie",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "sanctum",
+                "csrf-cookie"
+              ]
+            },
+            "description": "Fetches Laravel's CSRF and session cookies and saves the decoded token as `xsrfToken`."
+          },
+          "response": []
+        },
+        {
+          "name": "Login",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Login succeeded', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test('Response is JSON', function () {",
+                  "  pm.response.to.be.json;",
+                  "});",
+                  "",
+                  "const json = pm.response.json();",
+                  "pm.test('Success flag is true', function () {",
+                  "  pm.expect(json.success).to.eql(true);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-XSRF-TOKEN",
+                "value": "{{xsrfToken}}",
+                "description": "Automatically populated by Get CSRF Cookie."
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\",\n  \"device_type\": \"POSTMAN\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "login"
+              ]
+            },
+            "description": "Creates the authenticated Sanctum session used by analytics requests."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Dashboard Analytics",
+      "description": "Analytics card requests using platform, company, user, or variable-driven filters.",
+      "item": [
+        {
+          "name": "Platform Analytics (Default)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Request succeeded', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "const json = pm.response.json();",
+                  "pm.test('Platform analytics payload is valid', function () {",
+                  "  pm.expect(json.success).to.eql(true);",
+                  "  pm.expect(json.data.scope).to.eql('platform');",
+                  "  pm.expect(json.data.cards).to.be.an('array').with.lengthOf(5);",
+                  "});",
+                  "",
+                  "pm.test('All expected cards are present', function () {",
+                  "  const keys = json.data.cards.map((card) => card.key);",
+                  "  pm.expect(keys).to.include.members([",
+                  "    'active_cargo_listings',",
+                  "    'vessel_for_charter',",
+                  "    'ships_for_sale',",
+                  "    'new_cargo_matches',",
+                  "    'new_vessel_matches'",
+                  "  ]);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/analytics/dashboard",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "analytics",
+                "dashboard"
+              ]
+            },
+            "description": "Returns platform-wide load-board analytics using the API defaults: platform scope and the last 7 days."
+          },
+          "response": []
+        },
+        {
+          "name": "Company Analytics",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/analytics/dashboard?scope=company&period_days={{periodDays}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "analytics",
+                "dashboard"
+              ],
+              "query": [
+                {
+                  "key": "scope",
+                  "value": "company"
+                },
+                {
+                  "key": "period_days",
+                  "value": "{{periodDays}}"
+                }
+              ]
+            },
+            "description": "Returns analytics for the authenticated user's company. The user must have a `company_id`."
+          },
+          "response": []
+        },
+        {
+          "name": "User Analytics",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/analytics/dashboard?scope=user&period_days={{periodDays}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "analytics",
+                "dashboard"
+              ],
+              "query": [
+                {
+                  "key": "scope",
+                  "value": "user"
+                },
+                {
+                  "key": "period_days",
+                  "value": "{{periodDays}}"
+                }
+              ]
+            },
+            "description": "Returns analytics for listings posted by the authenticated user."
+          },
+          "response": []
+        },
+        {
+          "name": "Analytics (Variables)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Request succeeded', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "const json = pm.response.json();",
+                  "pm.test('Analytics response shape is valid', function () {",
+                  "  pm.expect(json.success).to.eql(true);",
+                  "  pm.expect(json.data.scope).to.eql(pm.variables.replaceIn('{{scope}}'));",
+                  "  pm.expect(json.data.period_days).to.eql(Number(pm.variables.replaceIn('{{periodDays}}')));",
+                  "  pm.expect(json.data.cards).to.be.an('array').with.lengthOf(5);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/analytics/dashboard?scope={{scope}}&period_days={{periodDays}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "analytics",
+                "dashboard"
+              ],
+              "query": [
+                {
+                  "key": "scope",
+                  "value": "{{scope}}",
+                  "description": "platform, company, or user"
+                },
+                {
+                  "key": "period_days",
+                  "value": "{{periodDays}}",
+                  "description": "Integer from 1 to 90"
+                }
+              ]
+            },
+            "description": "Reusable request controlled by the collection variables `scope` and `periodDays`."
+          },
+          "response": []
+        }
+      ]
+    }
+  ],
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "const method = pm.request.method;",
+          "if (['POST', 'PUT', 'PATCH', 'DELETE'].includes(method)) {",
+          "  let token = pm.collectionVariables.get('xsrfToken');",
+          "  if (!token) {",
+          "    const cookie = pm.cookies.get('XSRF-TOKEN');",
+          "    if (cookie) {",
+          "      token = decodeURIComponent(cookie);",
+          "      pm.collectionVariables.set('xsrfToken', token);",
+          "    }",
+          "  }",
+          "",
+          "  if (token) {",
+          "    pm.request.headers.upsert({",
+          "      key: 'X-XSRF-TOKEN',",
+          "      value: token",
+          "    });",
+          "  }",
+          "}"
+        ]
+      }
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8000",
+      "type": "string"
+    },
+    {
+      "key": "email",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "password",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "scope",
+      "value": "platform",
+      "type": "string"
+    },
+    {
+      "key": "periodDays",
+      "value": "7",
+      "type": "string"
+    },
+    {
+      "key": "xsrfToken",
+      "value": "",
+      "type": "string"
+    }
+  ]
+}
