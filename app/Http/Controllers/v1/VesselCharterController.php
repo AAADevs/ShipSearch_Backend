@@ -401,11 +401,32 @@ class VesselCharterController extends Controller
     }
 
     /**
-     * Display the specified resource.
+     * Display the specified vessel charter by UUID (id) or business id (VID-...).
      */
     public function show(string $id)
     {
-        //
+        try {
+            if (empty($id)) {
+                return Helper::apiResponse(false, 'Vessel ID is required');
+            }
+
+            $vessel = VesselCharter::with(['company'])
+                ->select($this->QUERY_COLUMNS)
+                ->where(function ($query) use ($id) {
+                    $query->where('id', $id)->orWhere('vessel_id', $id);
+                })
+                ->first();
+
+            if (empty($vessel)) {
+                return Helper::apiResponse(false, 'Vessel not found', [], 404);
+            }
+
+            return Helper::apiResponse(true, 'Vessel details fetched', [
+                'vessel' => $vessel,
+            ], 200);
+        } catch (Throwable $th) {
+            return Helper::apiResponse(false, $th->getMessage());
+        }
     }
 
     /**

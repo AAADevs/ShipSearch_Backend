@@ -334,6 +334,12 @@ Route::group(['prefix' => 'v1', 'middleware' => ['web', PermissionMiddleware::cl
             Route::post('/salesPurchase', [SalesPurchaseController::class, 'paginated_updates'])->name('name.PERMISSION.view_vessel_for_sale_latest_cargos');
         });
     });
+    // Details (guest + authenticated) — accepts UUID or business id (CID-/VID-/SID-)
+    Route::group(['prefix' => 'details'], function () {
+        Route::get('/cargo/{id}', [CargoController::class, 'show'])->name('name.PERMISSION.view_cargo_latest_cargos');
+        Route::get('/vessel/{id}', [VesselCharterController::class, 'show'])->name('name.PERMISSION.view_vessel_for_charter_latest_cargos');
+        Route::get('/sales/{id}', [SalesPurchaseController::class, 'show'])->name('name.PERMISSION.view_vessel_for_sale_latest_cargos');
+    });
     // validation
     Route::group(['prefix' => 'validate'], function () {
         Route::post('/password-reset-token', [CustomValidationController::class, 'passwordResetTokenValidation'])->middleware('throttle:3,1')->name('name.PERMISSION.validate_password_reset_token');
