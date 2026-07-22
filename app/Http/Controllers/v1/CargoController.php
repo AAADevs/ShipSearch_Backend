@@ -298,11 +298,32 @@ class CargoController extends Controller
     }
 
     /**
-     * Display the specified resource.
+     * Display the specified cargo by UUID (id) or business id (CID-...).
      */
-    public function show(Cargo $cargo)
+    public function show(string $id)
     {
-        //
+        try {
+            if (empty($id)) {
+                return Helper::apiResponse(false, 'Cargo ID is required');
+            }
+
+            $cargo = Cargo::with(['company'])
+                ->select($this->QUERY_COLUMNS)
+                ->where(function ($query) use ($id) {
+                    $query->where('id', $id)->orWhere('cargo_id', $id);
+                })
+                ->first();
+
+            if (empty($cargo)) {
+                return Helper::apiResponse(false, 'Cargo not found', [], 404);
+            }
+
+            return Helper::apiResponse(true, 'Cargo details fetched', [
+                'cargo' => $cargo,
+            ], 200);
+        } catch (Throwable $th) {
+            return Helper::apiResponse(false, $th->getMessage());
+        }
     }
 
     /**

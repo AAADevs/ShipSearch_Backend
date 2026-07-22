@@ -388,11 +388,32 @@ class SalesPurchaseController extends Controller
     }
 
     /**
-     * Display the specified resource.
+     * Display the specified sales/purchase by UUID (id) or business id (SID-...).
      */
-    public function show(SalesPurchase $salesPurchase)
+    public function show(string $id)
     {
-        //
+        try {
+            if (empty($id)) {
+                return Helper::apiResponse(false, 'Sales ID is required');
+            }
+
+            $sale = SalesPurchase::with(['company'])
+                ->select($this->QUERY_COLUMNS)
+                ->where(function ($query) use ($id) {
+                    $query->where('id', $id)->orWhere('vessel_sale_id', $id);
+                })
+                ->first();
+
+            if (empty($sale)) {
+                return Helper::apiResponse(false, 'Sales record not found', [], 404);
+            }
+
+            return Helper::apiResponse(true, 'Sales details fetched', [
+                'sale' => $sale,
+            ], 200);
+        } catch (Throwable $th) {
+            return Helper::apiResponse(false, $th->getMessage());
+        }
     }
 
     /**
