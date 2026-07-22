@@ -11,6 +11,9 @@ use App\Models\SearchHasPort;
 use App\Models\SearchHasRegion;
 use App\Models\SearchSettings;
 use App\Models\v1\VesselCharter;
+use App\Services\Search\SearchQueryHelper;
+use App\Services\Search\SearchResultRanker;
+use App\Services\Search\SearchScoreEngine;
 use Illuminate\Encryption\Encrypter;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Mail;
@@ -391,9 +394,36 @@ class VesselCharterSearchEntriesController extends Controller
             $cfg = SearchSettings::forType(2);
             $ops = $cfg['similar_operators'] ?? [];
             $ops_exact = $cfg['exact_operators'] ?? [];
+            $mode = SearchSettings::resolveMode($cfg);
 
             if (empty($vessel_charter_search_entry)) {
                 return Helper::apiResponse(false, 'Vessel charter search entry not found!');
+            }
+
+            if ($mode === SearchSettings::MODE_SCORING_ONLY) {
+                $candidates = VesselCharter::with(['company'])
+                    ->select($this->QUERY_COLUMNS)
+                    ->where(function ($query) {
+                        $query->whereRaw('laycan_date_to >= "' . now() . '"')
+                            ->orWhereRaw('(laycan_date_to IS NULL OR laycan_date_to = 0) AND DATE_ADD(laycan_date_from, INTERVAL 30 DAY) >= "' . now() . '"');
+                    })
+                    ->orderBy($sortBy, $sortOrder)
+                    ->limit(SearchQueryHelper::candidateLimit($cfg))
+                    ->get();
+
+                $ranked = SearchResultRanker::rank(
+                    [],
+                    $candidates,
+                    $cfg,
+                    fn ($listing, $settings) => SearchScoreEngine::scoreVessel($vessel_charter_search_entry, $listing, $settings)
+                );
+
+                return Helper::apiResponse(true, 'Search results fetched!', [
+                    'exact' => $ranked['exact'],
+                    'similar' => $ranked['similar'],
+                    'available_columns' => $columns,
+                    'scoring' => SearchQueryHelper::scoringMeta($cfg),
+                ], 200);
             }
 
             // charter type
@@ -406,15 +436,13 @@ class VesselCharterSearchEntriesController extends Controller
                 }
             }
 
-            // vessel type
-            $vessel_type_id_query = '';
-            $explodedIds = explode(',', $vessel_charter_search_entry->vessel_type_id);
-            if (!empty($explodedIds)) {
-                foreach ($explodedIds as $id) {
-                    if (!empty($vessel_type_id_query)) $vessel_type_id_query .= ' OR ';
-                    $vessel_type_id_query .= ' FIND_IN_SET("' . $id . '" , vessel_type_id) ';
-                }
-            }
+            // vessel type (expanded via compatibility matrix in hybrid mode)
+            $vessel_type_id_query = SearchQueryHelper::findInSetQuery(
+                'vessel_type_id',
+                $vessel_charter_search_entry->vessel_type_id,
+                'vessel',
+                $cfg
+            );
 
             // loading region
             $loading_region_id_query = '';
@@ -577,16 +605,18 @@ class VesselCharterSearchEntriesController extends Controller
                 ->orderBy($sortBy, $sortOrder)
                 ->get();
 
-            // // Encryption START
-            // $encrypter = new Encrypter(base64_decode('DluI9Xu78AHpgdSxsaLNCubUML80qMIiLpidC8CK47Q=') , 'AES-256-GCM');
-            // $encrypted_exact = $encrypter->encryptString(json_encode($vessel_charter_search_result_exact));
-            // $encrypted_similar = $encrypter->encryptString(json_encode($vessel_charter_search_results_similar));
-            // // Encryption END
+            $ranked = SearchResultRanker::rank(
+                $vessel_charter_search_result_exact,
+                $vessel_charter_search_results_similar,
+                $cfg,
+                fn ($listing, $settings) => SearchScoreEngine::scoreVessel($vessel_charter_search_entry, $listing, $settings)
+            );
 
             return Helper::apiResponse(true, 'Search results fetched!', [
-                'exact' => $vessel_charter_search_result_exact,
-                'similar' => $vessel_charter_search_results_similar,
-                'available_columns' => $columns
+                'exact' => $ranked['exact'],
+                'similar' => $ranked['similar'],
+                'available_columns' => $columns,
+                'scoring' => SearchQueryHelper::scoringMeta($cfg),
             ], 200);
         } catch (Throwable $th) {
             return Helper::apiResponse(false, $th->getMessage());
