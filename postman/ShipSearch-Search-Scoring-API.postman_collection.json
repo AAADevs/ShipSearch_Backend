@@ -1,0 +1,409 @@
+{
+  "info": {
+    "_postman_id": "a8c4e2f1-9b7d-4e5a-8c1f-3d6e0a9b2c4d",
+    "name": "ShipSearch — Exact/Similar Search Scoring API",
+    "description": "Postman collection for **Exact/Similar saved-search results** with configurable matching modes and type compatibility.\n\n## Search modes (`search_settings.search_mode`)\n| Mode | Behavior |\n|------|----------|\n| `hybrid` (default) | AND/OR builds candidate pools, then score + re-bucket |\n| `scoring_only` | Rank active listings by score only (no AND/OR filters) |\n| `operators_only` | Classic SQL Exact/Similar buckets, no scores |\n\nTune in **Admin → Search Settings**. Separate from Cargo↔Vessel `matching_settings`.\n\n## Compatibility metrics\nWhen scoring is on, each result includes:\n- `match_score` (0–100)\n- `match_tier` (`exact` / `similar` / `possible`)\n- `factor_breakdown` (0–1 per factor)\n- `compatibility_metrics` (same factors as 0–100 for UI)\n\nType soft-matching uses Admin **Cargo/Vessel Compatibility** matrices (`search_type_compat`).\n\n## Setup\n1. Import this collection.\n2. Set `baseUrl` to `http://localhost:8000` (must match `SESSION_DOMAIN`).\n3. Set `email` / `password` and saved-search IDs.\n4. Run **Auth → Get CSRF Cookie**, then **Login**.\n5. Optionally run **List saved searches** to auto-fill IDs.\n\n## Response `data` shape\n```json\n{\n  \"exact\": [\n    {\n      \"id\": \"...\",\n      \"match_score\": 86.5,\n      \"match_tier\": \"exact\",\n      \"factor_breakdown\": { \"cargo_type\": 1.0, \"load_port\": 0.8 },\n      \"compatibility_metrics\": { \"cargo_type\": 100, \"load_port\": 80 }\n    }\n  ],\n  \"similar\": [],\n  \"scoring\": {\n    \"enabled\": true,\n    \"search_mode\": \"hybrid\",\n    \"exact_min_score\": 80,\n    \"similar_min_score\": 40,\n    \"rules\": {\n      \"use_type_compatibility\": true,\n      \"require_type_compatibility\": false,\n      \"type_compat_min_score\": 0.25\n    }\n  }\n}\n```\n\n## Notes for frontend\n- Show `match_score`, `match_tier`, and optionally `compatibility_metrics` on cards.\n- Respect `scoring.search_mode` — when `operators_only`, score fields are absent.\n- Keep API score order when scoring is enabled.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Auth",
+      "item": [
+        {
+          "name": "Get CSRF Cookie",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "let token = pm.cookies.get('XSRF-TOKEN');",
+                  "",
+                  "if (!token) {",
+                  "  const setCookieHeaders = pm.response.headers",
+                  "    .filter((h) => h.key.toLowerCase() === 'set-cookie')",
+                  "    .map((h) => h.value);",
+                  "  for (const header of setCookieHeaders) {",
+                  "    const match = header.match(/XSRF-TOKEN=([^;]+)/);",
+                  "    if (match) {",
+                  "      token = match[1];",
+                  "      break;",
+                  "    }",
+                  "  }",
+                  "}",
+                  "",
+                  "if (token) {",
+                  "  token = decodeURIComponent(token);",
+                  "  pm.collectionVariables.set('xsrfToken', token);",
+                  "  console.log('xsrfToken saved to collection variables');",
+                  "}",
+                  "",
+                  "pm.test('XSRF-TOKEN captured', function () {",
+                  "  pm.expect(token, 'Run this request first — XSRF-TOKEN cookie missing').to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/sanctum/csrf-cookie",
+              "host": ["{{baseUrl}}"],
+              "path": ["sanctum", "csrf-cookie"]
+            },
+            "description": "Fetches the CSRF cookie and saves `xsrfToken`."
+          },
+          "response": []
+        },
+        {
+          "name": "Login",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "let token = pm.cookies.get('XSRF-TOKEN');",
+                  "",
+                  "if (!token) {",
+                  "  const setCookieHeaders = pm.response.headers",
+                  "    .filter((h) => h.key.toLowerCase() === 'set-cookie')",
+                  "    .map((h) => h.value);",
+                  "  for (const header of setCookieHeaders) {",
+                  "    const match = header.match(/XSRF-TOKEN=([^;]+)/);",
+                  "    if (match) {",
+                  "      token = match[1];",
+                  "      break;",
+                  "    }",
+                  "  }",
+                  "}",
+                  "",
+                  "if (token) {",
+                  "  token = decodeURIComponent(token);",
+                  "  pm.collectionVariables.set('xsrfToken', token);",
+                  "}",
+                  "",
+                  "pm.test('Login succeeded', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "X-XSRF-TOKEN", "value": "{{xsrfToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\",\n  \"device_type\": \"WEB\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/login",
+              "host": ["{{baseUrl}}"],
+              "path": ["login"]
+            },
+            "description": "Creates a session cookie. Run **Get CSRF Cookie** first.\n\nUse `baseUrl=http://localhost:8000` (not 127.0.0.1) when `SESSION_DOMAIN=localhost`."
+          },
+          "response": []
+        }
+      ],
+      "description": "Session-based auth (Sanctum stateful)."
+    },
+    {
+      "name": "Saved searches (list IDs)",
+      "item": [
+        {
+          "name": "List Cargo Searches",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "const list = json?.data;",
+                  "if (Array.isArray(list) && list.length) {",
+                  "  pm.collectionVariables.set('cargo_search_id', list[0].id);",
+                  "  console.log('cargo_search_id =', list[0].id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/v1/search/cargo/searches",
+              "host": ["{{baseUrl}}"],
+              "path": ["v1", "search", "cargo", "searches"]
+            },
+            "description": "Lists the authenticated user's cargo saved searches. Saves the first ID into `cargo_search_id`."
+          },
+          "response": []
+        },
+        {
+          "name": "List Vessel Charter Searches",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "const list = json?.data;",
+                  "if (Array.isArray(list) && list.length) {",
+                  "  pm.collectionVariables.set('vessel_charter_search_id', list[0].id);",
+                  "  console.log('vessel_charter_search_id =', list[0].id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/v1/search/vesselcharter/searches",
+              "host": ["{{baseUrl}}"],
+              "path": ["v1", "search", "vesselcharter", "searches"]
+            },
+            "description": "Lists vessel charter saved searches. Saves first ID into `vessel_charter_search_id`."
+          },
+          "response": []
+        },
+        {
+          "name": "List Sales & Purchase Searches",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "const list = json?.data;",
+                  "if (Array.isArray(list) && list.length) {",
+                  "  pm.collectionVariables.set('sales_purchase_search_id', list[0].id);",
+                  "  console.log('sales_purchase_search_id =', list[0].id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/v1/search/salespurchase/searches",
+              "host": ["{{baseUrl}}"],
+              "path": ["v1", "search", "salespurchase", "searches"]
+            },
+            "description": "Lists sales/purchase saved searches. Saves first ID into `sales_purchase_search_id`."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Scored results",
+      "item": [
+        {
+          "name": "Cargo Search Results (scored)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "pm.test('Has exact + similar + scoring', function () {",
+                  "  pm.expect(json.data).to.have.property('exact');",
+                  "  pm.expect(json.data).to.have.property('similar');",
+                  "  pm.expect(json.data).to.have.property('scoring');",
+                  "});",
+                  "if (json?.data?.scoring?.enabled) {",
+                  "  const samples = [...(json.data.exact || []), ...(json.data.similar || [])].slice(0, 3);",
+                  "  samples.forEach((row, i) => {",
+                  "    pm.test(`Sample ${i} has match_score`, function () {",
+                  "      pm.expect(row).to.have.property('match_score');",
+                  "      pm.expect(row).to.have.property('match_tier');",
+                  "      pm.expect(row).to.have.property('factor_breakdown');",
+                  "    });",
+                  "  });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"cargo_search_id\": \"{{cargo_search_id}}\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/v1/search/cargo/searches/results",
+              "host": ["{{baseUrl}}"],
+              "path": ["v1", "search", "cargo", "searches", "results"]
+            },
+            "description": "Returns ranked Exact/Similar cargo listings for a saved cargo search.\n\n**Body:** `cargo_search_id` (UUID)\n\nOptional: `sort_by`, `sort_order` (used only as SQL pre-sort before score re-ordering when scoring is on)."
+          },
+          "response": []
+        },
+        {
+          "name": "Vessel Charter Search Results (scored)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "pm.test('Has exact + similar + scoring', function () {",
+                  "  pm.expect(json.data).to.have.property('exact');",
+                  "  pm.expect(json.data).to.have.property('similar');",
+                  "  pm.expect(json.data).to.have.property('scoring');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"vessel_charter_search_id\": \"{{vessel_charter_search_id}}\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/v1/search/vesselcharter/searches/results",
+              "host": ["{{baseUrl}}"],
+              "path": ["v1", "search", "vesselcharter", "searches", "results"]
+            },
+            "description": "Returns ranked Exact/Similar vessel charter listings.\n\n**Body:** `vessel_charter_search_id`"
+          },
+          "response": []
+        },
+        {
+          "name": "Sales & Purchase Search Results (scored)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "pm.test('Has exact + similar + scoring', function () {",
+                  "  pm.expect(json.data).to.have.property('exact');",
+                  "  pm.expect(json.data).to.have.property('similar');",
+                  "  pm.expect(json.data).to.have.property('scoring');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sales_purchase_search_id\": \"{{sales_purchase_search_id}}\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/v1/search/salespurchase/searches/results",
+              "host": ["{{baseUrl}}"],
+              "path": ["v1", "search", "salespurchase", "searches", "results"]
+            },
+            "description": "Returns ranked Exact/Similar sales/purchase listings.\n\n**Body:** `sales_purchase_search_id`"
+          },
+          "response": []
+        }
+      ]
+    }
+  ],
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "const method = pm.request.method;",
+          "if (['POST', 'PUT', 'PATCH', 'DELETE'].includes(method)) {",
+          "  let token = pm.collectionVariables.get('xsrfToken');",
+          "  if (!token) {",
+          "    const cookie = pm.cookies.get('XSRF-TOKEN');",
+          "    if (cookie) {",
+          "      token = decodeURIComponent(cookie);",
+          "      pm.collectionVariables.set('xsrfToken', token);",
+          "    }",
+          "  }",
+          "  if (token) {",
+          "    pm.request.headers.upsert({ key: 'X-XSRF-TOKEN', value: token });",
+          "  }",
+          "}"
+        ]
+      }
+    }
+  ],
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:8000" },
+    { "key": "email", "value": "hassan@crosswayconsulting.com" },
+    { "key": "password", "value": "Cross@123456" },
+    { "key": "cargo_search_id", "value": "" },
+    { "key": "vessel_charter_search_id", "value": "" },
+    { "key": "sales_purchase_search_id", "value": "" },
+    { "key": "xsrfToken", "value": "" }
+  ]
+}

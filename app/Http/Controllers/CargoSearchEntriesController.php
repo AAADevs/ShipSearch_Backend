@@ -15,6 +15,9 @@ use App\Models\User;
 use App\Models\SearchSettings;
 use App\Models\UserHasChat;
 use App\Models\v1\Cargo;
+use App\Services\Search\SearchQueryHelper;
+use App\Services\Search\SearchResultRanker;
+use App\Services\Search\SearchScoreEngine;
 use Illuminate\Encryption\Encrypter;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -366,20 +369,42 @@ class CargoSearchEntriesController extends Controller
             $cfg = SearchSettings::forType(1);
             $ops = $cfg['similar_operators'] ?? [];
             $ops_exact = $cfg['exact_operators'] ?? [];
+            $mode = SearchSettings::resolveMode($cfg);
 
             if (empty($cargo_search_entry)) {
                 return Helper::apiResponse(false, 'Cargo search entry not found!');
             }
 
-            // cargo type
-            $cargo_type_id_query = '';
-            $explodedIds = explode(',', $cargo_search_entry->cargo_type_id);
-            if (!empty($explodedIds)) {
-                foreach ($explodedIds as $id) {
-                    if (!empty($cargo_type_id_query)) $cargo_type_id_query .= ' OR ';
-                    $cargo_type_id_query .= ' FIND_IN_SET("' . $id . '" , cargo_type_id) ';
-                }
+            if ($mode === SearchSettings::MODE_SCORING_ONLY) {
+                $candidates = Cargo::with(['company'])
+                    ->select($this->QUERY_COLUMNS)
+                    ->where('laycan_date_to', '>=', now())
+                    ->orderBy($sortBy, $sortOrder)
+                    ->limit(SearchQueryHelper::candidateLimit($cfg))
+                    ->get();
+
+                $ranked = SearchResultRanker::rank(
+                    [],
+                    $candidates,
+                    $cfg,
+                    fn ($listing, $settings) => SearchScoreEngine::scoreCargo($cargo_search_entry, $listing, $settings)
+                );
+
+                return Helper::apiResponse(true, 'Search results fetched!', [
+                    'exact' => $ranked['exact'],
+                    'similar' => $ranked['similar'],
+                    'available_columns' => $columns,
+                    'scoring' => SearchQueryHelper::scoringMeta($cfg),
+                ], 200);
             }
+
+            // cargo type (expanded via compatibility matrix in hybrid mode)
+            $cargo_type_id_query = SearchQueryHelper::findInSetQuery(
+                'cargo_type_id',
+                $cargo_search_entry->cargo_type_id,
+                'cargo',
+                $cfg
+            );
 
             // loading region
             $loading_region_id_query = '';
@@ -519,16 +544,18 @@ class CargoSearchEntriesController extends Controller
                 ->orderBy($sortBy, $sortOrder)
                 ->get();
 
-            // // Encryption START
-            // $encrypter = new Encrypter(base64_decode('DluI9Xu78AHpgdSxsaLNCubUML80qMIiLpidC8CK47Q=') , 'AES-256-GCM');
-            // $encrypted_exact = $encrypter->encryptString(json_encode($cargo_search_results_exact));
-            // $encrypted_similar = $encrypter->encryptString(json_encode($cargo_search_results_similar));
-            // // Encryption END
+            $ranked = SearchResultRanker::rank(
+                $cargo_search_results_exact,
+                $cargo_search_results_similar,
+                $cfg,
+                fn ($listing, $settings) => SearchScoreEngine::scoreCargo($cargo_search_entry, $listing, $settings)
+            );
 
             return Helper::apiResponse(true, 'Search results fetched!', [
-                'exact' => $cargo_search_results_exact,
-                'similar' => $cargo_search_results_similar,
-                'available_columns' => $columns
+                'exact' => $ranked['exact'],
+                'similar' => $ranked['similar'],
+                'available_columns' => $columns,
+                'scoring' => SearchQueryHelper::scoringMeta($cfg),
             ], 200);
         } catch (Throwable $th) {
             return Helper::apiResponse(false, $th->getMessage());
