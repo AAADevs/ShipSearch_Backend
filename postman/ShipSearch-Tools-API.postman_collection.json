@@ -1,0 +1,755 @@
+{
+  "info": {
+    "name": "ShipSearch \u2014 Maritime Tools API",
+    "description": "Offline maritime calculators (quick calcs, voyage estimator, scenario analysis).\n\n## Setup\n1. Set collection variables baseUrl, email, password.\n2. Run Auth > Get CSRF Cookie, then Login.\n3. Call Tools endpoints.\n\n## Docs\nSee backend/docs/tools/.\n\n## Envelope\n{ success, message, data, status_code }",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Auth",
+      "item": [
+        {
+          "name": "Get CSRF Cookie",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "let token = pm.cookies.get('XSRF-TOKEN');",
+                  "if (!token) {",
+                  "  const setCookieHeaders = pm.response.headers",
+                  "    .filter((h) => h.key.toLowerCase() === 'set-cookie')",
+                  "    .map((h) => h.value);",
+                  "  for (const header of setCookieHeaders) {",
+                  "    const match = header.match(/XSRF-TOKEN=([^;]+)/);",
+                  "    if (match) { token = match[1]; break; }",
+                  "  }",
+                  "}",
+                  "if (token) {",
+                  "  token = decodeURIComponent(token);",
+                  "  pm.collectionVariables.set('xsrfToken', token);",
+                  "}",
+                  "pm.test('XSRF-TOKEN captured', function () {",
+                  "  pm.expect(token).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/sanctum/csrf-cookie",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "sanctum",
+                "csrf-cookie"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Login",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-XSRF-TOKEN",
+                "value": "{{xsrfToken}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\",\n  \"device_type\": \"WEB\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "login"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Quick Calculators",
+      "item": [
+        {
+          "name": "Voyage Duration",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-XSRF-TOKEN",
+                "value": "{{xsrfToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/tools/calc/voyage-duration",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "tools",
+                "calc",
+                "voyage-duration"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"distance_nm\": 5298,\n  \"speed_knots\": 13\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Bunker",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-XSRF-TOKEN",
+                "value": "{{xsrfToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/tools/calc/bunker",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "tools",
+                "calc",
+                "bunker"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"consumption_tpd\": 26,\n  \"days\": 17,\n  \"price_per_tonne\": 95\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Freight",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-XSRF-TOKEN",
+                "value": "{{xsrfToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/tools/calc/freight",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "tools",
+                "calc",
+                "freight"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"cargo_mt\": 54700,\n  \"rate_per_mt\": 25\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Commission",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-XSRF-TOKEN",
+                "value": "{{xsrfToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/tools/calc/commission",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "tools",
+                "calc",
+                "commission"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"freight\": 1367500,\n  \"commission_pct\": 0.0375\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Hire",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-XSRF-TOKEN",
+                "value": "{{xsrfToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/tools/calc/hire",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "tools",
+                "calc",
+                "hire"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"hire_per_day\": 4000,\n  \"days\": 66\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Profit",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-XSRF-TOKEN",
+                "value": "{{xsrfToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/tools/calc/profit",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "tools",
+                "calc",
+                "profit"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"revenue\": 1316218.75,\n  \"expenses\": 319705\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "CO2",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-XSRF-TOKEN",
+                "value": "{{xsrfToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/tools/calc/co2",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "tools",
+                "calc",
+                "co2"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fuel_tonnes\": 1370,\n  \"fuel_type\": \"residual_fo\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "TCE",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-XSRF-TOKEN",
+                "value": "{{xsrfToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/tools/calc/tce",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "tools",
+                "calc",
+                "tce"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"net_voyage_revenue\": 996513.75,\n  \"voyage_days\": 66\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Units NM to KM",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-XSRF-TOKEN",
+                "value": "{{xsrfToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/tools/calc/units",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "tools",
+                "calc",
+                "units"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"from\": \"nm\",\n  \"to\": \"km\",\n  \"value\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Voyage Estimator",
+      "item": [
+        {
+          "name": "Estimate (Figure 2 Manual)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-XSRF-TOKEN",
+                "value": "{{xsrfToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/tools/voyage-estimate",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "tools",
+                "voyage-estimate"
+              ]
+            },
+            "description": "Expect TCE \u2248 15098.69",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"compute_days\": false,\n  \"vessel\": {\n    \"name\": \"Panamax\",\n    \"sdwat\": 63000,\n    \"constants\": 400,\n    \"bunkers_onboard\": 450,\n    \"draft_fresh\": 7457\n  },\n  \"speeds\": {\n    \"ballast\": 13,\n    \"laden\": 13\n  },\n  \"consumption\": {\n    \"ballast\": {\n      \"fo\": 26,\n      \"diesel\": 2.5\n    },\n    \"laden\": {\n      \"fo\": 29,\n      \"diesel\": 2.5\n    },\n    \"port\": {\n      \"fo\": 0,\n      \"diesel\": 2.5\n    },\n    \"canal\": {\n      \"fo\": 29,\n      \"diesel\": 0\n    },\n    \"bad_weather\": {\n      \"fo\": 29,\n      \"diesel\": 2.5\n    }\n  },\n  \"legs\": [\n    {\n      \"from\": \"Santos\",\n      \"to\": \"New Orleans\",\n      \"miles\": 5298,\n      \"mode\": \"B\",\n      \"days\": 17,\n      \"price_fo\": 95,\n      \"price_diesel\": 150\n    },\n    {\n      \"from\": \"New Orleans\",\n      \"to\": \"Cristobal\",\n      \"miles\": 1390,\n      \"mode\": \"L\",\n      \"days\": 5,\n      \"price_fo\": 95,\n      \"price_diesel\": 150\n    },\n    {\n      \"from\": \"Cristobal\",\n      \"to\": \"Balboa\",\n      \"miles\": 0,\n      \"mode\": \"C\",\n      \"days\": 1,\n      \"price_fo\": 95,\n      \"price_diesel\": 150\n    },\n    {\n      \"from\": \"Balboa\",\n      \"to\": \"Los Angeles\",\n      \"miles\": 2912,\n      \"mode\": \"L\",\n      \"days\": 10,\n      \"price_fo\": 95,\n      \"price_diesel\": 150\n    },\n    {\n      \"from\": \"Los Angeles\",\n      \"to\": \"Yokohama\",\n      \"miles\": 4839,\n      \"mode\": \"L\",\n      \"days\": 16,\n      \"price_fo\": 65,\n      \"price_diesel\": 135\n    }\n  ],\n  \"ports\": [\n    {\n      \"name\": \"New Orleans\",\n      \"days\": 8,\n      \"cost\": 45000,\n      \"type\": \"L\",\n      \"price_fo\": 95,\n      \"price_diesel\": 150\n    },\n    {\n      \"name\": \"Yokohama\",\n      \"days\": 8,\n      \"cost\": 55000,\n      \"type\": \"D\",\n      \"price_fo\": 65,\n      \"price_diesel\": 135\n    }\n  ],\n  \"cargo\": {\n    \"quantity\": 54700,\n    \"freight_rate\": 25,\n    \"commission\": 0.0375\n  },\n  \"costs\": {\n    \"canal_dues\": 70000,\n    \"extra_costs\": 10000,\n    \"daily_running_cost\": 4000,\n    \"idle_days\": 1,\n    \"idle_price_fo\": 95,\n    \"idle_price_diesel\": 150\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Demo Estimate",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "X-XSRF-TOKEN",
+                "value": "{{xsrfToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/tools/voyage-estimate/demo",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "tools",
+                "voyage-estimate",
+                "demo"
+              ]
+            },
+            "description": "Returns golden Figure 2 Manual input + result."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Scenario Analysis",
+      "item": [
+        {
+          "name": "Compare A/B/C",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-XSRF-TOKEN",
+                "value": "{{xsrfToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/tools/scenario",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "tools",
+                "scenario"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"baseline\": {\n    \"compute_days\": false,\n    \"vessel\": {\n      \"name\": \"Panamax\",\n      \"sdwat\": 63000,\n      \"constants\": 400,\n      \"bunkers_onboard\": 450,\n      \"draft_fresh\": 7457\n    },\n    \"speeds\": {\n      \"ballast\": 13,\n      \"laden\": 13\n    },\n    \"consumption\": {\n      \"ballast\": {\n        \"fo\": 26,\n        \"diesel\": 2.5\n      },\n      \"laden\": {\n        \"fo\": 29,\n        \"diesel\": 2.5\n      },\n      \"port\": {\n        \"fo\": 0,\n        \"diesel\": 2.5\n      },\n      \"canal\": {\n        \"fo\": 29,\n        \"diesel\": 0\n      },\n      \"bad_weather\": {\n        \"fo\": 29,\n        \"diesel\": 2.5\n      }\n    },\n    \"legs\": [\n      {\n        \"from\": \"Santos\",\n        \"to\": \"New Orleans\",\n        \"miles\": 5298,\n        \"mode\": \"B\",\n        \"days\": 17,\n        \"price_fo\": 95,\n        \"price_diesel\": 150\n      },\n      {\n        \"from\": \"New Orleans\",\n        \"to\": \"Cristobal\",\n        \"miles\": 1390,\n        \"mode\": \"L\",\n        \"days\": 5,\n        \"price_fo\": 95,\n        \"price_diesel\": 150\n      },\n      {\n        \"from\": \"Cristobal\",\n        \"to\": \"Balboa\",\n        \"miles\": 0,\n        \"mode\": \"C\",\n        \"days\": 1,\n        \"price_fo\": 95,\n        \"price_diesel\": 150\n      },\n      {\n        \"from\": \"Balboa\",\n        \"to\": \"Los Angeles\",\n        \"miles\": 2912,\n        \"mode\": \"L\",\n        \"days\": 10,\n        \"price_fo\": 95,\n        \"price_diesel\": 150\n      },\n      {\n        \"from\": \"Los Angeles\",\n        \"to\": \"Yokohama\",\n        \"miles\": 4839,\n        \"mode\": \"L\",\n        \"days\": 16,\n        \"price_fo\": 65,\n        \"price_diesel\": 135\n      }\n    ],\n    \"ports\": [\n      {\n        \"name\": \"New Orleans\",\n        \"days\": 8,\n        \"cost\": 45000,\n        \"type\": \"L\",\n        \"price_fo\": 95,\n        \"price_diesel\": 150\n      },\n      {\n        \"name\": \"Yokohama\",\n        \"days\": 8,\n        \"cost\": 55000,\n        \"type\": \"D\",\n        \"price_fo\": 65,\n        \"price_diesel\": 135\n      }\n    ],\n    \"cargo\": {\n      \"quantity\": 54700,\n      \"freight_rate\": 25,\n      \"commission\": 0.0375\n    },\n    \"costs\": {\n      \"canal_dues\": 70000,\n      \"extra_costs\": 10000,\n      \"daily_running_cost\": 4000,\n      \"idle_days\": 1,\n      \"idle_price_fo\": 95,\n      \"idle_price_diesel\": 150\n    }\n  },\n  \"scenarios\": {\n    \"A\": {\n      \"label\": \"Freight +1\",\n      \"freight_rate\": 26\n    },\n    \"B\": {\n      \"label\": \"Bunker FO +10\",\n      \"bunker_price_fo_delta\": 10\n    },\n    \"C\": {\n      \"label\": \"Hire 5000\",\n      \"daily_running_cost\": 5000\n    }\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Laytime & Demurrage",
+      "item": [
+        {
+          "name": "Laytime Calculate",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-XSRF-TOKEN",
+                "value": "{{xsrfToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/tools/laytime",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "tools",
+                "laytime"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nor_at\": \"2026-07-01T08:00:00\",\n  \"commence_at\": \"2026-07-01T14:00:00\",\n  \"complete_at\": \"2026-07-07T02:00:00\",\n  \"terms\": [\n    \"SHEX\",\n    \"WWD\"\n  ],\n  \"allowed_hours\": 120,\n  \"demurrage_rate_per_day\": 18000,\n  \"despatch_rate_per_day\": 9000,\n  \"interruptions\": [\n    {\n      \"start\": \"2026-07-03T10:00:00\",\n      \"end\": \"2026-07-03T18:00:00\",\n      \"reason\": \"rain\"\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Laytime Demo",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "X-XSRF-TOKEN",
+                "value": "{{xsrfToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/tools/laytime/demo",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "tools",
+                "laytime",
+                "demo"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Demurrage PDF Example",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-XSRF-TOKEN",
+                "value": "{{xsrfToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/tools/demurrage",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "tools",
+                "demurrage"
+              ]
+            },
+            "description": "Expect demurrage 11250",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"allowed_hours\": 120,\n  \"used_hours\": 135,\n  \"demurrage_rate_per_day\": 18000\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://127.0.0.1:8000"
+    },
+    {
+      "key": "email",
+      "value": ""
+    },
+    {
+      "key": "password",
+      "value": ""
+    },
+    {
+      "key": "xsrfToken",
+      "value": ""
+    }
+  ]
+}
