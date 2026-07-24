@@ -25,6 +25,7 @@ use App\Http\Controllers\UserController;
 use App\Http\Controllers\v1\AnalyticsController;
 use App\Http\Controllers\v1\CargoController;
 use App\Http\Controllers\v1\MatchController;
+use App\Http\Controllers\v1\ToolsController;
 use App\Http\Controllers\v1\VesselCharterController;
 use App\Http\Controllers\VesselCharterSearchEntriesController;
 use App\Http\Controllers\VesselsController;
@@ -168,6 +169,24 @@ Route::group(['prefix' => 'v1', 'middleware' => ['web', PermissionMiddleware::cl
             // Analytics (load board dashboard cards)
             Route::group(['prefix' => 'analytics'], function () {
                 Route::get('/dashboard', [AnalyticsController::class, 'dashboard'])->name('name.PERMISSION.view_home');
+            });
+            // Maritime calculator tools (offline math — VoyageEstimates.xls aligned)
+            Route::group(['prefix' => 'tools'], function () {
+                Route::post('calc/voyage-duration', [ToolsController::class, 'voyageDuration'])->name('name.PERMISSION.view_tools_ais');
+                Route::post('calc/bunker', [ToolsController::class, 'bunker'])->name('name.PERMISSION.view_tools_ais');
+                Route::post('calc/freight', [ToolsController::class, 'freight'])->name('name.PERMISSION.view_tools_ais');
+                Route::post('calc/commission', [ToolsController::class, 'commission'])->name('name.PERMISSION.view_tools_ais');
+                Route::post('calc/hire', [ToolsController::class, 'hire'])->name('name.PERMISSION.view_tools_ais');
+                Route::post('calc/profit', [ToolsController::class, 'profit'])->name('name.PERMISSION.view_tools_ais');
+                Route::post('calc/co2', [ToolsController::class, 'co2'])->name('name.PERMISSION.view_tools_ais');
+                Route::post('calc/tce', [ToolsController::class, 'tce'])->name('name.PERMISSION.view_tools_ais');
+                Route::post('calc/units', [ToolsController::class, 'units'])->name('name.PERMISSION.view_tools_ais');
+                Route::post('voyage-estimate', [ToolsController::class, 'voyageEstimate'])->name('name.PERMISSION.view_tools_ais');
+                Route::get('voyage-estimate/demo', [ToolsController::class, 'voyageEstimateDemo'])->name('name.PERMISSION.view_tools_ais');
+                Route::post('scenario', [ToolsController::class, 'scenario'])->name('name.PERMISSION.view_tools_ais');
+                Route::post('laytime', [ToolsController::class, 'laytime'])->name('name.PERMISSION.view_tools_ais');
+                Route::get('laytime/demo', [ToolsController::class, 'laytimeDemo'])->name('name.PERMISSION.view_tools_ais');
+                Route::post('demurrage', [ToolsController::class, 'demurrage'])->name('name.PERMISSION.view_tools_ais');
             });
             // Vessel & Charter
             Route::group(['prefix' => 'vesselcharter'], function () {
