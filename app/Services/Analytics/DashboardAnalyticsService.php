@@ -24,6 +24,42 @@ class DashboardAnalyticsService
         self::SCOPE_USER,
     ];
 
+    /**
+     * Build dashboard analytics for the current viewer.
+     *
+     * Guests receive only `platform`. Authenticated users receive
+     * `platform`, `organization` (company scope), and `user`.
+     */
+    public function dashboardForViewer(bool $authenticated, int $periodDays = 7): array
+    {
+        $periodDays = max(1, min($periodDays, 90));
+
+        $payload = [
+            'period_days' => $periodDays,
+            'period_label' => "Last {$periodDays} days",
+            'platform' => $this->dashboard(self::SCOPE_PLATFORM, $periodDays),
+        ];
+
+        if (!$authenticated) {
+            $payload['available_scopes'] = [self::SCOPE_PLATFORM];
+
+            return $payload;
+        }
+
+        $user = Auth::user();
+        $payload['organization'] = !empty($user?->company_id)
+            ? $this->dashboard(self::SCOPE_COMPANY, $periodDays)
+            : null;
+        $payload['user'] = $this->dashboard(self::SCOPE_USER, $periodDays);
+        $payload['available_scopes'] = [
+            self::SCOPE_PLATFORM,
+            'organization',
+            self::SCOPE_USER,
+        ];
+
+        return $payload;
+    }
+
     public function dashboard(string $scope = self::SCOPE_PLATFORM, int $periodDays = 7): array
     {
         $scope = strtolower($scope);

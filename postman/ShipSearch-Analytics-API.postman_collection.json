@@ -2,7 +2,7 @@
   "info": {
     "_postman_id": "bb50549f-184d-468a-b619-b251fc37cfd3",
     "name": "ShipSearch — Dashboard Analytics API",
-    "description": "Postman collection for the ShipSearch load-board dashboard analytics API.\n\n## Setup\n1. Import this collection into Postman.\n2. Set `baseUrl`, `email`, and `password` in collection variables.\n3. Run **Auth → Get CSRF Cookie**.\n4. Run **Auth → Login**.\n5. Run an analytics request.\n\nPostman retains the Sanctum session cookie automatically. The collection pre-request script adds `X-XSRF-TOKEN` to state-changing requests.\n\n## Analytics filters\n- `scope`: `platform`, `company`, or `user` (API default: `platform`)\n- `periodDays`: integer from `1` to `90` (API default: `7`)\n\n`company` scope requires the authenticated user to belong to a company.\n\n## Response\nThe response contains five cards: active cargo listings, vessels for charter, ships for sale, new cargo matches, and new vessel matches.",
+    "description": "Postman collection for the ShipSearch load-board dashboard analytics API.\n\n## Setup\n1. Import this collection into Postman.\n2. Set `baseUrl`, `email`, and `password` in collection variables.\n3. Run **Auth → Get CSRF Cookie** (needed for login; guest analytics also works after CSRF).\n4. Optionally run **Auth → Login** for the authenticated response.\n5. Run an analytics request.\n\nPostman retains the Sanctum session cookie automatically. The collection pre-request script adds `X-XSRF-TOKEN` to state-changing requests.\n\n## Auth behaviour\n- **Guests** (no login): response includes only `platform`.\n- **Authenticated**: response includes `platform`, `organization` (company scope; `null` if user has no company), and `user`.\n- Guests are not rejected with 401.\n\n## Filters\n- `period_days`: integer from `1` to `90` (API default: `7`)\n\n## Response\nEach scope object contains five cards: active cargo listings, vessels for charter, ships for sale, new cargo matches, and new vessel matches.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "item": [
@@ -102,21 +102,11 @@
               {
                 "key": "Content-Type",
                 "value": "application/json"
-              },
-              {
-                "key": "X-XSRF-TOKEN",
-                "value": "{{xsrfToken}}",
-                "description": "Automatically populated by Get CSRF Cookie."
               }
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\",\n  \"device_type\": \"POSTMAN\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
+              "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\"\n}"
             },
             "url": {
               "raw": "{{baseUrl}}/login",
@@ -135,10 +125,10 @@
     },
     {
       "name": "Dashboard Analytics",
-      "description": "Analytics card requests using platform, company, user, or variable-driven filters.",
+      "description": "Guest and authenticated dashboard analytics. Guests get platform only; authenticated users get platform, organization, and user.",
       "item": [
         {
-          "name": "Platform Analytics (Default)",
+          "name": "Guest Analytics (Platform Only)",
           "event": [
             {
               "listen": "test",
@@ -150,21 +140,13 @@
                   "});",
                   "",
                   "const json = pm.response.json();",
-                  "pm.test('Platform analytics payload is valid', function () {",
+                  "pm.test('Guest payload is platform-only', function () {",
                   "  pm.expect(json.success).to.eql(true);",
-                  "  pm.expect(json.data.scope).to.eql('platform');",
-                  "  pm.expect(json.data.cards).to.be.an('array').with.lengthOf(5);",
-                  "});",
-                  "",
-                  "pm.test('All expected cards are present', function () {",
-                  "  const keys = json.data.cards.map((card) => card.key);",
-                  "  pm.expect(keys).to.include.members([",
-                  "    'active_cargo_listings',",
-                  "    'vessel_for_charter',",
-                  "    'ships_for_sale',",
-                  "    'new_cargo_matches',",
-                  "    'new_vessel_matches'",
-                  "  ]);",
+                  "  pm.expect(json.data).to.have.property('platform');",
+                  "  pm.expect(json.data).to.not.have.property('organization');",
+                  "  pm.expect(json.data).to.not.have.property('user');",
+                  "  pm.expect(json.data.platform.cards).to.be.an('array').with.lengthOf(5);",
+                  "  pm.expect(json.data.available_scopes).to.eql(['platform']);",
                   "});"
                 ]
               }
@@ -189,82 +171,12 @@
                 "dashboard"
               ]
             },
-            "description": "Returns platform-wide load-board analytics using the API defaults: platform scope and the last 7 days."
+            "description": "Unauthenticated request. Returns platform analytics only (no 401)."
           },
           "response": []
         },
         {
-          "name": "Company Analytics",
-          "request": {
-            "method": "GET",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              }
-            ],
-            "url": {
-              "raw": "{{baseUrl}}/v1/analytics/dashboard?scope=company&period_days={{periodDays}}",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "v1",
-                "analytics",
-                "dashboard"
-              ],
-              "query": [
-                {
-                  "key": "scope",
-                  "value": "company"
-                },
-                {
-                  "key": "period_days",
-                  "value": "{{periodDays}}"
-                }
-              ]
-            },
-            "description": "Returns analytics for the authenticated user's company. The user must have a `company_id`."
-          },
-          "response": []
-        },
-        {
-          "name": "User Analytics",
-          "request": {
-            "method": "GET",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              }
-            ],
-            "url": {
-              "raw": "{{baseUrl}}/v1/analytics/dashboard?scope=user&period_days={{periodDays}}",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "v1",
-                "analytics",
-                "dashboard"
-              ],
-              "query": [
-                {
-                  "key": "scope",
-                  "value": "user"
-                },
-                {
-                  "key": "period_days",
-                  "value": "{{periodDays}}"
-                }
-              ]
-            },
-            "description": "Returns analytics for listings posted by the authenticated user."
-          },
-          "response": []
-        },
-        {
-          "name": "Analytics (Variables)",
+          "name": "Authenticated Analytics (All Scopes)",
           "event": [
             {
               "listen": "test",
@@ -276,11 +188,24 @@
                   "});",
                   "",
                   "const json = pm.response.json();",
-                  "pm.test('Analytics response shape is valid', function () {",
+                  "pm.test('Authenticated payload includes all scopes', function () {",
                   "  pm.expect(json.success).to.eql(true);",
-                  "  pm.expect(json.data.scope).to.eql(pm.variables.replaceIn('{{scope}}'));",
-                  "  pm.expect(json.data.period_days).to.eql(Number(pm.variables.replaceIn('{{periodDays}}')));",
-                  "  pm.expect(json.data.cards).to.be.an('array').with.lengthOf(5);",
+                  "  pm.expect(json.data).to.have.property('platform');",
+                  "  pm.expect(json.data).to.have.property('organization');",
+                  "  pm.expect(json.data).to.have.property('user');",
+                  "  pm.expect(json.data.platform.cards).to.be.an('array').with.lengthOf(5);",
+                  "  pm.expect(json.data.user.cards).to.be.an('array').with.lengthOf(5);",
+                  "});",
+                  "",
+                  "pm.test('All expected platform cards are present', function () {",
+                  "  const keys = json.data.platform.cards.map((card) => card.key);",
+                  "  pm.expect(keys).to.include.members([",
+                  "    'active_cargo_listings',",
+                  "    'vessel_for_charter',",
+                  "    'ships_for_sale',",
+                  "    'new_cargo_matches',",
+                  "    'new_vessel_matches'",
+                  "  ]);",
                   "});"
                 ]
               }
@@ -295,7 +220,7 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/v1/analytics/dashboard?scope={{scope}}&period_days={{periodDays}}",
+              "raw": "{{baseUrl}}/v1/analytics/dashboard?period_days={{periodDays}}",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -306,18 +231,12 @@
               ],
               "query": [
                 {
-                  "key": "scope",
-                  "value": "{{scope}}",
-                  "description": "platform, company, or user"
-                },
-                {
                   "key": "period_days",
-                  "value": "{{periodDays}}",
-                  "description": "Integer from 1 to 90"
+                  "value": "{{periodDays}}"
                 }
               ]
             },
-            "description": "Reusable request controlled by the collection variables `scope` and `periodDays`."
+            "description": "Authenticated request. Returns platform, organization (null if no company), and user analytics."
           },
           "response": []
         }
@@ -366,11 +285,6 @@
     {
       "key": "password",
       "value": "",
-      "type": "string"
-    },
-    {
-      "key": "scope",
-      "value": "platform",
       "type": "string"
     },
     {
