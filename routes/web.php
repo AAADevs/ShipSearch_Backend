@@ -166,10 +166,6 @@ Route::group(['prefix' => 'v1', 'middleware' => ['web', PermissionMiddleware::cl
                 Route::post('cargo/vessels', [MatchController::class, 'vesselsForCargo'])->name('name.PERMISSION.view_cargo');
                 Route::post('vessel/cargos', [MatchController::class, 'cargosForVessel'])->name('name.PERMISSION.view_vessel_for_charter');
             });
-            // Analytics (load board dashboard cards)
-            Route::group(['prefix' => 'analytics'], function () {
-                Route::get('/dashboard', [AnalyticsController::class, 'dashboard'])->name('name.PERMISSION.view_home');
-            });
             // Maritime calculator tools (offline math — VoyageEstimates.xls aligned)
             Route::group(['prefix' => 'tools'], function () {
                 Route::post('calc/voyage-duration', [ToolsController::class, 'voyageDuration'])->name('name.PERMISSION.view_tools_ais');
@@ -358,6 +354,10 @@ Route::group(['prefix' => 'v1', 'middleware' => ['web', PermissionMiddleware::cl
         Route::get('/cargo/{id}', [CargoController::class, 'show'])->name('name.PERMISSION.view_cargo_latest_cargos');
         Route::get('/vessel/{id}', [VesselCharterController::class, 'show'])->name('name.PERMISSION.view_vessel_for_charter_latest_cargos');
         Route::get('/sales/{id}', [SalesPurchaseController::class, 'show'])->name('name.PERMISSION.view_vessel_for_sale_latest_cargos');
+    });
+    // Analytics (guest + authenticated) — guests get platform only; auth users get all scopes
+    Route::group(['prefix' => 'analytics'], function () {
+        Route::get('/dashboard', [AnalyticsController::class, 'dashboard'])->name('name.PERMISSION.view_home');
     });
     // validation
     Route::group(['prefix' => 'validate'], function () {

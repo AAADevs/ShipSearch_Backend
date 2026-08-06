@@ -403,6 +403,15 @@ class CompanyController extends Controller
                     'useremail' => $user->email,
                 ], 'CompanyCreationRequestCompanyAdmin');
 
+                $companyEmail = $request->get('company_email');
+                if (!empty($companyEmail) && strcasecmp($companyEmail, $user->email) !== 0) {
+                    Helper::dispatchMailingJob([
+                        'username' => $user->name,
+                        'useremail' => $companyEmail,
+                        'url' => env('FRONTEND_URL', 'https://www.shipsearch.com') . '/profile/company-admin-portal',
+                    ], 'UserRegistrationVerificationThroughCompanyEmail');
+                }
+
                 return Helper::apiResponse(true, 'Your company registration request has been submitted. Our team will review it and get back to you soon.', [], 200);
             } catch (Exception $e) {
                 DB::rollBack();

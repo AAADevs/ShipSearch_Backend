@@ -927,14 +927,10 @@ class SalesPurchaseController extends Controller
                 return $excelGen;
             } else if ($exportType == 'email') {
                 if (!empty($user->email)) {
-                    Mail::send([], [], function ($message) use ($user, $excelGen, $fileName) {
-                        $message->from('exports@shipsearch.com');
-                        $message->to($user->email);
-                        $message->subject('Ship Search | Export');
-                        $message->text('Your Searchsearch export is ready. Please see the attachment.');
-                        $message->attach($excelGen->getFile(), ['as' => $fileName]);
-                    });
-                    return Helper::apiResponse(true, 'Export email sent!', [], 200);
+                    if (Helper::emailSearchExport($user, $excelGen, $fileName)) {
+                        return Helper::apiResponse(true, 'Export email sent!', [], 200);
+                    }
+                    return Helper::apiResponse(false, 'Unable to queue export email.');
                 }
                 return Helper::apiResponse(false, 'Email export not available.');
             }

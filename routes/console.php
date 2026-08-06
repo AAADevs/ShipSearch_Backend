@@ -14,3 +14,4 @@ Schedule::command('otp:clean')->daily();
 Schedule::command('app:clear-guest-searches-command')->everyFifteenMinutes();
 Schedule::command('disposable:update')->weekly();
 Schedule::command('matches:prune-stale')->daily();
+Schedule::command('emails:send-reminders')->dailyAt('09:00');

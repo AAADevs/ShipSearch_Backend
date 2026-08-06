@@ -5,7 +5,6 @@ namespace App\Http\Controllers;
 use App\Helpers\Helper;
 use App\Models\EarlyAccess;
 use App\Http\Controllers\Controller;
-use App\Mail\EarlyAccess as MailEarlyAccess;
 use App\Mail\EarlyAccessBackOffice;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -64,11 +63,11 @@ class EarlyAccessController extends Controller
                 return Helper::apiResponse(false , 'Your request has already been submitted.');
             }
 
-            Mail::to($request->get('personal_email'))->send(new MailEarlyAccess([
-                'first_name' => ucfirst($request->get('first_name')),
-                'last_name' => ucfirst($request->get('last_name')),
-                'personal_email' => $request->get('personal_email'),
-            ]));
+            Helper::dispatchMailingJob([
+                'username' => ucfirst($request->get('first_name')),
+                'useremail' => $request->get('personal_email'),
+                'url' => env('FRONTEND_URL', 'https://www.shipsearch.com') . '/register',
+            ], 'InitialRegistrationInvitation');
 
             if(app()->environment('production') && env('BACK_OFFICE_EMAIL'))
             {
