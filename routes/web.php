@@ -130,7 +130,7 @@ Route::group(['prefix' => 'v1', 'middleware' => ['web', PermissionMiddleware::cl
         Route::group(['prefix' => 'user'], function () {
             Route::get('/', [UserController::class, 'index'])->name('name.PERMISSION.view_profile');
             Route::post('/', [UserController::class, 'update'])->name('name.PERMISSION.update_profile');
-            Route::post('/update-contact', [UserController::class, 'update_contact_details'])->name('name.PERMISSION.update_profile');
+            Route::post('/update-contact', [UserController::class, 'update_contact_details'])->name('name.PERMISSION.update_profile.r2');
             Route::post('/update-profile-image', [UserController::class, 'updateCurrentProfileImage'])->name('name.PERMISSION.update_profile_image');
             Route::post('/update-credentials', [UserController::class, 'updateCredentials'])->name('name.PERMISSION.update_password');
         });
@@ -143,7 +143,7 @@ Route::group(['prefix' => 'v1', 'middleware' => ['web', PermissionMiddleware::cl
                 Route::match(['GET', 'POST'], 'search', [CompanyController::class, 'search'])->name('name.PERMISSION.search_company');
                 // Route::post('verify', [CompanyController::class, 'request_verification'])->name('name.PERMISSION.request_company_verification');
                 Route::post('store', [CompanyController::class, 'store'])->name('name.PERMISSION.create_company');
-                Route::post('cancel-create-request', [CompanyController::class, 'cancelCreateRequest'])->name('name.PERMISSION.create_company');
+                Route::post('cancel-create-request', [CompanyController::class, 'cancelCreateRequest'])->name('name.PERMISSION.create_company.r2');
                 Route::post('attach', [CompanyController::class, 'attach'])->name('name.PERMISSION.attach_company');
                 Route::post('update-documents', [CompanyController::class, 'updateDocs'])->name('name.PERMISSION.update_documents');
                 Route::get('requests', [CompanyController::class, 'get_all_requests'])->name('name.PERMISSION.view_all_requests');
@@ -169,20 +169,20 @@ Route::group(['prefix' => 'v1', 'middleware' => ['web', PermissionMiddleware::cl
             // Maritime calculator tools (offline math — VoyageEstimates.xls aligned)
             Route::group(['prefix' => 'tools'], function () {
                 Route::post('calc/voyage-duration', [ToolsController::class, 'voyageDuration'])->name('name.PERMISSION.view_tools_ais');
-                Route::post('calc/bunker', [ToolsController::class, 'bunker'])->name('name.PERMISSION.view_tools_ais');
-                Route::post('calc/freight', [ToolsController::class, 'freight'])->name('name.PERMISSION.view_tools_ais');
-                Route::post('calc/commission', [ToolsController::class, 'commission'])->name('name.PERMISSION.view_tools_ais');
-                Route::post('calc/hire', [ToolsController::class, 'hire'])->name('name.PERMISSION.view_tools_ais');
-                Route::post('calc/profit', [ToolsController::class, 'profit'])->name('name.PERMISSION.view_tools_ais');
-                Route::post('calc/co2', [ToolsController::class, 'co2'])->name('name.PERMISSION.view_tools_ais');
-                Route::post('calc/tce', [ToolsController::class, 'tce'])->name('name.PERMISSION.view_tools_ais');
-                Route::post('calc/units', [ToolsController::class, 'units'])->name('name.PERMISSION.view_tools_ais');
-                Route::post('voyage-estimate', [ToolsController::class, 'voyageEstimate'])->name('name.PERMISSION.view_tools_ais');
-                Route::get('voyage-estimate/demo', [ToolsController::class, 'voyageEstimateDemo'])->name('name.PERMISSION.view_tools_ais');
-                Route::post('scenario', [ToolsController::class, 'scenario'])->name('name.PERMISSION.view_tools_ais');
-                Route::post('laytime', [ToolsController::class, 'laytime'])->name('name.PERMISSION.view_tools_ais');
-                Route::get('laytime/demo', [ToolsController::class, 'laytimeDemo'])->name('name.PERMISSION.view_tools_ais');
-                Route::post('demurrage', [ToolsController::class, 'demurrage'])->name('name.PERMISSION.view_tools_ais');
+                Route::post('calc/bunker', [ToolsController::class, 'bunker'])->name('name.PERMISSION.view_tools_ais.r2');
+                Route::post('calc/freight', [ToolsController::class, 'freight'])->name('name.PERMISSION.view_tools_ais.r3');
+                Route::post('calc/commission', [ToolsController::class, 'commission'])->name('name.PERMISSION.view_tools_ais.r4');
+                Route::post('calc/hire', [ToolsController::class, 'hire'])->name('name.PERMISSION.view_tools_ais.r5');
+                Route::post('calc/profit', [ToolsController::class, 'profit'])->name('name.PERMISSION.view_tools_ais.r6');
+                Route::post('calc/co2', [ToolsController::class, 'co2'])->name('name.PERMISSION.view_tools_ais.r7');
+                Route::post('calc/tce', [ToolsController::class, 'tce'])->name('name.PERMISSION.view_tools_ais.r8');
+                Route::post('calc/units', [ToolsController::class, 'units'])->name('name.PERMISSION.view_tools_ais.r9');
+                Route::post('voyage-estimate', [ToolsController::class, 'voyageEstimate'])->name('name.PERMISSION.view_tools_ais.r10');
+                Route::get('voyage-estimate/demo', [ToolsController::class, 'voyageEstimateDemo'])->name('name.PERMISSION.view_tools_ais.r11');
+                Route::post('scenario', [ToolsController::class, 'scenario'])->name('name.PERMISSION.view_tools_ais.r12');
+                Route::post('laytime', [ToolsController::class, 'laytime'])->name('name.PERMISSION.view_tools_ais.r13');
+                Route::get('laytime/demo', [ToolsController::class, 'laytimeDemo'])->name('name.PERMISSION.view_tools_ais.r14');
+                Route::post('demurrage', [ToolsController::class, 'demurrage'])->name('name.PERMISSION.view_tools_ais.r15');
             });
             // Vessel & Charter
             Route::group(['prefix' => 'vesselcharter'], function () {
@@ -190,7 +190,7 @@ Route::group(['prefix' => 'v1', 'middleware' => ['web', PermissionMiddleware::cl
                 Route::post('store', [VesselCharterController::class, 'store'])->name('name.PERMISSION.create_vessel_for_charter');
                 Route::post('update', [VesselCharterController::class, 'update'])->name('name.PERMISSION.update_vessel_for_charter');
                 Route::post('delete', [VesselCharterController::class, 'destroy'])->name('name.PERMISSION.delete_vessel_for_charter');
-                Route::post('delete/image', [VesselCharterController::class, 'delete_image'])->name('name.PERMISSION.delete_vessel_for_charter');
+                Route::post('delete/image', [VesselCharterController::class, 'delete_image'])->name('name.PERMISSION.delete_vessel_for_charter.r2');
             });
             // Sales & Purchase
             Route::group(['prefix' => 'salespurchase'], function () {
@@ -198,7 +198,7 @@ Route::group(['prefix' => 'v1', 'middleware' => ['web', PermissionMiddleware::cl
                 Route::post('store', [SalesPurchaseController::class, 'store'])->name('name.PERMISSION.create_vessel_for_sale');
                 Route::post('update', [SalesPurchaseController::class, 'update'])->name('name.PERMISSION.update_vessel_for_sale');
                 Route::post('delete', [SalesPurchaseController::class, 'destroy'])->name('name.PERMISSION.delete_vessel_for_sale');
-                Route::post('delete/image', [SalesPurchaseController::class, 'delete_image'])->name('name.PERMISSION.delete_vessel_for_sale');
+                Route::post('delete/image', [SalesPurchaseController::class, 'delete_image'])->name('name.PERMISSION.delete_vessel_for_sale.r2');
             });
             // Auto Fill
             Route::group(['prefix' => 'favourite'], function () {
@@ -216,15 +216,15 @@ Route::group(['prefix' => 'v1', 'middleware' => ['web', PermissionMiddleware::cl
                 // chat
                 Route::group(['prefix' => 'chat'], function () {
                     Route::post('/', [ChatController::class, 'search'])->name('name.PERMISSION.search_chat');
-                    Route::post('item', [ChatController::class, 'getItemDetails'])->name('name.PERMISSION.search_chat');
+                    Route::post('item', [ChatController::class, 'getItemDetails'])->name('name.PERMISSION.search_chat.r2');
                 });
             });
             // messenger
             Route::group(['prefix' => 'messenger'], function () {
-                Route::post('chats', [ChatController::class, 'chats'])->name('name.PERMISSION.search_chat');
-                Route::post('chats/{UUID}', [ChatController::class, 'getChat'])->name('name.PERMISSION.search_chat');
-                Route::post('tabs/{UUID}', [ChatController::class, 'getTab'])->name('name.PERMISSION.search_chat');
-                Route::post('item/chat', [ChatController::class, 'getOrCreateChatByItem'])->name('name.PERMISSION.search_chat');
+                Route::post('chats', [ChatController::class, 'chats'])->name('name.PERMISSION.search_chat.r3');
+                Route::post('chats/{UUID}', [ChatController::class, 'getChat'])->name('name.PERMISSION.search_chat.r4');
+                Route::post('tabs/{UUID}', [ChatController::class, 'getTab'])->name('name.PERMISSION.search_chat.r5');
+                Route::post('item/chat', [ChatController::class, 'getOrCreateChatByItem'])->name('name.PERMISSION.search_chat.r6');
             });
             // Vessel Types
             Route::group(['prefix' => 'vessels'], function () {
@@ -244,10 +244,10 @@ Route::group(['prefix' => 'v1', 'middleware' => ['web', PermissionMiddleware::cl
             Route::group(['prefix' => 'notifications'], function () {
                 Route::get('/', [NotificationsController::class, 'index'])->name('name.PERMISSION.view_notifications');
                 Route::post('/read', [NotificationsController::class, 'update'])->name('name.PERMISSION.read_notifications');
-                Route::post('/read-all', [NotificationsController::class, 'update_all'])->name('name.PERMISSION.read_notifications');
+                Route::post('/read-all', [NotificationsController::class, 'update_all'])->name('name.PERMISSION.read_notifications.r2');
                 Route::post('/delete', [NotificationsController::class, 'destroy'])->name('name.PERMISSION.delete_notifications');
                 Route::post('/fcm-token', [NotificationsController::class, 'registerFcmToken'])->name('name.PERMISSION.ignore');
-                Route::delete('/fcm-token', [NotificationsController::class, 'unregisterFcmToken'])->name('name.PERMISSION.ignore');
+                Route::delete('/fcm-token', [NotificationsController::class, 'unregisterFcmToken'])->name('name.PERMISSION.ignore.r2');
             });
             // Mailing list
             Route::group(['prefix' => 'mailing'], function () {
@@ -263,8 +263,8 @@ Route::group(['prefix' => 'v1', 'middleware' => ['web', PermissionMiddleware::cl
                 Route::post('/update', [EventController::class, 'update'])->name('name.PERMISSION.update_events');
                 Route::post('/delete', [EventController::class, 'destroy'])->name('name.PERMISSION.delete_events');
                 Route::get('/upcoming', [EventController::class, 'upcoming'])->name('name.PERMISSION.view_events_details');
-                Route::get('/past', [EventController::class, 'past'])->name('name.PERMISSION.view_events_details');
-                Route::post('/delete-image', [EventController::class, 'delete_image'])->name('name.PERMISSION.update_events');
+                Route::get('/past', [EventController::class, 'past'])->name('name.PERMISSION.view_events_details.r2');
+                Route::post('/delete-image', [EventController::class, 'delete_image'])->name('name.PERMISSION.update_events.r2');
             });
             // Exports
             Route::group(['prefix' => 'export'], function () {
@@ -307,7 +307,7 @@ Route::group(['prefix' => 'v1', 'middleware' => ['web', PermissionMiddleware::cl
             Route::post('/searches/delete', [CargoSearchEntriesController::class, 'destroy'])->name('name.PERMISSION.delete_cargo_search');
             Route::post('/searches/update', [CargoSearchEntriesController::class, 'update'])->name('name.PERMISSION.update_cargo_search');
             Route::post('/searches/message', [CargoSearchEntriesController::class, 'sendMessage'])->middleware('auth:sanctum')->name('name.PERMISSION.send_message');
-            Route::post('/searches/export', [CargoSearchEntriesController::class, 'export'])->middleware('auth:sanctum')->name('name.PERMISSION.view_cargo_search_results');
+            Route::post('/searches/export', [CargoSearchEntriesController::class, 'export'])->middleware('auth:sanctum')->name('name.PERMISSION.view_cargo_search_results.r2');
         });
         // Vessel Charter 
         Route::group(['prefix' => 'vesselcharter'], function () {
@@ -316,8 +316,8 @@ Route::group(['prefix' => 'v1', 'middleware' => ['web', PermissionMiddleware::cl
             Route::post('/searches/results', [VesselCharterSearchEntriesController::class, 'results'])->name('name.PERMISSION.view_vessel_for_charter_search_results');
             Route::post('/searches/delete', [VesselCharterSearchEntriesController::class, 'destroy'])->name('name.PERMISSION.delete_vessel_for_charter_search');
             Route::post('/searches/update', [VesselCharterSearchEntriesController::class, 'update'])->name('name.PERMISSION.update_vessel_for_charter_search');
-            Route::post('/searches/message', [VesselCharterSearchEntriesController::class, 'sendMessage'])->middleware('auth:sanctum')->name('name.PERMISSION.send_message');
-            Route::post('/searches/export', [VesselCharterSearchEntriesController::class, 'export'])->middleware('auth:sanctum')->name('name.PERMISSION.view_vessel_for_charter_search_results');
+            Route::post('/searches/message', [VesselCharterSearchEntriesController::class, 'sendMessage'])->middleware('auth:sanctum')->name('name.PERMISSION.send_message.r2');
+            Route::post('/searches/export', [VesselCharterSearchEntriesController::class, 'export'])->middleware('auth:sanctum')->name('name.PERMISSION.view_vessel_for_charter_search_results.r2');
         });
         // Sales Purchase 
         Route::group(['prefix' => 'salespurchase'], function () {
@@ -326,8 +326,8 @@ Route::group(['prefix' => 'v1', 'middleware' => ['web', PermissionMiddleware::cl
             Route::post('/searches/results', [SalesPurchaseSearchEntriesController::class, 'results'])->name('name.PERMISSION.view_vessel_for_sale_search_results');
             Route::post('/searches/delete', [SalesPurchaseSearchEntriesController::class, 'destroy'])->name('name.PERMISSION.delete_vessel_for_sale_search');
             Route::post('/searches/update', [SalesPurchaseSearchEntriesController::class, 'update'])->name('name.PERMISSION.update_vessel_for_sale_search');
-            Route::post('/searches/message', [SalesPurchaseSearchEntriesController::class, 'sendMessage'])->middleware('auth:sanctum')->name('name.PERMISSION.send_message');
-            Route::post('/searches/export', [SalesPurchaseSearchEntriesController::class, 'export'])->middleware('auth:sanctum')->name('name.PERMISSION.view_vessel_for_sale_search_results');
+            Route::post('/searches/message', [SalesPurchaseSearchEntriesController::class, 'sendMessage'])->middleware('auth:sanctum')->name('name.PERMISSION.send_message.r3');
+            Route::post('/searches/export', [SalesPurchaseSearchEntriesController::class, 'export'])->middleware('auth:sanctum')->name('name.PERMISSION.view_vessel_for_sale_search_results.r2');
         });
     });
     Route::group(['prefix' => 'early', 'middleware' => 'throttle:5,1'], function () {
@@ -336,7 +336,7 @@ Route::group(['prefix' => 'v1', 'middleware' => ['web', PermissionMiddleware::cl
     // Directory
     Route::group(['prefix' => 'directory'], function () {
         Route::match(['GET', 'POST'], '/', [DirectoryController::class, 'index'])->name('name.PERMISSION.search_directory');
-        Route::match(['GET', 'POST'], '/export', [DirectoryController::class, 'export'])->name('name.PERMISSION.search_directory');
+        Route::match(['GET', 'POST'], '/export', [DirectoryController::class, 'export'])->name('name.PERMISSION.search_directory.r2');
     });
     // Updates
     Route::group(['prefix' => 'updates'], function () {
@@ -344,16 +344,16 @@ Route::group(['prefix' => 'v1', 'middleware' => ['web', PermissionMiddleware::cl
         Route::get('/vesselCharter', [VesselCharterController::class, 'updates'])->name('name.PERMISSION.view_vessel_for_charter_latest_cargos');
         Route::get('/salesPurchase', [SalesPurchaseController::class, 'updates'])->name('name.PERMISSION.view_vessel_for_sale_latest_cargos');
         Route::group(['prefix' => 'paginate'], function () {
-            Route::post('/cargo', [CargoController::class, 'paginated_updates'])->name('name.PERMISSION.view_cargo_latest_cargos');
-            Route::post('/vesselCharter', [VesselCharterController::class, 'paginated_updates'])->name('name.PERMISSION.view_vessel_for_charter_latest_cargos');
-            Route::post('/salesPurchase', [SalesPurchaseController::class, 'paginated_updates'])->name('name.PERMISSION.view_vessel_for_sale_latest_cargos');
+            Route::post('/cargo', [CargoController::class, 'paginated_updates'])->name('name.PERMISSION.view_cargo_latest_cargos.r2');
+            Route::post('/vesselCharter', [VesselCharterController::class, 'paginated_updates'])->name('name.PERMISSION.view_vessel_for_charter_latest_cargos.r2');
+            Route::post('/salesPurchase', [SalesPurchaseController::class, 'paginated_updates'])->name('name.PERMISSION.view_vessel_for_sale_latest_cargos.r2');
         });
     });
     // Details (guest + authenticated) — accepts UUID or business id (CID-/VID-/SID-)
     Route::group(['prefix' => 'details'], function () {
-        Route::get('/cargo/{id}', [CargoController::class, 'show'])->name('name.PERMISSION.view_cargo_latest_cargos');
-        Route::get('/vessel/{id}', [VesselCharterController::class, 'show'])->name('name.PERMISSION.view_vessel_for_charter_latest_cargos');
-        Route::get('/sales/{id}', [SalesPurchaseController::class, 'show'])->name('name.PERMISSION.view_vessel_for_sale_latest_cargos');
+        Route::get('/cargo/{id}', [CargoController::class, 'show'])->name('name.PERMISSION.view_cargo_latest_cargos.r3');
+        Route::get('/vessel/{id}', [VesselCharterController::class, 'show'])->name('name.PERMISSION.view_vessel_for_charter_latest_cargos.r3');
+        Route::get('/sales/{id}', [SalesPurchaseController::class, 'show'])->name('name.PERMISSION.view_vessel_for_sale_latest_cargos.r3');
     });
     // Analytics (guest + authenticated) — guests get platform only; auth users get all scopes
     Route::group(['prefix' => 'analytics'], function () {
@@ -368,8 +368,8 @@ Route::group(['prefix' => 'v1', 'middleware' => ['web', PermissionMiddleware::cl
         Route::post('/message', [ContactUsController::class, 'store'])->name('name.PERMISSION.send_contactus_message');
     });
     Route::group(['prefix' => 'events'], function () {
-        Route::post('/', [EventController::class, 'index'])->name('name.PERMISSION.view_events_details');
-        Route::post('/paginate', [EventController::class, 'paginate'])->name('name.PERMISSION.view_events_details');
+        Route::post('/', [EventController::class, 'index'])->name('name.PERMISSION.view_events_details.r3');
+        Route::post('/paginate', [EventController::class, 'paginate'])->name('name.PERMISSION.view_events_details.r4');
     });
 });
 

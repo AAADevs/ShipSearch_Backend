@@ -49,24 +49,38 @@ class PermissionMiddleware
                 ]);
             }
 
-            if (in_array($routeName, $bypassRoutes)) return $next($request);
+            foreach ($bypassRoutes as $bypassRoute) {
+                if ($routeName === $bypassRoute || str_starts_with($routeName, $bypassRoute . '.')) {
+                    return $next($request);
+                }
+            }
 
 
             $permissionIndex = strpos($routeName, $permissionIdentifier);
 
             // no route permission index
-            if ($permissionIndex == false) {
+            if ($permissionIndex === false) {
                 return Helper::apiResponse(false, $generalMessage, [
                     'block_reason' => $routeNoPermissionMessage
                 ]);
             }
 
-            $currentPermission = substr($routeName, $permissionIndex + $permissionIdentifierLength) ?? null;
+            // First segment after PERMISSION. is the permission key (allows unique route name suffixes for route:cache)
+            if (!preg_match('/PERMISSION\.([a-z0-9_]+)/i', $routeName, $permissionMatch)) {
+                return Helper::apiResponse(false, $generalMessage, [
+                    'block_reason' => $routeNoPermissionMessage
+                ]);
+            }
+            $currentPermission = $permissionMatch[1] ?? null;
             // no route permission
             if (empty($currentPermission)) {
                 return Helper::apiResponse(false, $generalMessage, [
                     'block_reason' => $routeNoPermissionMessage
                 ]);
+            }
+
+            if ($currentPermission === 'ignore') {
+                return $next($request);
             }
 
             // authenticated
