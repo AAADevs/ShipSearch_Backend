@@ -73,7 +73,11 @@ class StripeMiddleware
                 ]);
             }
 
-            if (in_array($routeName, $bypassRoutes)) return $next($request);
+            foreach ($bypassRoutes as $bypassRoute) {
+                if ($routeName === $bypassRoute || str_starts_with($routeName, $bypassRoute . '.')) {
+                    return $next($request);
+                }
+            }
 
             $userSubscription = request()->user()->subscription('default') ?? null;
 
