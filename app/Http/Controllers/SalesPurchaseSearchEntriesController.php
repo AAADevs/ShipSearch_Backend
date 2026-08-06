@@ -563,15 +563,10 @@ class SalesPurchaseSearchEntriesController extends Controller
                 if (auth()->check()) {
                     $user = auth()->user();
                     if (!empty($user->email)) {
-                        Mail::send([], [], function ($message) use ($user, $excelGen, $fileName) {
-                            $message->from('searchresults@shipsearch.com');
-                            // $message->to('hassan@crosswayconsulting.com');
-                            $message->to($user->email);
-                            $message->subject('Ship Search | Search Results');
-                            $message->text('Your Ship Search search results have been exported. Please see the attachment.');
-                            $message->attach($excelGen->getFile(), ['as' => $fileName]);
-                        });
-                        return Helper::apiResponse(true, 'Export email sent!', [], 200);
+                        if (Helper::emailSearchExport($user, $excelGen, $fileName)) {
+                            return Helper::apiResponse(true, 'Export email sent!', [], 200);
+                        }
+                        return Helper::apiResponse(false, 'Unable to queue export email.');
                     }
                 }
             }

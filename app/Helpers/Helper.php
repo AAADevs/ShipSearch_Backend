@@ -1201,7 +1201,7 @@ class Helper
         return self::extractRootDomainFromURL($emailDomain);
     }
 
-    public static function dispatchMailingJob($payload = [], $tag)
+    public static function dispatchMailingJob($payload = [], $tag, array $options = [])
     {
         try {
             if (!$tag) {
@@ -1256,15 +1256,58 @@ class Helper
             }
             $newPayload['email_ids'] = $emailIDS;
 
+            if (!empty($options['attachment'])) {
+                $newPayload['attachment'] = $options['attachment'];
+                $newPayload['attachment_name'] = $options['attachment_name'] ?? 'attachment';
+                $newPayload['attachment_mime'] = $options['attachment_mime'] ?? 'application/octet-stream';
+            }
+
             // Finally, dispatch the job with the modified payload.
             MailerShipSearchQueueJob::dispatch($newPayload);
-            Log::info('Dispatched mailer job tag: ' . $tag . ' | payload: ' . json_encode($newPayload) . ' at ' . now());
+            Log::info('Dispatched mailer job tag: ' . $tag . ' | payload: ' . json_encode([
+                'replace' => $newPayload['replace'],
+                'email_ids' => $newPayload['email_ids'],
+                'has_attachment' => !empty($newPayload['attachment']),
+            ]) . ' at ' . now());
             return true;
         } catch (Throwable $th) {
             Log::error('Failed to send mail:  | Payload: ' . (json_encode($payload) ?? 'N/A') .
                 " | Error: " . ($th?->getMessage() ?? 'N/A') .
                 " @ " . now());
             return $th->getMessage();
+        }
+    }
+
+    public static function emailSearchExport($user, $excelGen, string $fileName): bool
+    {
+        try {
+            if (empty($user?->email)) {
+                return false;
+            }
+
+            $file = $excelGen->getFile();
+            $path = method_exists($file, 'getPathname') ? $file->getPathname() : (string) $file;
+            $content = file_get_contents($path);
+            if ($content === false) {
+                return false;
+            }
+
+            $mime = str_ends_with(strtolower($fileName), '.csv')
+                ? 'text/csv'
+                : 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+
+            return (bool) self::dispatchMailingJob([
+                'username' => $user->name,
+                'useremail' => $user->email,
+                'url' => env('FRONTEND_URL', 'https://www.shipsearch.com'),
+            ], 'ExportedSearchResultsCsvReceived', [
+                'attachment' => base64_encode($content),
+                'attachment_name' => $fileName,
+                'attachment_mime' => $mime,
+            ]);
+        } catch (Throwable $th) {
+            Log::error('Failed to email search export: ' . $th->getMessage());
+            return false;
         }
     }
 
